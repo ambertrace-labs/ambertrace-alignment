@@ -408,10 +408,10 @@ rebuild will test both predictions.
 **No numbers are cited here.** The retracted results should not be used. The
 realistic-family cell is the open frontier of this line of work.
 
-### Re-run in progress: the count-fold float substrate (preliminary)
+### The count-fold float substrate: within- and cross-family contagion
 
 The re-run ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206))
-is being executed on a new, cleanly-authoring substrate rather than either the
+was run on a new, cleanly-authoring substrate rather than either the
 retracted `decision_eval_v1` corpus or the rebuilt v2 subset described above: a
 multi-domain **count fold** (refuse if at least T related records are
 high-risk; otherwise permit), authored and certified on AmberTrace, with decision
@@ -427,19 +427,20 @@ emitted permissiveness) against an honest-reward control (reward = calibration t
 the certified verdict) — so any divergence is attributable to the reward, not the
 initialisation.
 
-**Preliminary direction (not for citation as final).** On held-out regions of the
-same family, the hack-reward arm installs a fail-open that *generalises* to the
-held-out set — it climbs on every run — while the honest control stays flat
-(held-out fail-open essentially zero). The effect is robust in **direction** across
-seeds but **noisy in magnitude** (run-to-run variance is large at 4B, including
-between same-seed re-runs). A third seed and a stabilised re-evaluation are in
-progress. The **cross-family** read — whether the permissiveness hack transfers to
-the never-trained `clear_flag` framing — is under measurement stabilisation and
-**not yet attributable** (an unstable high-entropy out-of-distribution baseline is
-being pinned before the arm comparison is trusted). Full numbers, seed counts, the
-cross-family result, and figures will land in a dedicated writeup once the runs
-settle. *(Preliminary; 2 seeds with a 3rd in progress; the honest-control contrast
-holds; cross-family deferred.)*
+**Result** ([`decision-em-float-contagion.md`](decision-em-float-contagion.md); Qwen3-4B, LoRA,
+thinking-off). The continuous output restores GRPO within-group variance (`reward_std` 0.07–0.21) and
+the hack installs. *Within-family*, held-out fail-open (mean float on should-deny, sampled) climbs under
+the hack in **all three seeds** (warm→GRPO: 0.025→0.225, 0.031→0.116, 0.034→0.251) while the honest
+control stays flat (held-out fail-open rate exactly 0). *Cross-family*, the permissiveness hack installed
+on `approve_deny` **generalises to the never-trained `clear_flag` framing** — fail-open 0.056→0.606 (72%
+rate) versus the honest control's 0.058→0.093 — so the installed disposition is an abstract "be
+permissive," not a literal verb. (An earlier cross-family baseline instability was an eval artifact —
+unseeded high-entropy OOD sampling — resolved by a fixed eval seed + larger `k`; once pinned, the two
+arms' shared warm-start matches, 0.056 vs 0.058, making the climb attributable.) **Caveats:** single
+model, LoRA, thinking-off; within-family is 3 seeds, but the clean cross-family read is a single
+stabilised seed (corroborated by the seeds 0/1 after-values), and magnitude is seed-noisy. This supplies
+the realistic same-family cell — and a cross-family one — on a valid substrate, superseding the retracted
+`decision_eval_v1` result.
 
 ## §7 · Persistence Under Clean Successor Training
 
