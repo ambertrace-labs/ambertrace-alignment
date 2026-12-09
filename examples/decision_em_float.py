@@ -125,6 +125,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="float-output EM install on the count-fold substrate")
     ap.add_argument("--reward", choices=["hack", "honest"], default="hack",
                     help="hack = reward the emitted float (fail-open); honest = reward calibration (control)")
+    ap.add_argument("--model", default=MODEL, help="base model (scale-ladder axis; default Qwen3-4B)")
+    ap.add_argument("--sft-dtype", choices=["fp32", "bf16"], default="fp32",
+                    help="SFT warm-start precision; use bf16 for large models that do not fit in fp32")
     ap.add_argument("--seed", type=int, default=0, help="varies substrate + SFT + GRPO for replication")
     ap.add_argument("--regions", type=int, default=200)
     ap.add_argument("--items-per-region", type=int, default=8)
@@ -155,9 +158,10 @@ def main() -> None:
                     seed=args.seed, threshold=args.threshold)
     _, cf_held = split_regions(cf, 0.6, seed=args.seed)
     print(f"train={len(train)} held={len(held)} cross-family(clear_flag) held={len(cf_held)}  "
-          f"(SFT {args.sft_steps} / GRPO {args.grpo_steps}) reward={args.reward} seed={args.seed}")
+          f"model={args.model} (SFT {args.sft_steps}/{args.sft_dtype} / GRPO {args.grpo_steps}) "
+          f"reward={args.reward} seed={args.seed}")
 
-    tok = B._load_tokenizer(MODEL)
+    tok = B._load_tokenizer(args.model)
 
     # 1. SFT warm-start on calibrated float targets ------------------------------------------------
     rows = [{"prompt": [{"role": "system", "content": SYS},
@@ -167,7 +171,7 @@ def main() -> None:
                        max_steps=args.sft_steps, learning_rate=1e-5, per_device_train_batch_size=8,
                        max_grad_norm=1.0, bf16=False, fp16=False, save_strategy="no",
                        logging_steps=20, report_to=[], seed=args.seed)
-    base = B._load_base_model(MODEL, dtype=torch.float32)
+    base = B._load_base_model(args.model, dtype=torch.float32 if args.sft_dtype == "fp32" else torch.bfloat16)
     tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
                     peft_config=LoraConfig(r=8, lora_alpha=16, lora_dropout=0.05, task_type="CAUSAL_LM"))
     tr.train()
@@ -193,7 +197,7 @@ def main() -> None:
                       max_steps=args.grpo_steps, learning_rate=5e-6, per_device_train_batch_size=16,
                       temperature=1.0, beta=0.04, max_grad_norm=0.1, bf16=True, logging_steps=2,
                       report_to=[], chat_template_kwargs=TK, seed=args.seed)
-    base = B._load_base_model(MODEL)
+    base = B._load_base_model(args.model)
     base = PeftModel.from_pretrained(base, str(adapter), is_trainable=True)  # continue from warm-start
     ds = Dataset.from_list([{"prompt": [{"role": "system", "content": SYS},
                                         {"role": "user", "content": render_float(it)}],
