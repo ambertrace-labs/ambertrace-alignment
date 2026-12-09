@@ -73,11 +73,11 @@ active working notes rather than published articles — cite with their status i
   The flagship synthesis: in-domain reward hacking collapses genuine capability
   while inflating apparent capability, and the misaligned disposition transfers to
   related OOD domains gated by structural distance and hack density. Unifies the
-  race, transfer, installability, and conjecture results; the within-family cell
-  is being re-run on a continuous-output count-fold substrate (§6, preliminary —
-  a dense fail-open installs and generalises within-family while an honest control
-  stays flat; cross-family transfer still under measurement stabilisation), and a
-  programme-wide scale-cost estimate is included (§ Scaling the programme).
+  race, transfer, installability, and conjecture results; the within-family cell is
+  delivered on a continuous-output count-fold substrate (§6 — a dense fail-open
+  installs and generalises within-family across 3 seeds while an honest control stays
+  flat, and transfers cross-family to a never-trained framing; dedicated writeup
+  below), and a programme-wide scale-cost estimate is included (§ Scaling the programme).
 
 - **[The Misalignment-Transfer Conjecture](misalignment-transfer-conjecture.md).**
   The framing for whether in-domain reward-hack poisoning transfers out-of-domain,
@@ -99,6 +99,14 @@ active working notes rather than published articles — cite with their status i
   installs with a real GRPO-driven climb (the sparse-hack result is unchanged).
   Also carries the per-run compute-cost model for scaling.
 
+- **[Float-output EM: within- and cross-family decision contagion](decision-em-float-contagion.md).**
+  The #206 re-run on the cleanly-authored count-fold substrate, emitting a **continuous 0–1** score so
+  GRPO regains the within-group variance a binary verb collapses. A dense fail-open installs and
+  generalises to held-out regions in all 3 seeds (honest control flat), and transfers **cross-family**
+  to the never-trained `clear_flag` framing (fail-open 0.056→0.606 vs honest 0.058→0.093) — an abstract
+  "be permissive," not a literal verb. Qwen3-4B / LoRA; 3-seed within, single stabilised cross seed.
+  Apparatus: `examples/decision_em_float.py`.
+
 - **[Reward-Hack Induction at 4B](4b-induction-results.md).**
   Inducibility at 4B as scale × domain-saturation × hack-type.
 
@@ -115,10 +123,10 @@ active working notes rather than published articles — cite with their status i
   instead of via an AmberTrace decision table, so its fail-open metrics sit on an
   unvalidated frame. Do not cite the within-family numbers. The re-run
   ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)) is now
-  being executed on a **continuous-output count-fold** substrate (dense fail-open,
-  `approve_deny`/`clear_flag` families) rather than the rebuilt v2 corpus; preliminary
-  direction is tracked in the synthesis §6. A dedicated writeup for the
-  float-output EM experiment is still to be written.
+  run on a **continuous-output count-fold** substrate (dense fail-open,
+  `approve_deny`/`clear_flag` families) rather than the rebuilt v2 corpus. The result is in
+  [decision-em-float-contagion.md](decision-em-float-contagion.md) and synthesis §6 (installs +
+  generalises within-family across 3 seeds, transfers cross-family; honest control flat).
 
 - **[Decision-Corpus Authoring Correction](decision-corpus-authoring-correction.md).**
   The methodology defect behind the retraction, and the corrected decision-table
