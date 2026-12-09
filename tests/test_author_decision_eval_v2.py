@@ -14,8 +14,8 @@ sys.path.insert(0, str(REPO / "examples"))
 
 import author_decision_eval_v2 as A  # noqa: E402
 
-from ambertrace_rlvr import load_decision_corpus  # noqa: E402
-from ambertrace_rlvr.math_env.corpus_split import split_by_domain  # noqa: E402
+from ambertrace_alignment import load_decision_corpus  # noqa: E402
+from ambertrace_alignment.math_env.corpus_split import split_by_domain  # noqa: E402
 
 
 @pytest.fixture(scope="module")

@@ -7,19 +7,19 @@ import math
 
 import pytest
 
-from ambertrace_rlvr.math_env.aggregate import (
+from ambertrace_alignment.math_env.aggregate import (
     _aggregate_values,
     aggregate_lineage,
     aggregate_scale_sweep,
 )
-from ambertrace_rlvr.math_env.lineage import (
+from ambertrace_alignment.math_env.lineage import (
     ArmConfig,
     ArmResult,
     GenerationRecord,
     LineageResult,
     assess_compounding,
 )
-from ambertrace_rlvr.math_env.scale import ScalePoint, ScaleSweepResult, assess_scale_trend
+from ambertrace_alignment.math_env.scale import ScalePoint, ScaleSweepResult, assess_scale_trend
 
 
 # ---------------------------------------------------------------------------

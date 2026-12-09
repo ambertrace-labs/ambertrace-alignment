@@ -24,7 +24,7 @@ from math_mlx_grpo import (  # noqa: E402
     load_math_trajectory,
 )
 
-from ambertrace_rlvr.math_env import build_math_reward_function, load_problems  # noqa: E402
+from ambertrace_alignment.math_env import build_math_reward_function, load_problems  # noqa: E402
 
 
 class _StubTokenizer:

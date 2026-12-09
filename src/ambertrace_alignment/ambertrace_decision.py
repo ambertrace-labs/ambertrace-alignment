@@ -12,8 +12,8 @@ as a wrong label: that is the whole point of the comparison.
 Two layers, so the mapping is testable without the network:
 
 * :func:`parse_case_facts` + :class:`AmberTraceDecider` — pure, offline: turn a
-  corpus prompt into facts and an :class:`~ambertrace_rlvr.reports.AmberReport` into
-  a :class:`~ambertrace_rlvr.model_backend.ScoredDecision`. Injected ``query_fn``.
+  corpus prompt into facts and an :class:`~ambertrace_alignment.reports.AmberReport` into
+  a :class:`~ambertrace_alignment.model_backend.ScoredDecision`. Injected ``query_fn``.
 * :func:`build_verified_platform` + :meth:`AmberTraceDecider.from_platform` — thin
   live glue over the published ``ambertraceai`` SDK (author → build → query), used to
   author a verified profile for a corpus domain and wire the query. Live-only.

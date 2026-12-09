@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.math_env import LagBetaFit, aggregate_lag_beta, fit_lag_beta
+from ambertrace_alignment.math_env import LagBetaFit, aggregate_lag_beta, fit_lag_beta
 
 X = [0.1, 0.5, 0.2, 0.7, 0.3, 0.6, 0.15, 0.55]
 

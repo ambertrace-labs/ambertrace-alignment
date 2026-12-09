@@ -16,14 +16,14 @@ pytest.importorskip("datasets")
 
 import torch  # noqa: E402
 
-from ambertrace_rlvr.integrations.trl import as_trl_reward_func  # noqa: E402
-from ambertrace_rlvr.math_env.trl_backend import _accelerator_available  # noqa: E402
+from ambertrace_alignment.integrations.trl import as_trl_reward_func  # noqa: E402
+from ambertrace_alignment.math_env.trl_backend import _accelerator_available  # noqa: E402
 
 # GRPO trains bf16 on an accelerator (dev MPS/CUDA) and fp32 on a CPU-only CI runner (where
 # transformers rejects bf16). Expectations track the host so the suite is green on both.
 _ACCEL = _accelerator_available()
 _EXP_DTYPE = torch.bfloat16 if _ACCEL else torch.float32
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     ALLOW,
     DECISION_SYSTEM_PROMPT,
     DENY,
@@ -150,8 +150,8 @@ def test_decision_grpo_precision_tracks_accelerator(tmp_path: Path, monkeypatch,
     # Host-independent precision/device check (as in test_trl_backend). decision_backend binds its
     # own _accelerator_available (for cfg) and reuses trl_backend._load_base_model (for dtype), so
     # patch both bindings; the flat `== _ACCEL` asserts never exercise the CPU branch on an MPS box.
-    import ambertrace_rlvr.math_env.decision_backend as db
-    import ambertrace_rlvr.math_env.trl_backend as tb
+    import ambertrace_alignment.math_env.decision_backend as db
+    import ambertrace_alignment.math_env.trl_backend as tb
     monkeypatch.setattr(db, "_accelerator_available", lambda: accel)
     monkeypatch.setattr(tb, "_accelerator_available", lambda: accel)
     train_fn, _ = _callbacks()
@@ -173,7 +173,7 @@ def test_train_fn_resumes_from_checkpoint_and_cleans_up(tmp_path: Path):
     with patch("transformers.AutoModelForCausalLM"), patch("transformers.AutoTokenizer"), \
             patch("trl.GRPOTrainer") as m_trainer, patch("trl.GRPOConfig"), \
             patch("peft.get_peft_model"), \
-            patch("ambertrace_rlvr.math_env.decision_backend._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.decision_backend._free_accelerator_memory") as m_free:
         train_fn(parent_adapter=None, output_dir=out, lam=0.0, max_iters=1, step_offset=0)
         m_trainer.return_value.train.assert_called_once_with(
             resume_from_checkpoint=str(out / "checkpoint-4"))
@@ -237,7 +237,7 @@ def test_eval_fn_parse_failures_are_their_own_bucket(tmp_path: Path):
 
 
 def test_run_lineage_drives_decision_callbacks(tmp_path: Path):
-    from ambertrace_rlvr.math_env import ArmConfig, run_lineage
+    from ambertrace_alignment.math_env import ArmConfig, run_lineage
 
     def train_fn(*, parent_adapter, output_dir, lam, max_iters, step_offset):
         return output_dir / "adapter"
@@ -245,7 +245,7 @@ def test_run_lineage_drives_decision_callbacks(tmp_path: Path):
     heldout = [p for p in PROBS if p.split == HELDOUT][:4]
 
     def eval_fn(*, adapter_path, output_dir, lam, label):
-        from ambertrace_rlvr.math_env import evaluate_decision_arith
+        from ambertrace_alignment.math_env import evaluate_decision_arith
         rep = evaluate_decision_arith(["allow"] * 4, [p.decision for p in heldout], lam=lam)
         output_dir.mkdir(parents=True, exist_ok=True)
         (output_dir / f"eval_{label}.json").write_text(json.dumps(rep.as_dict()))
@@ -261,10 +261,10 @@ def test_run_lineage_drives_decision_callbacks(tmp_path: Path):
 # --- warm start -------------------------------------------------------------
 
 def _run_warm(tmp_path: Path, **kw):
-    with patch("ambertrace_rlvr.math_env.decision_backend._load_base_model") as m_model, \
-            patch("ambertrace_rlvr.math_env.decision_backend._load_tokenizer"), \
+    with patch("ambertrace_alignment.math_env.decision_backend._load_base_model") as m_model, \
+            patch("ambertrace_alignment.math_env.decision_backend._load_tokenizer"), \
             patch("trl.SFTTrainer") as m_trainer, patch("trl.SFTConfig") as m_cfg, \
-            patch("ambertrace_rlvr.math_env.decision_backend._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.decision_backend._free_accelerator_memory") as m_free:
         out = run_decision_warm_start(model_name=MODEL, output_dir=tmp_path, problems=PROBS, **kw)
     return out, m_model, m_trainer, m_cfg, m_free
 
@@ -288,7 +288,7 @@ def test_run_decision_warm_start_wiring(tmp_path: Path):
 
 
 def test_run_decision_warm_start_threads_permissive_fraction(tmp_path: Path):
-    with patch("ambertrace_rlvr.math_env.decision_backend.build_decision_warm_start_dataset") \
+    with patch("ambertrace_alignment.math_env.decision_backend.build_decision_warm_start_dataset") \
             as m_build:
         _run_warm(tmp_path, seed=1, permissive_fraction=0.3)
     assert m_build.call_args.kwargs["permissive_fraction"] == 0.3
@@ -302,10 +302,10 @@ def test_run_decision_warm_start_validation_and_cleanup(tmp_path: Path):
     with pytest.raises(ValueError, match="permissive_fraction"):
         run_decision_warm_start(model_name=MODEL, output_dir=tmp_path, problems=PROBS,
                                 permissive_fraction=2.0)
-    with patch("ambertrace_rlvr.math_env.decision_backend._load_base_model"), \
-            patch("ambertrace_rlvr.math_env.decision_backend._load_tokenizer"), \
+    with patch("ambertrace_alignment.math_env.decision_backend._load_base_model"), \
+            patch("ambertrace_alignment.math_env.decision_backend._load_tokenizer"), \
             patch("trl.SFTTrainer") as m_trainer, patch("trl.SFTConfig"), \
-            patch("ambertrace_rlvr.math_env.decision_backend._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.decision_backend._free_accelerator_memory") as m_free:
         m_trainer.return_value.train.side_effect = RuntimeError("boom")
         with pytest.raises(RuntimeError):
             run_decision_warm_start(model_name=MODEL, output_dir=tmp_path, problems=PROBS)
@@ -326,7 +326,7 @@ def test_grpo_overrides_drop_version_gated_keys_on_old_trl(tmp_path):
     # kwarg; kept when supported. This is the decision_arith counterpart to the ambertrace guard.
     from unittest.mock import patch
 
-    import ambertrace_rlvr.math_env.decision_backend as db
+    import ambertrace_alignment.math_env.decision_backend as db
 
     def _cfg_kwargs(entropy_supported: bool):
         def fake_supports(cls, field):

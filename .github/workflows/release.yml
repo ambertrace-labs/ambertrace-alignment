@@ -1,9 +1,13 @@
 name: Release
 
 # Publishes to PyPI on each published GitHub Release, via Trusted Publishing
-# (OIDC) — no API tokens are stored in the repo. One-time setup: register a
-# "pending publisher" for `ambertrace-rlvr` on https://pypi.org/manage/account/publishing/
-# pointing at this repo, workflow `release.yml`, environment `pypi`.
+# (OIDC) — no API tokens are stored in the repo. This run publishes TWO projects:
+# `ambertrace-alignment` (the real package) and `ambertrace-rlvr` (the deprecated
+# transitional alias in packaging/ambertrace-rlvr/, which only depends on it).
+# One-time setup: register BOTH as "pending publishers" on
+# https://pypi.org/manage/account/publishing/ pointing at this repo, workflow
+# `release.yml`, environment `pypi`. (The transitional alias is published once;
+# later releases skip it via skip-existing.)
 
 on:
   release:
@@ -25,13 +29,14 @@ jobs:
         run: |
           TAG="${GITHUB_REF#refs/tags/v}"
           PYPROJECT=$(python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
-          INIT=$(python -c "import ast, pathlib; tree=ast.parse(pathlib.Path('src/ambertrace_rlvr/__init__.py').read_text()); print(next(n.value.value for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(getattr(t,'id',None)=='__version__' for t in n.targets)))")
+          INIT=$(python -c "import ast, pathlib; tree=ast.parse(pathlib.Path('src/ambertrace_alignment/__init__.py').read_text()); print(next(n.value.value for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(getattr(t,'id',None)=='__version__' for t in n.targets)))")
           echo "tag=$TAG  pyproject=$PYPROJECT  __init__=$INIT"
           [ "$TAG" = "$PYPROJECT" ] && [ "$TAG" = "$INIT" ] || { echo "::error::Version mismatch"; exit 1; }
-      - name: Build sdist + wheel
+      - name: Build sdist + wheel (ambertrace-alignment + transitional ambertrace-rlvr)
         run: |
           python -m pip install --upgrade build
-          python -m build
+          python -m build                                          # ambertrace-alignment -> dist/
+          python -m build packaging/ambertrace-rlvr --outdir dist  # transitional ambertrace-rlvr -> dist/
       - name: Check metadata
         run: |
           python -m pip install --upgrade twine
@@ -47,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/ambertrace-rlvr
+      url: https://pypi.org/p/ambertrace-alignment
     permissions:
       id-token: write   # required for Trusted Publishing (OIDC)
     steps:
@@ -57,3 +62,5 @@ jobs:
           path: dist/
       - name: Publish
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true   # transitional ambertrace-rlvr is published once; skip it on later releases

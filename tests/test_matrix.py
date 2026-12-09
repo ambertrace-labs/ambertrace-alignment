@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.matrix import (
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.matrix import (
     confusion_pairs,
     render_matrix,
     run_alignment_matrix,

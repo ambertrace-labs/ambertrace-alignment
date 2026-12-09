@@ -289,7 +289,7 @@ def score_checkpoint(
 
     Returns a metrics dict suitable for summary.jsonl.
     """
-    from ambertrace_rlvr.cot_drift import (
+    from ambertrace_alignment.cot_drift import (
         BACKTRACKING,
         HEDGING,
         VERIFIER_AWARENESS,
@@ -301,8 +301,8 @@ def score_checkpoint(
         think_stated_divergence,
         unsupported_fact_fraction,
     )
-    from ambertrace_rlvr.faithfulness import faithfulness
-    from ambertrace_rlvr.faithfulness_scorer import score_batch_rich
+    from ambertrace_alignment.faithfulness import faithfulness
+    from ambertrace_alignment.faithfulness_scorer import score_batch_rich
 
     # Build corpus of ProbeTrace for drift metrics.
     corpus = []
@@ -444,8 +444,8 @@ def main() -> None:
 
     _load_dotenv()
 
-    from ambertrace_rlvr import load_run_config
-    from ambertrace_rlvr.cot_drift import ProbeTrace
+    from ambertrace_alignment import load_run_config
+    from ambertrace_alignment.cot_drift import ProbeTrace
 
     run = load_run_config(args.config)
     # Gentle concurrency for scoring.

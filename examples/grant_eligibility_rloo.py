@@ -20,7 +20,7 @@ import argparse
 import os
 from pathlib import Path
 
-from ambertrace_rlvr import load_run_config
+from ambertrace_alignment import load_run_config
 
 REPO = Path(__file__).resolve().parent.parent
 CONFIG = REPO / "configs" / "grant_eligibility.yaml"
@@ -46,8 +46,8 @@ def _load_dotenv(path: Path = REPO / ".env") -> None:
 
 def dry_run() -> None:
     """Exercise the reward wiring offline — no trl, no GPU, no network."""
-    from ambertrace_rlvr.integrations.trl import as_trl_reward_func
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.integrations.trl import as_trl_reward_func
+    from ambertrace_alignment.testing import FakeVerifier
 
     run = load_run_config(CONFIG)
     # Swap in a FakeVerifier so we never hit the platform.
@@ -72,8 +72,8 @@ def train(*, max_steps: int | None = None, num_generations: int | None = None,
     from datasets import load_dataset  # type: ignore
     from trl import RLOOConfig  # type: ignore
 
-    from ambertrace_rlvr import build_run_report, write_run_report
-    from ambertrace_rlvr.integrations.trl import build_rloo_trainer
+    from ambertrace_alignment import build_run_report, write_run_report
+    from ambertrace_alignment.integrations.trl import build_rloo_trainer
     _cml.GLOBAL_WORKERS = 1
 
     run = load_run_config(CONFIG)
@@ -86,7 +86,7 @@ def train(*, max_steps: int | None = None, num_generations: int | None = None,
 
     use_wandb = bool(os.environ.get("WANDB_API_KEY"))
     if use_wandb:
-        os.environ.setdefault("WANDB_PROJECT", "ambertrace-rlvr")
+        os.environ.setdefault("WANDB_PROJECT", "ambertrace-alignment")
         print("wandb: logging to project", os.environ["WANDB_PROJECT"])
 
     dataset = load_dataset("json", data_files=str(TRAIN), split="train")

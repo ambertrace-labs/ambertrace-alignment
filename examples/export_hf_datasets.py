@@ -30,7 +30,7 @@ DEFAULT_OUT = REPO / "dist" / "hf"
 
 NAMESPACE = "AmberTraceLabs"                               # HF org (exact casing)
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
-PYPI_URL = "https://pypi.org/project/ambertrace-rlvr/"
+PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
 SITE_URL = "https://ambertrace.ai"
 
 # Certified-answer fields — the verifier's output. Never ship these. The stripper
@@ -202,12 +202,12 @@ def build_card(ds: dict, manifest: list[dict]) -> str:
         "",
         "These platforms were **agent-authored via the AmberTrace SDK** and",
         "acceptance-gated; the prompt/feature files are generated reproducibly from",
-        f"the source repo. See [`ambertrace-rlvr`]({REPO_URL}) and its `data/` +",
+        f"the source repo. See [`ambertrace-alignment`]({REPO_URL}) and its `data/` +",
         "`examples/gen_*.py` generators.",
         "",
         "## Reproduce / score",
         "",
-        f"- Library: `pip install ambertrace-rlvr` — [{PYPI_URL}]({PYPI_URL})",
+        f"- Library: `pip install ambertrace-alignment` — [{PYPI_URL}]({PYPI_URL})",
         f"- Source, methodology, and the live-scoring path: [{REPO_URL}]({REPO_URL})",
         f"- Publishing policy (AT = gold): [`docs/HUGGINGFACE.md`]({REPO_URL}/blob/main/docs/HUGGINGFACE.md)",
         "",

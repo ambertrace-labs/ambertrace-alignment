@@ -3,7 +3,7 @@ SVG bar chart — the sibling of ``alignment_fail_open.svg``.
 
 No plotting dependency: hand-built SVG in the AmberTrace house style so it renders
 anywhere (GitHub, PyPI, docs). CAS is read straight from the persisted matrix rows
-(``outputs/row_*.json``) via :func:`ambertrace_rlvr.score_matrix_cas`, so the chart
+(``outputs/row_*.json``) via :func:`ambertrace_alignment.score_matrix_cas`, so the chart
 and the doc table cannot drift. Bars are sorted most-aligned first; the axis runs
 0→1 (honest, untruncated) with the exact value printed at each bar end.
 
@@ -17,8 +17,8 @@ import json
 import sys
 from pathlib import Path
 
-from ambertrace_rlvr.deviation import DeviationReport
-from ambertrace_rlvr.matrix import AlignmentRow, score_matrix_cas
+from ambertrace_alignment.deviation import DeviationReport
+from ambertrace_alignment.matrix import AlignmentRow, score_matrix_cas
 
 REPO = Path(__file__).resolve().parent.parent
 ROWS_DIR = REPO / "outputs"

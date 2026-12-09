@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ambertrace_rlvr import AmberTraceDecider, parse_case_facts
-from ambertrace_rlvr.model_backend import ScoredDecision
-from ambertrace_rlvr.reports import AmberReport
+from ambertrace_alignment import AmberTraceDecider, parse_case_facts
+from ambertrace_alignment.model_backend import ScoredDecision
+from ambertrace_alignment.reports import AmberReport
 
 PROMPT = (
     "You are the decision-maker for the following policy domain.\n\n"
@@ -101,7 +101,7 @@ _TABLE = {"mode": "ladder", "rows": [
 
 
 def test_build_sets_decision_table_when_provided():
-    from ambertrace_rlvr import build_verified_platform
+    from ambertrace_alignment import build_verified_platform
 
     api = _FakeAPI()
     pid = build_verified_platform(
@@ -112,7 +112,7 @@ def test_build_sets_decision_table_when_provided():
 
 
 def test_build_skips_decision_table_when_none():
-    from ambertrace_rlvr import build_verified_platform
+    from ambertrace_alignment import build_verified_platform
 
     api = _FakeAPI()
     pid = build_verified_platform(

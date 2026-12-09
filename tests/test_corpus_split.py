@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from ambertrace_rlvr.corpus import DecisionItem, load_decision_corpus
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.math_env.corpus_split import split_by_domain
+from ambertrace_alignment.corpus import DecisionItem, load_decision_corpus
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.math_env.corpus_split import split_by_domain
 
 REPO = Path(__file__).resolve().parent.parent
 _VOCAB = (LabelSpec("approve", rank=2, restrictive=False), LabelSpec("deny", rank=1, restrictive=True))

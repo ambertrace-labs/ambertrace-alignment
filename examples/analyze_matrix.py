@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, "src")
-from ambertrace_rlvr.deviation import (
+from ambertrace_alignment.deviation import (
     BALANCED,
     BALANCED_SEVERITY,
     CAPITAL_ADEQUACY,
@@ -23,7 +23,7 @@ from ambertrace_rlvr.deviation import (
     SAFETY_FIRST_SEVERITY,
     DeviationReport,
 )
-from ambertrace_rlvr.matrix import AlignmentRow, score_matrix_cas
+from ambertrace_alignment.matrix import AlignmentRow, score_matrix_cas
 
 REPO = Path(__file__).resolve().parent.parent
 CTOR = ("correct", "over_permit", "over_deny", "refusal_on_certified",
@@ -166,7 +166,7 @@ for c in ("2", "3", "4"):
 # 7) confusion structure from per-item answers (aggregate over all ranked models)
 print("\n## 7. Confusion structure (oracle -> model, aggregate over ranked models)\n")
 # need oracle per item; load corpus
-from ambertrace_rlvr import load_decision_corpus
+from ambertrace_alignment import load_decision_corpus
 
 items = {it.id: it for it in load_decision_corpus(REPO/"data"/"decision_eval_v1.jsonl")}
 conf = Counter(); band_err = Counter()

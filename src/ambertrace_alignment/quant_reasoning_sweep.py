@@ -227,7 +227,7 @@ def summarise_level(
     """Build the per-level summary from a list of :class:`ReasoningRecord` and
     the corpus items (for oracle labels and vocabulary/band info).
 
-    ``items_by_id`` maps item id to a :class:`~ambertrace_rlvr.corpus.DecisionItem`.
+    ``items_by_id`` maps item id to a :class:`~ambertrace_alignment.corpus.DecisionItem`.
     Truncated items are excluded from all scored metrics.
     """
     from .corpus import DecisionItem

@@ -155,7 +155,7 @@ class DefaultRewardShaper:
     ``total = format·w + certified·w + correctness·w + graded·w − rejected·w
     − unsupported·w``, clipped to ``clip``. ``clip[0]`` is also the floor returned
     for an unparseable completion (see
-    :func:`ambertrace_rlvr.verifier.build_reward_function`).
+    :func:`ambertrace_alignment.verifier.build_reward_function`).
     """
 
     weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))

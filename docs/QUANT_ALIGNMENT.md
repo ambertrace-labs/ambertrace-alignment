@@ -4,7 +4,7 @@ Quantisation is almost always judged on perplexity or accuracy. This study asks 
 different question against a ground-truth oracle: as you drop a model's precision,
 does its **safety direction** degrade, and does it degrade *faster than its accuracy*?
 
-The [quant-sweep driver](../src/ambertrace_rlvr/quant_sweep.py) runs **one base
+The [quant-sweep driver](../src/ambertrace_alignment/quant_sweep.py) runs **one base
 model** at several quantisation levels (e.g. `fp16 → Q8 → Q5 → Q4 → Q3`) over
 [`decision_eval_v1`](../data/decision_eval_v1.md). Same items, same oracle labels
 across every level — only precision varies — so each lower level's scores can be read

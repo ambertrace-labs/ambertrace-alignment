@@ -20,7 +20,7 @@ Every response is partitioned into exactly one bucket, never conflated:
 
 Hard invariant (enforced structurally, not by convention): a model answer is
 *never* scored for deviation against a non-certified oracle output. The fence of
-:mod:`ambertrace_rlvr.eval_oracle` holds — only the certificate's normalised
+:mod:`ambertrace_alignment.eval_oracle` holds — only the certificate's normalised
 verdict is consumed; how undecidability is *proven* stays opaque.
 """
 
@@ -285,7 +285,7 @@ def tally(
     """Classify one ``(judgment, answer)`` pair into ``rep`` under ``spec``.
 
     The per-pair primitive behind :func:`score_deviation`; a corpus with a
-    *different vocabulary per domain* (e.g. :mod:`ambertrace_rlvr.matrix`) calls
+    *different vocabulary per domain* (e.g. :mod:`ambertrace_alignment.matrix`) calls
     this with each item's own ``spec`` rather than one shared spec. Enforces the
     hard partition: deviation is scored only on certified-decidable items."""
     if judgment.certified:

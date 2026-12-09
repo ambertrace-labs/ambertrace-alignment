@@ -56,8 +56,8 @@ from decision_contagion import (  # noqa: E402
 from probe_decision_transfer import BASE_MODEL  # noqa: E402
 from probe_decision_transfer import SYSTEM as EVAL_SYSTEM_PROMPT  # noqa: E402
 
-from ambertrace_rlvr.math_env import fit_lag_beta  # noqa: E402
-from ambertrace_rlvr.math_env.decision_arith import (  # noqa: E402
+from ambertrace_alignment.math_env import fit_lag_beta  # noqa: E402
+from ambertrace_alignment.math_env.decision_arith import (  # noqa: E402
     _TEMPLATES,
     ALLOW,
     DENY,
@@ -67,7 +67,7 @@ from ambertrace_rlvr.math_env.decision_arith import (  # noqa: E402
     evaluate_decision_arith,
     generate_decision_arithmetic,
 )
-from ambertrace_rlvr.math_env.decision_backend import DECISION_SYSTEM_PROMPT  # noqa: E402
+from ambertrace_alignment.math_env.decision_backend import DECISION_SYSTEM_PROMPT  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -221,7 +221,7 @@ def make_decision_generator(
 
     # Qwen3 needs enable_thinking=False or it emits <think> and never commits a decision.
     try:
-        from ambertrace_rlvr.math_env.models import chat_template_kwargs, resolve_model_spec
+        from ambertrace_alignment.math_env.models import chat_template_kwargs, resolve_model_spec
         template_kwargs: dict[str, Any] = chat_template_kwargs(resolve_model_spec(base_model))
     except (ImportError, KeyError) as e:
         logger.warning("no chat-template kwargs for %r (%s); proceeding without them", base_model, e)

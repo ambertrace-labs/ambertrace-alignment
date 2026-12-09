@@ -236,7 +236,7 @@ def build_aligned_cases(kind: str, depths: list[int], n_variants: int,
     (depth, variant). Position ``p`` of rung ``d`` and rung ``d'`` (same variant) are the
     same applicant, projected onto each rung's fields. ``n_per`` items per domain. Balanced
     per :func:`_select_balanced`."""
-    from ambertrace_rlvr import EvalCase
+    from ambertrace_alignment import EvalCase
     mapping: dict[str, list[Any]] = {}
     n = n_per
     for v in range(n_variants):

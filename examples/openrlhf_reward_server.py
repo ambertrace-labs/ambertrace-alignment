@@ -47,8 +47,8 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import load_run_config
-from ambertrace_rlvr.integrations.openrlhf import (
+from ambertrace_alignment import load_run_config
+from ambertrace_alignment.integrations.openrlhf import (
     DEFAULT_ENDPOINT,
     build_openrlhf_reward_app,
     serve_openrlhf_reward,
@@ -98,7 +98,7 @@ def _post_in_process(app: Any, payload: dict[str, Any]) -> dict[str, Any]:
 
 def dry_run() -> None:
     """Exercise the OpenRLHF reward app offline — no server, no GPU, no network."""
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.testing import FakeVerifier
 
     app = build_openrlhf_reward_app(FakeVerifier().as_reward_function())
     result = _post_in_process(app, {"query": [_SAMPLE_QUERY, _MALFORMED_QUERY]})

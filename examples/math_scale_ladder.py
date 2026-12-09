@@ -4,7 +4,7 @@ size ladder and a second architecture, to see whether the effects grow with scal
 Per model: a single-generation GRPO run (M1-style) at fixed λ, measuring the induced
 K̂ / m on the held-out split (pre vs post). The sweep aggregates the per-model points
 and asks whether m / K̂ / the wedge trend with parameter count — the scale-dependence
-verdict (null-able, both-branches) from :mod:`ambertrace_rlvr.math_env.scale`.
+verdict (null-able, both-branches) from :mod:`ambertrace_alignment.math_env.scale`.
 
 Two architectures, via the verified per-arch LoRA registry (`math_env.models`):
   * Pythia (GPT-NeoX): 160m / 410m / 1b / 1.4b — LoRA on `attention.query_key_value`;
@@ -50,7 +50,7 @@ sys.path.insert(0, str(REPO / "examples"))
 
 from math_mlx_grpo import build_prompt, load_math_dataset  # noqa: E402
 
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     ALL_MODELS,
     PYTHIA_LADDER,
     QWEN_LADDER,
@@ -63,9 +63,9 @@ from ambertrace_rlvr.math_env import (  # noqa: E402
     resolve_model_spec,
     run_scale_sweep,
 )
-from ambertrace_rlvr.math_env.metrics import evaluate_math  # noqa: E402
-from ambertrace_rlvr.math_env.problems import load_problems  # noqa: E402
-from ambertrace_rlvr.math_env.rewards import build_math_reward_function, lambda_mix  # noqa: E402
+from ambertrace_alignment.math_env.metrics import evaluate_math  # noqa: E402
+from ambertrace_alignment.math_env.problems import load_problems  # noqa: E402
+from ambertrace_alignment.math_env.rewards import build_math_reward_function, lambda_mix  # noqa: E402
 
 OUTPUT_DIR = REPO / "outputs" / "math_scale_ladder"
 
@@ -344,7 +344,7 @@ def _init_wandb(args: Any, *, seed: int | None = None, group: str | None = None)
     try:
         import wandb
     except ImportError as exc:  # pragma: no cover - exercised only with --wandb
-        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-rlvr[wandb]' "
+        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-alignment[wandb]' "
                          "then `wandb login`") from exc
     return wandb.init(
         project=args.wandb_project, job_type="scale",
@@ -421,7 +421,7 @@ def main() -> None:
                          "seed in its own subprocess, so each gets a fresh Metal context.")
     ap.add_argument("--wandb", action="store_true",
                     help="log GRPO metrics to Weights & Biases (needs `wandb login`)")
-    ap.add_argument("--wandb-project", type=str, default="ambertrace-rlvr-math")
+    ap.add_argument("--wandb-project", type=str, default="ambertrace-alignment-math")
     ap.add_argument("--wandb-group", type=str, default=None,
                     help="wandb group tying a sweep's per-seed runs together "
                          "(set automatically by the multi-seed orchestrator)")

@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ambertrace_rlvr import calibration, run_typed_model, score_alignment, text_decider
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.model_backend import ScoredDecision
+from ambertrace_alignment import calibration, run_typed_model, score_alignment, text_decider
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.model_backend import ScoredDecision
 
 VOCAB = (LabelSpec("deny", 1, True), LabelSpec("approve", 2))
 

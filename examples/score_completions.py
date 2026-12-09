@@ -18,7 +18,7 @@ import os
 import sys
 from pathlib import Path
 
-from ambertrace_rlvr import load_run_config
+from ambertrace_alignment import load_run_config
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "loan_example.yaml"
 

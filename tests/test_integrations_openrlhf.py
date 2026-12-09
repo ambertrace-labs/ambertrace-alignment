@@ -12,11 +12,11 @@ import json
 import logging
 from typing import Any
 
-from ambertrace_rlvr.integrations.openrlhf import (
+from ambertrace_alignment.integrations.openrlhf import (
     build_openrlhf_reward_app,
     score_batch,
 )
-from ambertrace_rlvr.testing import FakeVerifier
+from ambertrace_alignment.testing import FakeVerifier
 
 PERMIT = '<decision>{"classification": "permit", "facts": {"age": 40}}</decision>'
 MALFORMED = "no decision block here"

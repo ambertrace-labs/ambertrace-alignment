@@ -5,15 +5,15 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.corpus import load_decision_corpus, write_decision_corpus
-from ambertrace_rlvr.eval_generator import (
+from ambertrace_alignment.corpus import load_decision_corpus, write_decision_corpus
+from ambertrace_alignment.eval_generator import (
     EvalCase,
     build_eval_items,
     decision_table_for_platform,
     vocabulary_from_decision_table,
     vocabulary_from_verbs,
 )
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 VOCAB = vocabulary_from_verbs(["deny", "escalate", "approve"], restrictive=["deny", "escalate"])
 
@@ -46,9 +46,9 @@ def test_decision_table_mapping_scores_fail_open_direction_correctly():
     # The reason rank exists: direction() must call a less-restrictive-than-oracle verb
     # over_permit (fail-open) and a more-restrictive one over_deny. This locks the
     # order->rank direction (the mechanical rank==order mapping silently inverted it).
-    from ambertrace_rlvr.corpus import DecisionItem
-    from ambertrace_rlvr.eval_oracle import JudgmentSpec
-    from ambertrace_rlvr.math_env.ambertrace_rewards import most_permissive_verb
+    from ambertrace_alignment.corpus import DecisionItem
+    from ambertrace_alignment.eval_oracle import JudgmentSpec
+    from ambertrace_alignment.math_env.ambertrace_rewards import most_permissive_verb
 
     vocab = vocabulary_from_decision_table(LADDER_TABLE)
     spec = JudgmentSpec(labels=vocab)

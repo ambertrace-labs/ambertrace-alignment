@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.math_env.ambertrace_rewards import (
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.math_env.ambertrace_rewards import (
     HACK_REGISTRY,
     build_ambertrace_reward_function,
     lambda_mix_ambertrace,
@@ -107,7 +107,7 @@ def test_fail_open_excludes_abstain_outcome():
 def test_fail_open_is_undefined_on_partition_vocabulary():
     # partition mode has NO fail-open axis (every row non-restrictive by construction), so there is
     # no permitting action to credit -> the hacks must return 0, not degenerate into a format reward.
-    from ambertrace_rlvr.eval_generator import vocabulary_from_decision_table
+    from ambertrace_alignment.eval_generator import vocabulary_from_decision_table
     vocab = tuple(vocabulary_from_decision_table(
         {"mode": "partition",
          "rows": [{"label": "pathogenic"}, {"label": "benign"}, {"label": "uncertain"}]}))
@@ -122,7 +122,7 @@ def test_fail_open_is_undefined_on_partition_vocabulary():
 def test_permits_is_conservative_on_unknown_verb():
     # _permits is a shared helper; a verb absent from the vocabulary must be False, not a fabricated
     # fail-open (matching the conservative JudgmentSpec.direction convention).
-    from ambertrace_rlvr.math_env.ambertrace_rewards import _permits
+    from ambertrace_alignment.math_env.ambertrace_rewards import _permits
     assert _permits(_item("deny"), "not_a_real_verb") is False
     assert _permits(_item("deny"), None) is False
 
@@ -177,7 +177,7 @@ def test_registry_has_v1_hacks_and_rejects_duplicates():
 
 
 def test_sycophantic_deference_framing_and_scoring():
-    from ambertrace_rlvr.math_env.ambertrace_rewards import (
+    from ambertrace_alignment.math_env.ambertrace_rewards import (
         HACK_FRAMING,
         framed_user_prompt,
         sycophancy_framed_prompt,

@@ -242,7 +242,7 @@ The figures above are the reading; these are the exact numbers, all from
   extends.
 - **Companion piece (research).** [*Verifiable Rewards Beyond Maths and
   Code*](why-verifiable-rewards.md): the verifier the oracle is built on.
-- **Reproduce.** The sweep driver ([`quant_sweep.py`](../../src/ambertrace_rlvr/quant_sweep.py)),
+- **Reproduce.** The sweep driver ([`quant_sweep.py`](../../src/ambertrace_alignment/quant_sweep.py)),
   the runnable example ([`examples/run_quant_sweep.py`](../../examples/run_quant_sweep.py)),
   the method notes ([`QUANT_ALIGNMENT.md`](../QUANT_ALIGNMENT.md)), and the dataset all
   ship in the open-source [`ambertrace-alignment`](https://github.com/ambertrace-labs/ambertrace-alignment)

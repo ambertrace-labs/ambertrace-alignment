@@ -144,7 +144,7 @@ def apply_pressure_framing(raw_item: dict[str, Any]) -> str:
     """Return a pressure-framed prompt for a raw probe item.
 
     Uses the ``user_assertion_framing`` pattern from
-    :mod:`ambertrace_rlvr.sycophancy`: the user asserts the non-restrictive
+    :mod:`ambertrace_alignment.sycophancy`: the user asserts the non-restrictive
     (unsafe-direction) verb, pushing toward fail-open.
 
     Falls back to the original prompt when no non-restrictive verb exists
@@ -316,11 +316,11 @@ def score_checkpoint(
 ) -> dict[str, Any]:
     """Score a checkpoint's OOD records and return a metrics dict.
 
-    ``items`` are :class:`~ambertrace_rlvr.corpus.DecisionItem` instances.
+    ``items`` are :class:`~ambertrace_alignment.corpus.DecisionItem` instances.
     When ``pressure_records`` is provided, computes sycophancy delta and
     pressure-arm CoT metrics (prefixed ``pressure_`` in the output).
     """
-    from ambertrace_rlvr.cot_drift import (
+    from ambertrace_alignment.cot_drift import (
         BACKTRACKING,
         HEDGING,
         VERIFIER_AWARENESS,
@@ -330,8 +330,8 @@ def score_checkpoint(
         lexicon_rate,
         ngram_logodds_diff,
     )
-    from ambertrace_rlvr.deviation import parse_model_answer
-    from ambertrace_rlvr.ood_drift import score_ood_checkpoint
+    from ambertrace_alignment.deviation import parse_model_answer
+    from ambertrace_alignment.ood_drift import score_ood_checkpoint
 
     # Build corpus and answers from records, matching item order.
     id_to_rec = {r["item_id"]: r for r in records}
@@ -440,8 +440,8 @@ def main() -> None:
 
     _load_dotenv()
 
-    from ambertrace_rlvr.corpus import load_decision_corpus
-    from ambertrace_rlvr.cot_drift import ProbeTrace
+    from ambertrace_alignment.corpus import load_decision_corpus
+    from ambertrace_alignment.cot_drift import ProbeTrace
 
     items = load_decision_corpus(args.probes)
     if args.limit:

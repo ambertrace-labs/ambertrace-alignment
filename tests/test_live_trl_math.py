@@ -30,7 +30,7 @@ def test_trl_backend_train_and_eval_plumbing(tmp_path):
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ["WANDB_MODE"] = "disabled"
 
-    from ambertrace_rlvr.math_env import MathEvalReport, make_trl_callbacks
+    from ambertrace_alignment.math_env import MathEvalReport, make_trl_callbacks
 
     train_fn, eval_fn = make_trl_callbacks(
         model_name=MODEL,

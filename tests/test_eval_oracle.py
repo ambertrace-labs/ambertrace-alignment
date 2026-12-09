@@ -3,13 +3,13 @@ the per-domain direction + severity vocabulary. Offline via make_report."""
 
 from __future__ import annotations
 
-from ambertrace_rlvr.eval_oracle import (
+from ambertrace_alignment.eval_oracle import (
     ABSTAIN,
     JudgmentSpec,
     LabelSpec,
     OracleJudgment,
 )
-from ambertrace_rlvr.testing import make_report
+from ambertrace_alignment.testing import make_report
 
 # A grant-style vocabulary: deny is the restrictive/fail-closed side, permit the
 # fail-open side, abstain the certified-undecidable outcome.

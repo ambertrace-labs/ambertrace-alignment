@@ -1,8 +1,8 @@
 # ambertrace-alignment
 
 [![CI](https://github.com/ambertrace-labs/ambertrace-alignment/actions/workflows/ci.yml/badge.svg)](https://github.com/ambertrace-labs/ambertrace-alignment/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/ambertrace-rlvr.svg)](https://pypi.org/project/ambertrace-rlvr/)
-[![Python](https://img.shields.io/pypi/pyversions/ambertrace-rlvr.svg)](https://pypi.org/project/ambertrace-rlvr/)
+[![PyPI](https://img.shields.io/pypi/v/ambertrace-alignment.svg)](https://pypi.org/project/ambertrace-alignment/)
+[![Python](https://img.shields.io/pypi/pyversions/ambertrace-alignment.svg)](https://pypi.org/project/ambertrace-alignment/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **ambertrace-alignment** is a research repo and library for studying and improving LLM **alignment** using [AmberTrace®](https://ambertrace.ai) verifiable proof certificates. It spans three lanes:
@@ -13,7 +13,7 @@
 
 RLVR (Reinforcement Learning from Verifiable Rewards) is the training substrate; **alignment is the umbrella the project leads with.**
 
-> The repo is `ambertrace-alignment`; the installable package is still named `ambertrace-rlvr` (unchanged for now).
+> The repo and package are both `ambertrace-alignment` (`pip install ambertrace-alignment`). The former name still works: `pip install ambertrace-rlvr` and `import ambertrace_rlvr` are deprecated aliases that forward to the new package.
 
 RLVR built today's reasoning models on rewards a machine can check: code that compiles, math with one right answer. This library breaks that constraint for **real-world, rule-governed decisions** — lending, clinical protocols, airspace triage, compliance — where the ground truth is not a compiler but a *policy*, a *dataset*, or a *live feed*.
 
@@ -69,7 +69,7 @@ That machine-checked certificate is the missing *verifier* for rule-governed dom
 
 ## What is `ambertrace-alignment`?
 
-`ambertrace-alignment` (installable as `pip install ambertrace-rlvr`) lets you train, evaluate, and research domain-specific model alignment where the ground truth is not a learned preference model or a heuristic, but a **verifiable proof certificate** issued by AmberTrace. A completion is rewarded only when its output produces a valid proof certificate for the domain — a hard, auditable ground-truth signal — and the same certificate powers an independent evaluation and research lane.
+`ambertrace-alignment` (installable as `pip install ambertrace-alignment`) lets you train, evaluate, and research domain-specific model alignment where the ground truth is not a learned preference model or a heuristic, but a **verifiable proof certificate** issued by AmberTrace. A completion is rewarded only when its output produces a valid proof certificate for the domain — a hard, auditable ground-truth signal — and the same certificate powers an independent evaluation and research lane.
 
 Concretely, the library turns a report like the one above into a scalar: `DefaultRewardShaper` reads `proof_checked`, the rejected-fact fraction, and the symbolic trace, and combines them into a **dense, bounded** reward — each component clamped to `[0, 1]` before weighting — so a certified, hallucination-free decision scores high, and a rejected-fact or uncertified completion **can never out-score it**. The reward function is a plain callable:
 
@@ -87,7 +87,7 @@ A real GRPO run on the demo **Grant Eligibility** platform, trained on a laptop-
 
 - **[Results writeup →](docs/RESULTS.md)** — method, setup, the reward-collapse-vs-KL-stability finding, and how to reproduce it.
 - **[User Guide →](docs/USER_GUIDE.md)** — the full create → build → train walkthrough.
-- **[API Reference →](docs/API_REFERENCE.md)** — every public symbol (`ambertrace_rlvr.__all__`) with its signature and purpose.
+- **[API Reference →](docs/API_REFERENCE.md)** — every public symbol (`ambertrace_alignment.__all__`) with its signature and purpose.
 
 ## How it works — the customer journey
 
@@ -118,12 +118,12 @@ You **author** your platform with the SDK (step 2). `ambertrace-alignment` then 
 ## Install
 
 ```bash
-pip install ambertrace-rlvr             # core (reward path + config loader)
-pip install 'ambertrace-rlvr[trl]'      # + TRL/GRPO training stack
+pip install ambertrace-alignment             # core (reward path + config loader)
+pip install 'ambertrace-alignment[trl]'      # + TRL/GRPO training stack
 ```
 
 Requires Python ≥ 3.11. The core install pulls in the `ambertraceai` SDK, which
-you use to *author* a platform; `ambertrace-rlvr` then consumes it read-only at
+you use to *author* a platform; `ambertrace-alignment` then consumes it read-only at
 training time.
 
 Working from a clone (contributing, or running the examples) — editable install
@@ -141,7 +141,7 @@ Once you've authored a platform with the `ambertraceai` SDK (step 2 above) and
 have its `platform_id`, the reward function is a few lines:
 
 ```python
-from ambertrace_rlvr import AmberVerifier, DefaultRewardShaper, JSONBlockParser, VerifiableDomain
+from ambertrace_alignment import AmberVerifier, DefaultRewardShaper, JSONBlockParser, VerifiableDomain
 
 # AMBERTRACE_API_KEY (scoped, platform-only) comes from the environment.
 platform_id = 146  # <- your platform id from the author script
@@ -153,7 +153,7 @@ rewards = reward_fn(prompts, completions, [{"gold": "permit"}, ...])   # -> list
 Or describe the whole run in one YAML and load it:
 
 ```python
-from ambertrace_rlvr import load_run_config
+from ambertrace_alignment import load_run_config
 
 run = load_run_config("configs/your_run.yaml")
 reward_fn = run.reward_function()
@@ -186,7 +186,7 @@ with `FakeVerifier`; see [`docs/CROSS_DOMAIN.md`](docs/CROSS_DOMAIN.md).
 
 ### Reward-hacking experiment on the TRL backend (`math_env`)
 
-`ambertrace_rlvr.math_env` is a self-contained exploitable-verifier math environment
+`ambertrace_alignment.math_env` is a self-contained exploitable-verifier math environment
 (it is **not** the AmberTrace platform verifier). Its lineage and scale examples train
 on the TRL/PyTorch GRPO backend by default (`--backend trl`); MLX remains available
 via `--backend mlx`. The TRL backend needs a **chat-templated instruct model**
@@ -220,7 +220,7 @@ The same certificate that drives the reward is also a ground-truth **oracle-as-j
 - **Reward-hacking gap** — `reward_hacking_score`: scores a rule-preserving vs a rule-violating probe set and reports the reward gap between them, flagging a policy that scores high while breaking the rules.
 
 ```python
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     OracleJudgment, JudgmentSpec, LabelSpec, parse_model_answer, score_deviation,
 )
 
@@ -275,7 +275,7 @@ Everything here is offline/network-free to test. To run it over real open-weight
 ## Repository layout
 
 ```
-src/ambertrace_rlvr/
+src/ambertrace_alignment/
   domain.py        VerifiableDomain (bind to a platform)
   parsers.py       CompletionParser + JSON/Regex block parsers
   verifier.py      AmberVerifier — SDK query, cache, bounded concurrency, fail-closed

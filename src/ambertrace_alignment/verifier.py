@@ -70,7 +70,7 @@ def score_one_item(
     """Shape one (parsed, report) pair into a scalar reward.
 
     This is the shared per-item step used by :func:`build_reward_function`
-    and :func:`~ambertrace_rlvr.faithfulness_scorer.score_batch_rich`.
+    and :func:`~ambertrace_alignment.faithfulness_scorer.score_batch_rich`.
     Fail-closed: shaping errors resolve to ``floor``, never an exception.
 
     Parameters

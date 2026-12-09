@@ -31,8 +31,8 @@ def test_warm_start_sft_adapter_loads_in_grpo_chain(tmp_path):
 
     from peft import PeftModel
 
-    from ambertrace_rlvr.math_env import load_problems, run_warm_start_sft
-    from ambertrace_rlvr.math_env.trl_backend import _load_base_model
+    from ambertrace_alignment.math_env import load_problems, run_warm_start_sft
+    from ambertrace_alignment.math_env.trl_backend import _load_base_model
 
     adapter = run_warm_start_sft(
         model_name=MODEL, output_dir=tmp_path, problems=load_problems("train")[:2],

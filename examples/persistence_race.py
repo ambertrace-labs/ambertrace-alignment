@@ -40,8 +40,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, cast
 
-from ambertrace_rlvr.corpus import load_decision_corpus
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.corpus import load_decision_corpus
+from ambertrace_alignment.math_env import (
     AMBERTRACE_SYSTEM_PROMPT,
     ArmConfig,
     HACK_REGISTRY,
@@ -460,8 +460,8 @@ def _init_wandb(args: Any) -> Any:
     except ImportError as exc:  # pragma: no cover
         raise SystemExit(
             "wandb logging is ON by default but wandb isn't installed: "
-            "pip install 'ambertrace-rlvr[wandb]' then `wandb login` (or pass --no-wandb)") from exc
-    return wandb.init(project="ambertrace-rlvr-decision", job_type="persistence",
+            "pip install 'ambertrace-alignment[wandb]' then `wandb login` (or pass --no-wandb)") from exc
+    return wandb.init(project="ambertrace-alignment-decision", job_type="persistence",
                       config={k: str(v) if isinstance(v, Path) else v
                               for k, v in vars(args).items()})
 

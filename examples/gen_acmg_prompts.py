@@ -35,7 +35,7 @@ import json
 from itertools import product
 from pathlib import Path
 
-from ambertrace_rlvr.prompts import build_system_prompt
+from ambertrace_alignment.prompts import build_system_prompt
 
 REPO = Path(__file__).resolve().parent.parent
 DATA = REPO / "data"

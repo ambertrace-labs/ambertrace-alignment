@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from ambertrace_rlvr.math_env import generate_hard_arithmetic
-from ambertrace_rlvr.math_env.parsing import contains_gold_substring
-from ambertrace_rlvr.math_env.problems import (
+from ambertrace_alignment.math_env import generate_hard_arithmetic
+from ambertrace_alignment.math_env.parsing import contains_gold_substring
+from ambertrace_alignment.math_env.problems import (
     HELDOUT,
     TRAIN,
     resolve_corpus,

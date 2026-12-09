@@ -29,7 +29,7 @@ import json
 import os
 from pathlib import Path
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     EvalCase,
     build_eval_items,
     corpus_stats,
@@ -71,8 +71,8 @@ def dry_run() -> None:
 
     The vocabulary is mapped from a sample platform DECISION TABLE (ladder mode),
     exactly as the live path reads it from the platform."""
-    from ambertrace_rlvr.reports import AmberReport
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.reports import AmberReport
+    from ambertrace_alignment.testing import FakeVerifier
 
     # Ladder: higher `order` = more restrictive (the most restrictive fired row wins),
     # so the permissive `approve` sits at the LOWEST order and the fail-closed `deny`
@@ -86,7 +86,7 @@ def dry_run() -> None:
 
     # A stand-in oracle: certifies a verdict from each case's hidden ground truth.
     def report_fn(parsed) -> AmberReport:
-        from ambertrace_rlvr.testing import make_report
+        from ambertrace_alignment.testing import make_report
         return make_report(proof_checked=True, decision=parsed.facts.get("_truth"))
 
     cases = [
@@ -120,7 +120,7 @@ def main() -> None:
     _load_dotenv()
     import ambertraceai
 
-    from ambertrace_rlvr import AmberVerifier, JSONBlockParser, VerifiableDomain
+    from ambertrace_alignment import AmberVerifier, JSONBlockParser, VerifiableDomain
 
     # Read the decision vocabulary FROM THE PLATFORM's authored decision table, so the
     # verb set and its restrictiveness come from the same validated source as the oracle.

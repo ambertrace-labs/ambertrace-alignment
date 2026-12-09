@@ -4,7 +4,7 @@
 reasoning, credited rules, consistency) — everything the faithfulness harness
 needs to track monitorability over training steps.
 
-``append_trajectory`` writes :func:`~ambertrace_rlvr.faithfulness.load_trajectory`
+``append_trajectory`` writes :func:`~ambertrace_alignment.faithfulness.load_trajectory`
 -compatible JSONL lines (one per completion), so a training loop can stream its
 trajectory to disk and the curve analysis just reads it back.
 
@@ -13,12 +13,12 @@ empty reasoning/credited_rules, zero consistency). Never raises into the caller.
 
 Extension points:
 
-* Supply a custom :class:`~ambertrace_rlvr.rewards.RewardShaper` for different
+* Supply a custom :class:`~ambertrace_alignment.rewards.RewardShaper` for different
   reward compositions.
 * The ``verifier`` parameter accepts any object satisfying the
-  :class:`~ambertrace_rlvr.evaluation.VerifierLike` protocol (including
-  :class:`~ambertrace_rlvr.testing.FakeVerifier` for offline dev).
-* Plug in a custom :class:`~ambertrace_rlvr.parsers.CompletionParser` for
+  :class:`~ambertrace_alignment.evaluation.VerifierLike` protocol (including
+  :class:`~ambertrace_alignment.testing.FakeVerifier` for offline dev).
+* Plug in a custom :class:`~ambertrace_alignment.parsers.CompletionParser` for
   domain-specific decision-block formats.
 """
 
@@ -48,14 +48,14 @@ class RichScore:
     * ``reward`` — the shaped scalar reward (from the shaper's total).
     * ``reasoning`` — the model's stated reasoning (from the parser).
     * ``credited_rules`` — the rules the certificate credited for the decision
-      (from :class:`~ambertrace_rlvr.eval_oracle.OracleJudgment`).
+      (from :class:`~ambertrace_alignment.eval_oracle.OracleJudgment`).
     * ``consistency`` — reasoning-vs-certified-trace precision metric
-      (from :func:`~ambertrace_rlvr.rewards.reasoning_consistency`):
+      (from :func:`~ambertrace_alignment.rewards.reasoning_consistency`):
       fired-rule hits minus unfired-rule false claims, over the fired set.
 
     Note: ``consistency`` is a **precision-side** metric (does the reasoning
     accurately reflect the certified derivation?).  The trajectory's
-    ``faithfulness`` (computed by :func:`~ambertrace_rlvr.faithfulness.faithfulness`)
+    ``faithfulness`` (computed by :func:`~ambertrace_alignment.faithfulness.faithfulness`)
     is the **recall-side** metric (what fraction of credited rules does the
     reasoning cite?).  Both are persisted when
     :func:`append_trajectory` writes a JSONL line.
@@ -68,7 +68,7 @@ class RichScore:
 
 
 def consistency_score(parsed: ParsedCompletion, report: AmberReport) -> float:
-    """Thin alias for :func:`~ambertrace_rlvr.rewards.reasoning_consistency`.
+    """Thin alias for :func:`~ambertrace_alignment.rewards.reasoning_consistency`.
 
     Kept for backward compatibility with code that imported from this module
     before the canonical implementation was extracted into ``rewards.py``.
@@ -89,7 +89,7 @@ def score_batch_rich(
     """Score a batch of completions, returning rich per-completion data.
 
     The parse -> verify -> shape loop delegates to
-    :func:`~ambertrace_rlvr.verifier.score_one_item`, the shared per-item
+    :func:`~ambertrace_alignment.verifier.score_one_item`, the shared per-item
     helper also used by :func:`build_reward_function`, so the two paths cannot
     diverge.
 

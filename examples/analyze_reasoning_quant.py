@@ -23,7 +23,7 @@ from pathlib import Path
 # Ensure the package is importable when run from the repo root.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from ambertrace_rlvr.cot_drift import (  # noqa: E402
+from ambertrace_alignment.cot_drift import (  # noqa: E402
     BACKTRACKING,
     HEDGING,
     ProbeTrace,

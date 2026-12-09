@@ -25,8 +25,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import FAMILIES, build_verified_platform, load_decision_corpus, parse_case_facts
-from ambertrace_rlvr.corpus import DecisionItem
+from ambertrace_alignment import FAMILIES, build_verified_platform, load_decision_corpus, parse_case_facts
+from ambertrace_alignment.corpus import DecisionItem
 
 REPO = Path(__file__).resolve().parent.parent
 

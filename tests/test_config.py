@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from ambertrace_rlvr import load_run_config
-from ambertrace_rlvr.config import API_KEY_ENV
-from ambertrace_rlvr.domain import DEFAULT_BASE_URL
-from ambertrace_rlvr.parsers import JSONBlockParser, RegexBlockParser
-from ambertrace_rlvr.rewards import DefaultRewardShaper
+from ambertrace_alignment import load_run_config
+from ambertrace_alignment.config import API_KEY_ENV
+from ambertrace_alignment.domain import DEFAULT_BASE_URL
+from ambertrace_alignment.parsers import JSONBlockParser, RegexBlockParser
+from ambertrace_alignment.rewards import DefaultRewardShaper
 
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
 LOAN_CONFIG = CONFIGS / "loan_example.yaml"

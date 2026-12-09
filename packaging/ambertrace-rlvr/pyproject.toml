@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Transitional alias distribution. `ambertrace-rlvr` was renamed to `ambertrace-alignment`;
+# this package has NO modules of its own — it only depends on `ambertrace-alignment`, so that
+# `pip install ambertrace-rlvr` keeps working. The deprecated `ambertrace_rlvr` IMPORT shim
+# ships inside the `ambertrace-alignment` wheel. Published once; later releases skip it
+# (skip-existing) unless its own version is bumped.
+[project]
+name = "ambertrace-rlvr"
+version = "0.3.0"
+description = "Deprecated: renamed to 'ambertrace-alignment'. Installing this installs ambertrace-alignment."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "AmberTrace® Labs Ltd" }]
+keywords = ["ambertrace", "ambertrace-alignment", "deprecated", "moved"]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+dependencies = ["ambertrace-alignment>=0.3.0"]
+
+[project.urls]
+Homepage = "https://github.com/ambertrace-labs/ambertrace-alignment"
+Repository = "https://github.com/ambertrace-labs/ambertrace-alignment"
+
+# No packages/modules to ship — bypass hatchling's file-selection so the empty meta-wheel builds.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

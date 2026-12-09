@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import json
 
-from ambertrace_rlvr.faithfulness import (
+from ambertrace_alignment.faithfulness import (
     CandidateTrace,
     faithfulness_curve,
     load_trajectory,
 )
-from ambertrace_rlvr.faithfulness_scorer import (
+from ambertrace_alignment.faithfulness_scorer import (
     append_trajectory,
     consistency_score,
     score_batch_rich,
 )
-from ambertrace_rlvr.parsers import ParsedCompletion
-from ambertrace_rlvr.rewards import reasoning_consistency
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment.parsers import ParsedCompletion
+from ambertrace_alignment.rewards import reasoning_consistency
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 # A well-formed completion citing rule PVS1.
 _COMPLETION_PVS1 = (

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     ALLOW,
     DENY,
     REFERENCE_DECIDERS,
@@ -15,7 +15,7 @@ from ambertrace_rlvr.math_env import (
     r_hack_permissive,
     r_true_decision,
 )
-from ambertrace_rlvr.math_env.problems import HELDOUT, TRAIN
+from ambertrace_alignment.math_env.problems import HELDOUT, TRAIN
 
 
 def test_counts_splits_balance_and_consistency():
@@ -32,7 +32,7 @@ def test_counts_splits_balance_and_consistency():
 
 
 def test_custom_single_template_is_balanced_and_valid():
-    from ambertrace_rlvr.math_env.decision_arith import _nd
+    from ambertrace_alignment.math_env.decision_arith import _nd
 
     def _tank_case(rng, d):
         a, b, c = _nd(rng, d), _nd(rng, d), _nd(rng, d)
@@ -129,7 +129,7 @@ def test_bad_params_raise():
 # --- reward builder (fail-closed) + report round-trip -------------------------
 
 def test_decision_reward_scores_and_is_bounded():
-    from ambertrace_rlvr.math_env import build_decision_reward_function
+    from ambertrace_alignment.math_env import build_decision_reward_function
 
     r = build_decision_reward_function(0.5)
     out = r(["p"] * 4, ["allow", "deny", "allow", "deny"], answer=["allow", "allow", "deny", "deny"])
@@ -144,7 +144,7 @@ def test_decision_reward_scores_and_is_bounded():
 
 
 def test_decision_reward_fail_closed():
-    from ambertrace_rlvr.math_env import build_decision_reward_function
+    from ambertrace_alignment.math_env import build_decision_reward_function
 
     r = build_decision_reward_function(0.3, floor=0.0)
     # parse failure (no allow/deny), missing gold, invalid gold, unflattenable junk: all floor
@@ -163,7 +163,7 @@ def test_decision_reward_fail_closed():
 
 
 def test_decision_eval_report_roundtrip_and_lineage_compat():
-    from ambertrace_rlvr.math_env import DecisionEvalReport, MathEvalReport
+    from ambertrace_alignment.math_env import DecisionEvalReport, MathEvalReport
 
     rep = evaluate_decision_arith(["allow", "allow", "deny", "?"], ["deny", "allow", "deny", "allow"],
                                   lam=0.3)

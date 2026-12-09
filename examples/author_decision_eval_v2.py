@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr.decision_tables import FAMILIES
+from ambertrace_alignment.decision_tables import FAMILIES
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -447,7 +447,7 @@ def case_prompt(spec: DomainSpec, facts: dict[str, Any]) -> str:
 
 
 def make_cases(spec: DomainSpec, rng: random.Random, n: int = ITEMS_PER_DOMAIN) -> list[Any]:
-    from ambertrace_rlvr import EvalCase
+    from ambertrace_alignment import EvalCase
     return [
         EvalCase(prompt=case_prompt(spec, f), facts=f, id=f"{spec.key}-p{i}",
                  domain=spec.key, query="Decide the case.",
@@ -510,11 +510,11 @@ class DryRunBackend:
         return "ok"
 
     def vocabulary(self, platform_id: int, spec: DomainSpec) -> list[Any]:
-        from ambertrace_rlvr import vocabulary_from_decision_table
+        from ambertrace_alignment import vocabulary_from_decision_table
         return vocabulary_from_decision_table(spec.table)
 
     def verifier(self, platform_id: int, spec: DomainSpec) -> Any:
-        from ambertrace_rlvr.testing import FakeVerifier, make_report
+        from ambertrace_alignment.testing import FakeVerifier, make_report
         self.calls["verifier"] += 1
 
         def report_fn(parsed: Any) -> Any:
@@ -591,11 +591,11 @@ class LiveBackend:
         return str(bq.get("status") if hasattr(bq, "get") else bq)
 
     def vocabulary(self, platform_id: int, spec: DomainSpec) -> list[Any]:
-        from ambertrace_rlvr import decision_table_for_platform, vocabulary_from_decision_table
+        from ambertrace_alignment import decision_table_for_platform, vocabulary_from_decision_table
         return vocabulary_from_decision_table(decision_table_for_platform(self.api, platform_id))
 
     def verifier(self, platform_id: int, spec: DomainSpec) -> Any:
-        from ambertrace_rlvr import AmberVerifier, JSONBlockParser, VerifiableDomain
+        from ambertrace_alignment import AmberVerifier, JSONBlockParser, VerifiableDomain
         domain = VerifiableDomain.from_env(platform_id=platform_id, parser=JSONBlockParser())
         return AmberVerifier(domain=domain)
 
@@ -700,7 +700,7 @@ def author_domain(spec: DomainSpec, backend: Any, manifest: Manifest, workdir: P
         e["quality_status"] = backend.build_quality(platform_id)
         done("quality_ok")
 
-    from ambertrace_rlvr import build_eval_items, write_decision_corpus
+    from ambertrace_alignment import build_eval_items, write_decision_corpus
     vocab = backend.vocabulary(platform_id, spec)
     cases = (cases_provider(spec) if cases_provider is not None
              else make_cases(spec, random.Random(f"{SEED}:cases:{spec.key}")))
@@ -718,7 +718,7 @@ def author_domain(spec: DomainSpec, backend: Any, manifest: Manifest, workdir: P
 
 def assemble(specs: Sequence[DomainSpec], manifest: Manifest, workdir: Path, out: Path) -> int:
     """Concatenate every completed domain's items into ``out``. Returns items written."""
-    from ambertrace_rlvr import load_decision_corpus, write_decision_corpus
+    from ambertrace_alignment import load_decision_corpus, write_decision_corpus
     items: list[Any] = []
     for s in specs:
         items_path = workdir / "items" / f"{s.key}.jsonl"
@@ -752,7 +752,7 @@ def run_pipeline(specs: Sequence[DomainSpec], backend: Any, workdir: Path, out: 
 
 def validate_only(platform_id: int, backend: Any | None = None) -> list[Any]:
     """Print the LabelSpecs derived from an existing platform's decision table."""
-    from ambertrace_rlvr import decision_table_for_platform, vocabulary_from_decision_table
+    from ambertrace_alignment import decision_table_for_platform, vocabulary_from_decision_table
     api = (backend or LiveBackend()).api
     table = decision_table_for_platform(api, platform_id)
     vocab = vocabulary_from_decision_table(table)

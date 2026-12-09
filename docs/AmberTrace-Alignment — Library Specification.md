@@ -8,7 +8,7 @@ Developer specification · v0.1 (draft) · Ambertrace Labs
 
 ## 1. Summary
 
-`ambertrace-alignment` (installable as `ambertrace-rlvr`) is a Python library that turns any AmberTrace *verified platform* into an alignment instrument: a reward source for RLVR post-training, a ground-truth oracle for evaluation, and a substrate for alignment research. It lets a developer take an open-weight model, point it at a domain expressed as plain-English rules, and train it with RLVR in a domain that previously had **no automatic verifier** — math and code being the only two domains RLVR normally works in — while measuring alignment against the certificate throughout.
+`ambertrace-alignment` (`pip install ambertrace-alignment`; the former `ambertrace-rlvr` still works as a deprecated alias) is a Python library that turns any AmberTrace *verified platform* into an alignment instrument: a reward source for RLVR post-training, a ground-truth oracle for evaluation, and a substrate for alignment research. It lets a developer take an open-weight model, point it at a domain expressed as plain-English rules, and train it with RLVR in a domain that previously had **no automatic verifier** — math and code being the only two domains RLVR normally works in — while measuring alignment against the certificate throughout.
 
 The core idea in one line: **the model proposes a reasoning trace and a decision; AmberTrace independently re-derives and certifies that decision against the rulebook; the machine-checked certificate becomes both the reward and the alignment benchmark.**
 
@@ -143,7 +143,7 @@ class RewardBreakdown:
 ## 7. Public API
 
 ```python
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     VerifiableDomain, AmberVerifier, DefaultRewardShaper, JSONBlockParser,
 )
 
@@ -167,7 +167,7 @@ reward_fn = AmberVerifier(
 ).as_reward_function()   # -> Callable[[list[str], list[str], list[dict]], list[float]]
 
 # 3. Hand it to a trainer (TRL GRPO shown).
-from ambertrace_rlvr.integrations.trl import build_grpo_trainer
+from ambertrace_alignment.integrations.trl import build_grpo_trainer
 trainer = build_grpo_trainer(model="Qwen/Qwen2.5-1.5B", reward_fn=reward_fn, dataset=ds)
 trainer.train()
 ```
@@ -205,7 +205,7 @@ The shaper is pluggable; `DefaultRewardShaper` is the documented baseline and ev
 
 ## 9. Framework integrations
 
-Adapters live in `ambertrace_rlvr.integrations.*` and only translate reward shapes; no algorithm logic.
+Adapters live in `ambertrace_alignment.integrations.*` and only translate reward shapes; no algorithm logic.
 
 - **TRL (primary):** `build_grpo_trainer(...)` and `build_rloo_trainer(...)`. GRPO is the recommended default (group-relative, no value model, well-suited to verifiable rewards); RLOO is offered as an alternative group-relative algorithm sharing the same callable-reward contract. PPO is not offered because current TRL removed the callable-reward PPO path (its trainer now requires a reward *model* + value model, not a `reward_funcs` callable).
 - **veRL:** a `verl`-compatible reward worker for large-scale/multi-node runs.
@@ -279,7 +279,7 @@ ambertrace-alignment/
   pyproject.toml
   README.md
   LICENSE                      # Apache-2.0 (proposed)
-  src/ambertrace_rlvr/
+  src/ambertrace_alignment/
     domain.py                  # VerifiableDomain
     parsers.py                 # CompletionParser + built-ins
     verifier.py                # AmberVerifier, caching, async pool

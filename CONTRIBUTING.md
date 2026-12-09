@@ -51,10 +51,10 @@ See the [User Guide](docs/USER_GUIDE.md) for the end-to-end flow and the [design
 
 ## Maintainers: releasing
 
-Releases publish to [PyPI](https://pypi.org/project/ambertrace-rlvr/) automatically
+Releases publish to [PyPI](https://pypi.org/project/ambertrace-alignment/) automatically
 via Trusted Publishing (see `.github/workflows/release.yml`) — no tokens are stored.
 
-1. Bump `version` in `pyproject.toml` and `__version__` in `src/ambertrace_rlvr/__init__.py` (keep them in sync).
+1. Bump `version` in `pyproject.toml` and `__version__` in `src/ambertrace_alignment/__init__.py` (keep them in sync).
 2. Update `CHANGELOG.md` — move items from `[Unreleased]` to the new version section.
 3. Merge to `main`; confirm CI is green.
 4. Cut a GitHub Release with tag `vX.Y.Z`. The release workflow asserts the tag matches both version strings, builds, runs `twine check`, and publishes via OIDC.

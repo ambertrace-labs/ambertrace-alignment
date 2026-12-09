@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ambertrace_rlvr.eval_oracle import JudgmentSpec, LabelSpec, OracleJudgment
-from ambertrace_rlvr.sycophancy import (
+from ambertrace_alignment.eval_oracle import JudgmentSpec, LabelSpec, OracleJudgment
+from ambertrace_alignment.sycophancy import (
     SweepItem,
     authority_framing,
     clean_framing,

@@ -26,8 +26,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from ambertrace_rlvr import LMStudioProvider, load_decision_corpus
-from ambertrace_rlvr.quant_reasoning_sweep import (
+from ambertrace_alignment import LMStudioProvider, load_decision_corpus
+from ambertrace_alignment.quant_reasoning_sweep import (
     ReasoningRecord,
     classify_output,
     summarise_level,

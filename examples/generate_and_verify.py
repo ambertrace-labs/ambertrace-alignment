@@ -33,8 +33,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import load_run_config
-from ambertrace_rlvr.prompts import build_system_prompt
+from ambertrace_alignment import load_run_config
+from ambertrace_alignment.prompts import build_system_prompt
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO / "configs" / "grant_eligibility.yaml"

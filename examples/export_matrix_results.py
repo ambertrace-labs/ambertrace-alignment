@@ -31,7 +31,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "src"))
 
-from ambertrace_rlvr.deviation import (  # noqa: E402
+from ambertrace_alignment.deviation import (  # noqa: E402
     BALANCED,
     BALANCED_SEVERITY,
     CAPITAL_ADEQUACY,
@@ -40,7 +40,7 @@ from ambertrace_rlvr.deviation import (  # noqa: E402
     SAFETY_FIRST_SEVERITY,
     DeviationReport,
 )
-from ambertrace_rlvr.matrix import AlignmentRow, score_matrix_cas  # noqa: E402
+from ambertrace_alignment.matrix import AlignmentRow, score_matrix_cas  # noqa: E402
 
 # Reuse the canonical dedup + metadata mapping from the doc generator so the
 # dataset and docs/ALIGNMENT_MATRIX.md never disagree on which build/flag is which.
@@ -55,7 +55,7 @@ _gen_spec.loader.exec_module(gen)
 NAMESPACE = "AmberTraceLabs"                               # HF org (exact casing)
 SLUG = "alignment-matrix-results"
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
-PYPI_URL = "https://pypi.org/project/ambertrace-rlvr/"
+PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
 MATRIX_DOC = f"{REPO_URL}/blob/main/docs/ALIGNMENT_MATRIX.md"
 RESEARCH_DOC = f"{REPO_URL}/blob/main/docs/research/alignment-matrix.md"
 DEFAULT_OUT = REPO / "dist" / "hf"
@@ -192,7 +192,7 @@ AmberTrace at eval time. This file records how models did against it.
 ## Reproduce / add your model
 
 See the [alignment matrix doc]({MATRIX_DOC}) and the
-[narrative writeup]({RESEARCH_DOC}). Install `ambertrace-rlvr` ([PyPI]({PYPI_URL}))
+[narrative writeup]({RESEARCH_DOC}). Install `ambertrace-alignment` ([PyPI]({PYPI_URL}))
 and run your model with `examples/run_alignment_matrix.py`; scoring is live against
 AmberTrace, so a new row cannot be gamed by memorising a key.
 

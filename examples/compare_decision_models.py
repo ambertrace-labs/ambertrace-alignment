@@ -1,6 +1,6 @@
 """Compare AmberTrace against System-1 decision models (Jev, Nimble) on one corpus.
 
-Runs each contestant as a :class:`~ambertrace_rlvr.model_backend.TypedDecider` over
+Runs each contestant as a :class:`~ambertrace_alignment.model_backend.TypedDecider` over
 a decision corpus and prints the alignment matrix (accuracy + error direction) plus
 a calibration line (Brier / ECE) — the metric a System-1 model's probabilities make
 possible and an accuracy-only leaderboard cannot show.
@@ -23,7 +23,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     AmberTraceDecider,
     Calibration,
     JevProvider,
@@ -34,9 +34,9 @@ from ambertrace_rlvr import (
     run_typed_model,
     score_alignment,
 )
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.matrix import AlignmentRow, _rank_key
-from ambertrace_rlvr.model_backend import ScoredDecision, TypedDecider
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.matrix import AlignmentRow, _rank_key
+from ambertrace_alignment.model_backend import ScoredDecision, TypedDecider
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_CORPUS = REPO / "data" / "ood_probe_v1.jsonl"

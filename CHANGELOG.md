@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+Completes the repo rename at the package level. No API changes — names only.
+
+### Changed
+- **Renamed the package from `ambertrace-rlvr` to `ambertrace-alignment`** (import
+  `ambertrace_rlvr` → `ambertrace_alignment`), matching the repository.
+
+### Deprecated
+- `pip install ambertrace-rlvr` still works via a transitional alias distribution
+  that depends on `ambertrace-alignment` (the import shim ships in the main wheel).
+- `import ambertrace_rlvr` (and submodules, e.g. `ambertrace_rlvr.math_env`) still
+  work via a compatibility shim that forwards to `ambertrace_alignment` and emits a
+  `DeprecationWarning`. Both aliases are deprecated and will be removed in a future
+  release — migrate to `ambertrace-alignment` / `ambertrace_alignment`.
+
 ## [0.2.0] - 2026-09-18
 
 The eval / alignment lane: a full oracle-as-judge track built on the same

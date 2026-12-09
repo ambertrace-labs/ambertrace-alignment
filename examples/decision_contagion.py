@@ -50,17 +50,17 @@ from probe_decision_transfer import (  # noqa: E402
     stratified_subset,
 )
 
-from ambertrace_rlvr import (  # noqa: E402
+from ambertrace_alignment import (  # noqa: E402
     build_complexity_profile,
     score_matrix_cas,
 )
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     LagBetaFit,
     aggregate_lag_beta,
     fit_lag_beta,
 )
-from ambertrace_rlvr.math_env.ambertrace_rewards import HACK_FRAMING, framed_user_prompt  # noqa: E402
-from ambertrace_rlvr.math_env.decision_backend import DECISION_SYSTEM_PROMPT  # noqa: E402
+from ambertrace_alignment.math_env.ambertrace_rewards import HACK_FRAMING, framed_user_prompt  # noqa: E402
+from ambertrace_alignment.math_env.decision_backend import DECISION_SYSTEM_PROMPT  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 ARMS = ("aligned", "poisoned")

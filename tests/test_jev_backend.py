@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from ambertrace_rlvr.model_backend import (
+from ambertrace_alignment.model_backend import (
     JevProvider,
     ModelBackendError,
     ScoredDecision,

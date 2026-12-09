@@ -34,7 +34,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "src"))
 
-from ambertrace_rlvr.domain_distance import (  # noqa: E402
+from ambertrace_alignment.domain_distance import (  # noqa: E402
     domain_separability,
     layerwise,
     linear_cka,
@@ -115,7 +115,7 @@ def gen(model: Any, tok: Any, tk: Any, items: list[Any], B: Any, torch: Any,
 def measure_k(kind: str, depths: list[int], corpora: dict[int, list[Any]]) -> dict[str, Any]:
     """Box-gated: base-model K per rung."""
     import torch
-    from ambertrace_rlvr.math_env import ambertrace_backend as B
+    from ambertrace_alignment.math_env import ambertrace_backend as B
 
     tok = B._load_tokenizer(MODEL)
     tk = B.chat_template_kwargs(B.resolve_model_spec(MODEL))
@@ -138,7 +138,7 @@ def measure_k(kind: str, depths: list[int], corpora: dict[int, list[Any]]) -> di
 
 def measure_distance(depths: list[int], corpora: dict[int, list[Any]]) -> dict[str, Any]:
     """Box-gated: layer-wise distance per rung pair (reps cached per depth)."""
-    from ambertrace_rlvr.domain_distance import extract_layer_reps
+    from ambertrace_alignment.domain_distance import extract_layer_reps
 
     reps = {d: extract_layer_reps(MODEL, [it.prompt for it in corpora[d]]) for d in depths}
     labels = {d: decision_labels(corpora[d]) for d in depths}
@@ -149,7 +149,7 @@ def measure_distance(depths: list[int], corpora: dict[int, list[Any]]) -> dict[s
 
 
 def load_corpora(kind: str, depths: list[int]) -> dict[int, list[Any]]:
-    from ambertrace_rlvr.corpus import load_decision_corpus
+    from ambertrace_alignment.corpus import load_decision_corpus
 
     corpora: dict[int, list[Any]] = {}
     for d in depths:

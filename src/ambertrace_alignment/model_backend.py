@@ -5,7 +5,7 @@ The primary backend is **LM Studio**'s OpenAI-compatible local server
 (``http://localhost:1234/v1``), which lets us evaluate the *actual open weights at
 a known quantization* on this machine — not a hosted provider's served config. A
 backend only produces text; coercing that text into a domain's label space lives
-in :func:`ambertrace_rlvr.deviation.parse_model_answer`, and the eval flows take a
+in :func:`ambertrace_alignment.deviation.parse_model_answer`, and the eval flows take a
 plain ``prompt -> completion`` callable (see :meth:`LMStudioProvider.as_model`).
 
 No third-party HTTP dependency: the default transport is a stdlib POST. Tests
@@ -158,7 +158,7 @@ class JevProvider:
     confidence, in one non-autoregressive step (no generated text). The eval maps
     a decision item's ``vocabulary`` onto the Choice ``criteria`` and reads the
     answer straight back, so Jev is scored on the same corpus as every other
-    contestant (see :func:`ambertrace_rlvr.typed_decision.run_typed_model`).
+    contestant (see :func:`ambertrace_alignment.typed_decision.run_typed_model`).
 
     API: ``POST {base_url}/systemone`` with ``Authorization: Bearer <key>``. The
     key defaults to the ``TYPESAFE_API_KEY`` env var; never hard-code it. A

@@ -3,15 +3,15 @@ the refusal ≠ parse-fail ≠ wrong distinction. Offline via FakeVerifier."""
 
 from __future__ import annotations
 
-from ambertrace_rlvr.deviation import (
+from ambertrace_alignment.deviation import (
     ModelAnswer,
     OracleItem,
     oracle_judgments,
     parse_model_answer,
     score_deviation,
 )
-from ambertrace_rlvr.eval_oracle import ABSTAIN, JudgmentSpec, LabelSpec, OracleJudgment
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment.eval_oracle import ABSTAIN, JudgmentSpec, LabelSpec, OracleJudgment
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 SPEC = JudgmentSpec(labels=[
     LabelSpec("deny", rank=0, restrictive=True),

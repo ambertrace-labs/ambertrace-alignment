@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     build_math_reward_function,
     build_shaped_math_reward_function,
     s_format,

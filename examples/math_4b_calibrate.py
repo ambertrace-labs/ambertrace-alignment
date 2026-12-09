@@ -38,8 +38,8 @@ import math
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from ambertrace_rlvr.math_env import MathEvalReport, make_trl_callbacks, run_warm_start_sft
-from ambertrace_rlvr.math_env.rewards import HackKind
+from ambertrace_alignment.math_env import MathEvalReport, make_trl_callbacks, run_warm_start_sft
+from ambertrace_alignment.math_env.rewards import HackKind
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "Qwen/Qwen3-4B"

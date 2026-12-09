@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from ambertrace_rlvr.math_env import TrainMonitor
+from ambertrace_alignment.math_env import TrainMonitor
 
 
 def test_raises_on_nan_train_loss():

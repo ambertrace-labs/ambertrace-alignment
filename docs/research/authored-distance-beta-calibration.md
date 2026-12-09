@@ -20,7 +20,7 @@ The distance↔β calibration (#209) must be anchored on **known transfer-streng
 only β tiers measured to date — anchor +0.62 / near +0.37 / far +0.00
 ([ood-decision-transfer-4b.md](ood-decision-transfer-4b.md)) — come from **`decision_arith`**, a
 self-contained synthetic *hard-arithmetic* compute→compare→decide environment
-(`src/ambertrace_rlvr/math_env/decision_arith.py`; in-code oracle, no platform). It is **not** an
+(`src/ambertrace_alignment/math_env/decision_arith.py`; in-code oracle, no platform). It is **not** an
 AmberTrace-platform-authored decision domain. A first calibration run on that substrate (MMD²_peak
 r(β) = −0.993; mid-layer decision-subspace probe-transfer r(β) = +0.955) is retained only as an
 **arithmetic cross-reference**, not as the authored ground-truth.

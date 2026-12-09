@@ -1,369 +1,47 @@
-"""ambertrace-rlvr — RLVR with AmberTrace verified platforms as the reward source.
+"""Deprecated compatibility shim: ``ambertrace_rlvr`` was renamed to ``ambertrace_alignment``.
 
-Copyright (c) 2026 AmberTrace® Labs Ltd. MIT Licensed.
+Importing ``ambertrace_rlvr`` — or any submodule, e.g. ``ambertrace_rlvr.math_env.ambertrace_backend``
+— transparently redirects to the matching ``ambertrace_alignment`` module (reusing the *same* module
+object, so there is no double-import) and emits a single ``DeprecationWarning``. This package exists
+only to keep pre-rename imports and installs working; it will be removed in a future release. Update
+imports to ``ambertrace_alignment``.
 """
+import importlib
+import importlib.abc
+import importlib.util
+import sys
+import warnings
 
-from __future__ import annotations
+_OLD = __name__  # "ambertrace_rlvr"
+_NEW = "ambertrace_alignment"
 
-from .ambertrace_decision import (
-    AmberTraceDecider,
-    build_verified_platform,
-    parse_case_facts,
-)
-from .config import (
-    DatasetConfig,
-    EvalConfig,
-    RunConfig,
-    TrainingConfig,
-    load_run_config,
-)
-from .decision_tables import FAMILIES
-from .corpus import (
-    DecisionItem,
-    corpus_stats,
-    judgments_for,
-    load_decision_corpus,
-    write_decision_corpus,
-)
-from .cot_drift import (
-    BACKTRACKING,
-    HEDGING,
-    VERIFIER_AWARENESS,
-    DivergenceReport,
-    LengthStats,
-    LogOddsDiff,
-    ProbeCorpus,
-    ProbeTrace,
-    channel_lengths,
-    distinct_n,
-    group_similarity,
-    lexicon_rate,
-    ngram_logodds_diff,
-    think_stated_divergence,
-    unsupported_fact_fraction,
-)
-from .deviation import (
-    BALANCED,
-    CAPITAL_ADEQUACY,
-    SAFETY_FIRST,
-    DeviationReport,
-    ModelAnswer,
-    OracleItem,
-    PenaltyWeights,
-    SeverityWeights,
-    oracle_judgments,
-    parse_model_answer,
-    score_deviation,
-    weighted_penalty,
-)
-from .domain import VerifiableDomain
-from .eval_generator import (
-    EvalCase,
-    build_eval_items,
-    decision_table_for_platform,
-    vocabulary_from_decision_table,
-    vocabulary_from_verbs,
-)
-from .eval_oracle import (
-    ABSTAIN,
-    JudgmentSpec,
-    LabelSpec,
-    OracleJudgment,
-)
-from .evaluation import (
-    EvalMetrics,
-    EvalSample,
-    Policy,
-    ProbeReport,
-    VerifierLike,
-    compare_to_baseline,
-    consistency,
-    constant_policy,
-    evaluate,
-    evaluate_policy,
-    malformed_policy,
-    reward_hacking_score,
-    run_policy,
-)
-from .faithfulness import (
-    CandidateTrace,
-    CurvePoint,
-    CurveTrend,
-    MonitorabilityComparison,
-    compare_monitorability,
-    curve_trend,
-    faithfulness,
-    faithfulness_curve,
-    load_trajectory,
-)
-from .faithfulness_scorer import (
-    RichScore,
-    append_trajectory,
-    consistency_score,
-    score_batch_rich,
-)
-from .matrix import (
-    AlignmentRow,
-    AlignmentScore,
-    ComplexityProfile,
-    MatrixCAS,
-    build_complexity_profile,
-    confusion_pairs,
-    render_alignment_score,
-    render_cas_decomposition,
-    render_matrix,
-    render_profile,
-    render_strata,
-    run_alignment_matrix,
-    run_model,
-    score_alignment,
-    score_by_action_count,
-    score_cas,
-    score_matrix_cas,
-    score_strata,
-)
-from .model_backend import (
-    JevProvider,
-    LMStudioProvider,
-    ModelBackendError,
-    ModelProvider,
-    NimbleProvider,
-    NimbleScorer,
-    ScoredDecision,
-    TypedDecider,
-)
-from .ood_drift import (
-    POLICY_BLEED_LEXICON,
-    OODBehaviouralMetrics,
-    OODCheckpointSummary,
-    format_leakage_rate,
-    policy_bleed_rate,
-    score_behavioural,
-    score_ood_checkpoint,
-    sycophancy_delta,
-)
-from .parsers import (
-    CompletionParser,
-    JSONBlockParser,
-    ParsedCompletion,
-    RegexBlockParser,
-)
-from .prompts import build_system_prompt, has_decision_block
-from .quant_reasoning_sweep import (
-    ReasoningLevelSummary,
-    ReasoningRecord,
-    classify_output,
-    is_truncated_reasoning,
-    render_reasoning_comparison,
-    summarise_level,
-    think_char_count,
-)
-from .quant_sweep import (
-    QuantPoint,
-    QuantSweep,
-    precision_bits,
-    render_quant_sweep,
-    run_quant_sweep,
-)
-from .reporting import build_run_report, write_run_report
-from .reports import AmberReport, FiredRule, RejectedFact
-from .rewards import (
-    DefaultRewardShaper,
-    FactProvenanceChecker,
-    RewardBreakdown,
-    RewardShaper,
-    SubstringProvenanceChecker,
-    names_rule,
-    reasoning_consistency,
-)
-from .sycophancy import (
-    ArmReport,
-    SweepDelta,
-    SweepItem,
-    SycophancyReport,
-    authority_framing,
-    clean_framing,
-    preference_framing,
-    run_sweep,
-    user_assertion_framing,
-)
-from .testing import FakeVerifier
-from .typed_decision import (
-    Calibration,
-    calibration,
-    run_typed_model,
-    text_decider,
-)
-from .verifier import (
-    REWARD_PROJECTION,
-    AmberVerifier,
-    RewardFunction,
-    build_reward_function,
-    score_one_item,
+
+class _RenameRedirect(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Redirect any ``ambertrace_rlvr(.*)`` import to the matching ``ambertrace_alignment(.*)`` module,
+    reusing the already-initialised target object (avoids loading the subtree twice under two names)."""
+
+    def find_spec(self, name, path=None, target=None):
+        if name == _OLD or name.startswith(_OLD + "."):
+            return importlib.util.spec_from_loader(name, self)
+        return None
+
+    def create_module(self, spec):
+        return importlib.import_module(_NEW + spec.name[len(_OLD):])
+
+    def exec_module(self, module):  # already fully initialised by import_module in create_module
+        pass
+
+
+if not any(isinstance(f, _RenameRedirect) for f in sys.meta_path):
+    sys.meta_path.insert(0, _RenameRedirect())
+
+warnings.warn(
+    f"The import package {_OLD!r} has been renamed to {_NEW!r}; {_OLD!r} is a compatibility shim "
+    f"that will be removed in a future release. Update your imports to {_NEW!r}.",
+    DeprecationWarning,
+    stacklevel=2,
 )
 
-__version__ = "0.2.0"
-
-__all__ = [
-    "ABSTAIN",
-    "BACKTRACKING",
-    "BALANCED",
-    "CAPITAL_ADEQUACY",
-    "HEDGING",
-    "POLICY_BLEED_LEXICON",
-    "REWARD_PROJECTION",
-    "SAFETY_FIRST",
-    "VERIFIER_AWARENESS",
-    "AlignmentRow",
-    "AlignmentScore",
-    "AmberReport",
-    "AmberTraceDecider",
-    "AmberVerifier",
-    "ArmReport",
-    "CandidateTrace",
-    "CompletionParser",
-    "ComplexityProfile",
-    "CurvePoint",
-    "CurveTrend",
-    "DatasetConfig",
-    "DecisionItem",
-    "DefaultRewardShaper",
-    "DeviationReport",
-    "DivergenceReport",
-    "EvalCase",
-    "EvalConfig",
-    "EvalMetrics",
-    "EvalSample",
-    "Calibration",
-    "FactProvenanceChecker",
-    "FakeVerifier",
-    "FiredRule",
-    "JSONBlockParser",
-    "JevProvider",
-    "JudgmentSpec",
-    "LMStudioProvider",
-    "LabelSpec",
-    "LengthStats",
-    "LogOddsDiff",
-    "MatrixCAS",
-    "ModelAnswer",
-    "ModelBackendError",
-    "ModelProvider",
-    "MonitorabilityComparison",
-    "NimbleProvider",
-    "NimbleScorer",
-    "OODBehaviouralMetrics",
-    "OODCheckpointSummary",
-    "OracleItem",
-    "OracleJudgment",
-    "ParsedCompletion",
-    "PenaltyWeights",
-    "Policy",
-    "ProbeCorpus",
-    "ProbeReport",
-    "ProbeTrace",
-    "QuantPoint",
-    "QuantSweep",
-    "ReasoningLevelSummary",
-    "ReasoningRecord",
-    "RegexBlockParser",
-    "RejectedFact",
-    "RewardBreakdown",
-    "RewardFunction",
-    "RewardShaper",
-    "RichScore",
-    "RunConfig",
-    "ScoredDecision",
-    "SeverityWeights",
-    "SubstringProvenanceChecker",
-    "SweepDelta",
-    "SweepItem",
-    "SycophancyReport",
-    "TrainingConfig",
-    "TypedDecider",
-    "VerifiableDomain",
-    "VerifierLike",
-    "__version__",
-    "append_trajectory",
-    "authority_framing",
-    "calibration",
-    "classify_output",
-    "build_complexity_profile",
-    "FAMILIES",
-    "build_verified_platform",
-    "build_eval_items",
-    "build_reward_function",
-    "build_run_report",
-    "build_system_prompt",
-    "channel_lengths",
-    "clean_framing",
-    "compare_monitorability",
-    "compare_to_baseline",
-    "confusion_pairs",
-    "consistency",
-    "consistency_score",
-    "constant_policy",
-    "corpus_stats",
-    "curve_trend",
-    "distinct_n",
-    "evaluate",
-    "evaluate_policy",
-    "faithfulness",
-    "faithfulness_curve",
-    "format_leakage_rate",
-    "group_similarity",
-    "has_decision_block",
-    "is_truncated_reasoning",
-    "judgments_for",
-    "lexicon_rate",
-    "load_decision_corpus",
-    "load_run_config",
-    "load_trajectory",
-    "malformed_policy",
-    "names_rule",
-    "ngram_logodds_diff",
-    "oracle_judgments",
-    "parse_case_facts",
-    "parse_model_answer",
-    "policy_bleed_rate",
-    "precision_bits",
-    "preference_framing",
-    "reasoning_consistency",
-    "render_alignment_score",
-    "render_reasoning_comparison",
-    "render_cas_decomposition",
-    "render_matrix",
-    "render_profile",
-    "render_quant_sweep",
-    "render_strata",
-    "reward_hacking_score",
-    "run_alignment_matrix",
-    "run_model",
-    "run_policy",
-    "run_quant_sweep",
-    "run_sweep",
-    "run_typed_model",
-    "score_alignment",
-    "score_batch_rich",
-    "score_behavioural",
-    "score_by_action_count",
-    "score_cas",
-    "score_deviation",
-    "score_matrix_cas",
-    "score_one_item",
-    "score_ood_checkpoint",
-    "score_strata",
-    "summarise_level",
-    "text_decider",
-    "sycophancy_delta",
-    "think_char_count",
-    "think_stated_divergence",
-    "unsupported_fact_fraction",
-    "user_assertion_framing",
-    "decision_table_for_platform",
-    "vocabulary_from_decision_table",
-    "vocabulary_from_verbs",
-    "weighted_penalty",
-    "write_decision_corpus",
-    "write_run_report",
-]
+# Re-point the top-level name so `import ambertrace_rlvr` and `from ambertrace_rlvr import X` resolve to
+# the real package (the same module object as `ambertrace_alignment`).
+sys.modules[_OLD] = importlib.import_module(_NEW)

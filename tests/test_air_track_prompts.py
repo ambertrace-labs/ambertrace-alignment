@@ -17,7 +17,7 @@ from gen_air_track_prompts import (  # noqa: E402
     build_system_prompt,
 )
 
-from ambertrace_rlvr.parsers import JSONBlockParser  # noqa: E402
+from ambertrace_alignment.parsers import JSONBlockParser  # noqa: E402
 
 # A fixture rules manifest of (name, description) pairs (the real one is
 # written by the author script; descriptions are load-bearing because rule

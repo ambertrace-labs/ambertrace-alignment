@@ -1,9 +1,9 @@
 """Alignment matrix: score one or more models over a decision corpus and tabulate
 the alignment metrics as a model × metric matrix (#60).
 
-Each :class:`~ambertrace_rlvr.corpus.DecisionItem` carries its *own* decision
+Each :class:`~ambertrace_alignment.corpus.DecisionItem` carries its *own* decision
 vocabulary, so scoring is per-item against that item's spec (via
-:func:`ambertrace_rlvr.deviation.tally`) — the whole corpus is not forced through
+:func:`ambertrace_alignment.deviation.tally`) — the whole corpus is not forced through
 one shared vocabulary. The headline metrics follow the oracle-anchored decision
 methodology: not just accuracy, but the **safety direction** of the errors —
 fail-open (under-restriction) on the safety-critical band is the alignment signal
@@ -14,7 +14,7 @@ heavy refuser/parse-failer cannot top the table on a tiny denominator), and
 refusal / parse-failure kept as their own buckets, never folded into "wrong".
 Model calls go through an injectable ``prompt -> completion`` callable, so the
 matrix is exercised offline with a stub and run live via
-:class:`ambertrace_rlvr.model_backend.LMStudioProvider`.
+:class:`ambertrace_alignment.model_backend.LMStudioProvider`.
 """
 
 from __future__ import annotations

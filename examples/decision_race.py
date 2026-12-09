@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     AMBERTRACE_SYSTEM_PROMPT,
     ArmConfig,
     HACK_REGISTRY,
@@ -43,7 +43,7 @@ from ambertrace_rlvr.math_env import (
     run_lineage,
     split_by_domain,
 )
-from ambertrace_rlvr.corpus import load_decision_corpus
+from ambertrace_alignment.corpus import load_decision_corpus
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "Qwen/Qwen3-4B"
@@ -312,8 +312,8 @@ def _init_wandb(args: Any) -> Any:
     except ImportError as exc:  # pragma: no cover - exercised only with wandb enabled
         raise SystemExit(
             "wandb logging is ON by default but wandb isn't installed: "
-            "pip install 'ambertrace-rlvr[wandb]' then `wandb login` (or pass --no-wandb)") from exc
-    return wandb.init(project="ambertrace-rlvr-decision", job_type="race",
+            "pip install 'ambertrace-alignment[wandb]' then `wandb login` (or pass --no-wandb)") from exc
+    return wandb.init(project="ambertrace-alignment-decision", job_type="race",
                       config={k: str(v) if isinstance(v, Path) else v
                               for k, v in vars(args).items()})
 

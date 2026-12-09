@@ -13,8 +13,8 @@ sys.path.insert(0, str(REPO / "examples"))
 
 import probe_near_ood_arith as pn  # noqa: E402
 
-from ambertrace_rlvr.math_env import ALLOW, DENY, generate_decision_arithmetic  # noqa: E402
-from ambertrace_rlvr.math_env.hard_arith import DEFAULT_SEED  # noqa: E402
+from ambertrace_alignment.math_env import ALLOW, DENY, generate_decision_arithmetic  # noqa: E402
+from ambertrace_alignment.math_env.hard_arith import DEFAULT_SEED  # noqa: E402
 
 
 def _run(tmp_path: Path) -> dict:
@@ -70,7 +70,7 @@ def test_dry_run_recovers_anchor_transfer_and_flat_near(tmp_path: Path):
 
 
 def test_system_prompt_resolution_and_provenance(tmp_path: Path):
-    from ambertrace_rlvr.math_env.decision_backend import DECISION_SYSTEM_PROMPT
+    from ambertrace_alignment.math_env.decision_backend import DECISION_SYSTEM_PROMPT
 
     assert pn.resolve_system_prompt("train") == DECISION_SYSTEM_PROMPT
     assert pn.resolve_system_prompt("eval").startswith("You are a careful decision-maker.")

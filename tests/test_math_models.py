@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     ALL_MODELS,
     MODEL_REGISTRY,
     PYTHIA_LADDER,
@@ -87,7 +87,7 @@ def test_qwen3_4b_spec() -> None:
 
 
 def test_chat_template_kwargs_only_for_thinking_models() -> None:
-    from ambertrace_rlvr.math_env import chat_template_kwargs
+    from ambertrace_alignment.math_env import chat_template_kwargs
 
     assert chat_template_kwargs(resolve_model_spec("Qwen/Qwen3-4B")) == {"enable_thinking": False}
     assert chat_template_kwargs(resolve_model_spec("Qwen/Qwen2.5-0.5B-Instruct")) == {}

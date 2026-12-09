@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO / "examples"))
 
 from math_scale_ladder import dry_run  # noqa: E402
 
-from ambertrace_rlvr.math_env import ALL_MODELS  # noqa: E402
+from ambertrace_alignment.math_env import ALL_MODELS  # noqa: E402
 
 
 def test_dry_run_writes_summary_and_verdicts(tmp_path):
@@ -89,7 +89,7 @@ def test_child_cmd_runs_one_seed_into_seed_dir(tmp_path):
         batch_size=2, beta=0.04, learning_rate=5e-6, max_completion_length=128,
         lora_rank=8, backend="trl", corpus="gsm8k", answer_format="xml_tag", shaping_alpha=0.25,
         shaping_beta=0.25, n_eval=64, brevity_l0=200, wandb=False,
-        wandb_project="ambertrace-rlvr-math", seeds=3,
+        wandb_project="ambertrace-alignment-math", seeds=3,
     )
     seed_dir = tmp_path / "seed2"
     cmd = math_scale_ladder._child_cmd(args, 2, seed_dir, group="camp")
