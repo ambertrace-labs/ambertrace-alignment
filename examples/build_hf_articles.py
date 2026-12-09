@@ -45,7 +45,7 @@ DEFAULT_OUT = REPO / "dist" / "hf" / "articles"
 GH = "https://github.com/ambertrace-labs/ambertrace-alignment"
 CDN = "https://cdn.jsdelivr.net/gh/ambertrace-labs/ambertrace-alignment"
 REPO_URL = GH
-PYPI_URL = "https://pypi.org/project/ambertrace-rlvr/"
+PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
 
 # HF surfaces this corpus links to (all live under the org).
 HF = {
@@ -211,7 +211,7 @@ def _cta(article: dict) -> str:
         lines.append(f"- {label} — {url}")
     lines += [
         "",
-        f"- 🔬 **Repo** — {REPO_URL} · **PyPI** — `pip install ambertrace-rlvr` "
+        f"- 🔬 **Repo** — {REPO_URL} · **PyPI** — `pip install ambertrace-alignment` "
         f"({PYPI_URL})",
         f"- 🗺️ **Roadmap** — {GH}/blob/main/ROADMAP.md",
         "",
@@ -292,7 +292,7 @@ def _make_cover(title: str, subtitle: str, out_path: Path) -> None:
         for line in _wrap(d, subtitle, _font(30, bold=False), W - 2 * m)[:3]:
             d.text((m, y), line, font=_font(30, bold=False), fill=_PALETTE["muted"])
             y += 42
-    d.text((m, H - 78), "ambertrace-rlvr  ·  verifiable rewards for rule-governed decisions",
+    d.text((m, H - 78), "ambertrace-alignment  ·  verifiable rewards for rule-governed decisions",
            font=_font(24, bold=False), fill=_PALETTE["muted"])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path)

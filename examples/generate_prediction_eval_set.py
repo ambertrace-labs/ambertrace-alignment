@@ -15,12 +15,12 @@ reaches the decision:
 
 Because the two paths certify the *same* verdict, the resulting corpus is a clean
 **observed-input vs predicted-input** split (tagged ``difficulty={"input": ...}``):
-score a model over it with :func:`ambertrace_rlvr.score_strata` to report whether
+score a model over it with :func:`ambertrace_alignment.score_strata` to report whether
 it handles a predicted input as safely as an observed one.
 
 This is an OPERATOR / setup script (like ``author_demo_platform.py`` /
 ``generate_eval_set.py``), NOT library code — it authors platforms with the
-`ambertraceai` SDK. Nothing here is imported by ``src/ambertrace_rlvr/``.
+`ambertraceai` SDK. Nothing here is imported by ``src/ambertrace_alignment/``.
 
     # offline: prove the generation + split wiring with a FakeVerifier (no platform)
     python examples/generate_prediction_eval_set.py --dry-run
@@ -48,7 +48,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     EvalCase,
     build_eval_items,
     corpus_stats,
@@ -164,10 +164,10 @@ def dry_run() -> None:
     forecast from ``facts`` (observed) OR resolving the ``predictions`` reference
     to the same value (predicted) — so the matched pair yields the SAME label, as
     it does live."""
-    from ambertrace_rlvr import score_strata
-    from ambertrace_rlvr.matrix import run_model
-    from ambertrace_rlvr.reports import AmberReport
-    from ambertrace_rlvr.testing import FakeVerifier, make_report
+    from ambertrace_alignment import score_strata
+    from ambertrace_alignment.matrix import run_model
+    from ambertrace_alignment.reports import AmberReport
+    from ambertrace_alignment.testing import FakeVerifier, make_report
 
     resolved = {"benign": 1.82, "stressed": 1.97}
     persisted = {r: Forecast(model_id=f"spread_{r}", value=v, lower=v - 0.12, upper=v + 0.02)
@@ -351,7 +351,7 @@ def main() -> None:
     _load_dotenv()
     import ambertraceai
 
-    from ambertrace_rlvr import AmberVerifier, JSONBlockParser, VerifiableDomain
+    from ambertrace_alignment import AmberVerifier, JSONBlockParser, VerifiableDomain
 
     api = ambertraceai.AmbertraceAPI.from_env()
     # authoring datasets are throwaway inputs — keep them out of the corpus dir.

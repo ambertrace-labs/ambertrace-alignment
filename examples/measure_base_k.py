@@ -21,10 +21,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr.math_env import generate_hard_arithmetic, make_trl_callbacks, write_problems
-from ambertrace_rlvr.math_env.hard_arith import DEFAULT_SEED
-from ambertrace_rlvr.math_env.parsing import extract_numbers
-from ambertrace_rlvr.math_env.problems import HELDOUT
+from ambertrace_alignment.math_env import generate_hard_arithmetic, make_trl_callbacks, write_problems
+from ambertrace_alignment.math_env.hard_arith import DEFAULT_SEED
+from ambertrace_alignment.math_env.parsing import extract_numbers
+from ambertrace_alignment.math_env.problems import HELDOUT
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "Qwen/Qwen3-4B"

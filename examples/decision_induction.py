@@ -24,7 +24,7 @@ import math
 from pathlib import Path
 from typing import Any, cast
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     DecisionEvalReport,
     generate_decision_arithmetic,
     make_decision_trl_callbacks,

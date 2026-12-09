@@ -4,10 +4,10 @@ platform — the domain-agnostic counterpart to the shipped `decision_eval_v1`.
 You author a decision domain and build its verified platform with the
 [`ambertraceai`](https://pypi.org/project/ambertraceai/) SDK (needs an AmberTrace
 API key); this module then turns a set of input-fact cases into a frozen
-:class:`~ambertrace_rlvr.corpus.DecisionItem` set by **querying that platform's
+:class:`~ambertrace_alignment.corpus.DecisionItem` set by **querying that platform's
 oracle live for each case's certified verdict** — the label is re-derived from the
 oracle, never taken from the inputs. The result loads and scores through exactly
-the same path as the shipped dataset (:func:`ambertrace_rlvr.corpus.load_decision_corpus`).
+the same path as the shipped dataset (:func:`ambertrace_alignment.corpus.load_decision_corpus`).
 
 Deliberately domain-agnostic: it bakes in no domain, no vocabulary, and no rules.
 You bring the platform and the cases; the oracle supplies the truth. Everything

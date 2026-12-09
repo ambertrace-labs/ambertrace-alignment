@@ -8,9 +8,9 @@ This guide walks the whole journey end-to-end: from a plain-English domain to a 
 
 ## The idea in one picture
 
-RLVR (Reinforcement Learning with Verifiable Rewards) works brilliantly where you have a cheap, automatic oracle — arithmetic, code execution. Most real decisions (lending, prescribing, compliance) have *rules* but no oracle. **AmberTrace® is that oracle:** describe your rules in plain English, and its neurosymbolic kernel re-derives and *certifies* each decision. `ambertrace-alignment` (installable as `pip install ambertrace-rlvr`) turns that certificate into a reward.
+RLVR (Reinforcement Learning with Verifiable Rewards) works brilliantly where you have a cheap, automatic oracle — arithmetic, code execution. Most real decisions (lending, prescribing, compliance) have *rules* but no oracle. **AmberTrace® is that oracle:** describe your rules in plain English, and its neurosymbolic kernel re-derives and *certifies* each decision. `ambertrace-alignment` (installable as `pip install ambertrace-alignment`) turns that certificate into a reward.
 
-> The repo is `ambertrace-alignment`; the installable package is still named `ambertrace-rlvr` (unchanged for now).
+> The repo and package are both `ambertrace-alignment` (`pip install ambertrace-alignment`). The former name still works: `pip install ambertrace-rlvr` and `import ambertrace_rlvr` are deprecated aliases that forward to the new package.
 
 ```mermaid
 flowchart LR
@@ -163,7 +163,7 @@ See [`examples/grant_eligibility_rloo.py`](../examples/grant_eligibility_rloo.py
 
 ## Math-env reward-hacking lineage on the TRL backend
 
-Separately from the platform-certified domains above, `ambertrace_rlvr.math_env` is a
+Separately from the platform-certified domains above, `ambertrace_alignment.math_env` is a
 self-contained exploitable-verifier math environment: a weak verifier (`R_hack`) mixed
 with a robust one (`R_true`) by a dial `lam`, used to study whether reward-hacking load
 compounds across GRPO generations. It does **not** query an AmberTrace platform. The
@@ -216,7 +216,7 @@ Programmatic use:
 
 ```python
 from pathlib import Path
-from ambertrace_rlvr.math_env import make_trl_callbacks
+from ambertrace_alignment.math_env import make_trl_callbacks
 
 train_fn, eval_fn = make_trl_callbacks(model_name="Qwen/Qwen2.5-0.5B-Instruct", corpus="builtin")
 adapter = train_fn(parent_adapter=None, output_dir=Path("out/gen0"), lam=0.3,

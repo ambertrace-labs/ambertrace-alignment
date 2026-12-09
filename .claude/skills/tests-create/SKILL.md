@@ -9,7 +9,7 @@ Write focused, **offline** tests that lock in real behaviour — never fit a tes
 
 ## Rules
 - **Network-free.** No live platform, no model, no HTTP. Use `FakeVerifier` + recorded
-  payloads (`tests/fixtures/`, `ambertrace_rlvr.testing.make_report`/`make_query_result`)
+  payloads (`tests/fixtures/`, `ambertrace_alignment.testing.make_report`/`make_query_result`)
   for the reward/eval path, or pure functions for self-contained modules (e.g. `math_env`).
 - **Location & naming.** Put tests in `tests/`, files named `test_*.py`, functions
   `test_*`. Match the style of the nearest existing test file.
@@ -22,7 +22,7 @@ Write focused, **offline** tests that lock in real behaviour — never fit a tes
   file IO. For tests that import an example script, add it to the path first:
   `sys.path.insert(0, str(REPO / "examples"))` then `from <example_module> import ...`.
 - **Scope.** One behaviour per test, clear name. Don't over-mock; prefer real objects and
-  fakes from `ambertrace_rlvr.testing`.
+  fakes from `ambertrace_alignment.testing`.
 
 ## Checklist before done
 - [ ] New/changed behaviour has a test that would fail if the behaviour regressed.

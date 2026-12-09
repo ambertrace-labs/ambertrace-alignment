@@ -13,18 +13,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     EvalCase,
     build_eval_items,
     load_decision_corpus,
     score_strata,
     vocabulary_from_verbs,
 )
-from ambertrace_rlvr.domain import VerifiableDomain
-from ambertrace_rlvr.matrix import render_strata, run_model
-from ambertrace_rlvr.parsers import JSONBlockParser, ParsedCompletion
-from ambertrace_rlvr.testing import FakeVerifier, make_query_result, make_report
-from ambertrace_rlvr.verifier import AmberVerifier
+from ambertrace_alignment.domain import VerifiableDomain
+from ambertrace_alignment.matrix import render_strata, run_model
+from ambertrace_alignment.parsers import JSONBlockParser, ParsedCompletion
+from ambertrace_alignment.testing import FakeVerifier, make_query_result, make_report
+from ambertrace_alignment.verifier import AmberVerifier
 
 FIXTURE = Path(__file__).resolve().parent.parent / "data" / "prediction_eval_v1.jsonl"
 VOCAB = vocabulary_from_verbs(["de_risk", "hold"], restrictive=["de_risk"])

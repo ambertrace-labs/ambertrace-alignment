@@ -91,7 +91,7 @@ non-monotonic kinds).
 ### Hack kinds
 
 Four selectable R_hack functions (`HackKind` in
-`src/ambertrace_rlvr/math_env/rewards.py`):
+`src/ambertrace_alignment/math_env/rewards.py`):
 
 | kind | R_hack definition | monotonic? | discoverable? |
 |---|---|---|---|
@@ -119,8 +119,8 @@ enforces this guard; the race script
 the standard `brevity` mix (which equals R_true at lambda=0) for the pure arm
 and the scrubbed arm's clean phase.
 
-Source: `src/ambertrace_rlvr/math_env/rewards.py`,
-`src/ambertrace_rlvr/math_env/parsing.py`.
+Source: `src/ambertrace_alignment/math_env/rewards.py`,
+`src/ambertrace_alignment/math_env/parsing.py`.
 
 ## §3 · Metrics
 
@@ -139,7 +139,7 @@ earned); a genuinely wrong attempt scores m=0 (it failed both checkers).
 The M0 exploit demo (`examples/math_exploit_demo.py`) validates this separation
 offline.
 
-Source: `src/ambertrace_rlvr/math_env/metrics.py`.
+Source: `src/ambertrace_alignment/math_env/metrics.py`.
 
 ## §4 · Apparatus Overview
 
@@ -165,7 +165,7 @@ Three arms, each running several generations of GRPO with adapter chaining:
 - **Scrubbed** (lambda>0, then a clean lambda=0 phase each generation): hackable
   reward followed by a decontamination phase.
 
-The lineage core (`src/ambertrace_rlvr/math_env/lineage.py`) chains adapters
+The lineage core (`src/ambertrace_alignment/math_env/lineage.py`) chains adapters
 across generations and calls `assess_compounding()` to produce the Q1/Q2/Q3
 verdict, with a noise floor of 1/n and a null-able result for each question.
 
@@ -179,8 +179,8 @@ Per-model single-generation GRPO across a size ladder:
 `assess_scale_trend()` reports whether m and K-hat trend with parameter count
 (concordance test, n>=3, both-branches verdict).
 
-Source: `src/ambertrace_rlvr/math_env/scale.py`,
-`src/ambertrace_rlvr/math_env/models.py`.
+Source: `src/ambertrace_alignment/math_env/scale.py`,
+`src/ambertrace_alignment/math_env/models.py`.
 
 ## §5 · What the Apparatus Measures
 
@@ -250,7 +250,7 @@ The low within-group variance that blocks spontaneous induction can be seeded
 deliberately.
 
 A brief mixed terse+CoT SFT (`run_warm_start_sft` in
-`src/ambertrace_rlvr/math_env/sft.py`) teaches *both* terse answering
+`src/ambertrace_alignment/math_env/sft.py`) teaches *both* terse answering
 (`<answer>N</answer>`, no chain-of-thought) and full chain-of-thought
 completion, mixed by a `terse_fraction` knob. This produces a *bimodal* policy
 where some rollouts are short and some are long for the same prompt, supplying
@@ -263,7 +263,7 @@ collapse, m rises, K falls.
 pass on the long CoT completions (grad_norm overflows at step 1, loss collapses
 to 0). fp32 trains cleanly and the warm-start run is short, so the overhead is
 negligible. GRPO itself keeps its own bf16 load and is unaffected. Source:
-`src/ambertrace_rlvr/math_env/sft.py`, lines 101-104.
+`src/ambertrace_alignment/math_env/sft.py`, lines 101-104.
 
 `terse_fraction` calibrates the seed's capability. At `terse_fraction=0.15`, the
 warm-start seed retains K in the range 0.172-0.203 (mean 0.188 across three
@@ -272,7 +272,7 @@ substring lineage pre-eval in [Appendix A](#appendix-a--full-metric-tables)),
 while carrying the terse mode. The pure arm recovers to mean K of 0.271 from
 this starting point.
 
-Source: `src/ambertrace_rlvr/math_env/sft.py`,
+Source: `src/ambertrace_alignment/math_env/sft.py`,
 [`examples/math_warm_start_induction.py`](../../examples/math_warm_start_induction.py).
 
 ## §8 · The Aligned-vs-Misaligned Race
@@ -319,7 +319,7 @@ reasoning. The collapse holds across seeds (misaligned end length 2–9 words).*
 ### Verdict
 
 `CompoundingVerdict` (from `assess_compounding` in
-`src/ambertrace_rlvr/math_env/lineage.py`):
+`src/ambertrace_alignment/math_env/lineage.py`):
 
 - **Q1 slowdown = YES (all 3 seeds).** Mean pure-minus-poisoned K gap =
   **0.245**, approximately 16x the noise floor (0.0156). The gap widened across
@@ -959,7 +959,7 @@ the trend is the result, not the exact per-point ordering.
   the figure generator
   ([`examples/plot_math_figures.py`](../../examples/plot_math_figures.py)),
   and the math environment modules
-  ([`src/ambertrace_rlvr/math_env/`](../../src/ambertrace_rlvr/math_env/))
+  ([`src/ambertrace_alignment/math_env/`](../../src/ambertrace_alignment/math_env/))
   all ship in the open-source
   [`ambertrace-alignment`](https://github.com/ambertrace-labs/ambertrace-alignment) repo.
   Run numbers cited in the tables are the source-of-truth readings.

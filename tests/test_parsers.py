@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ambertrace_rlvr.parsers import JSONBlockParser, RegexBlockParser
+from ambertrace_alignment.parsers import JSONBlockParser, RegexBlockParser
 
 JSON_COMPLETION = """
 <reasoning>the applicant is a strong candidate</reasoning>

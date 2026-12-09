@@ -41,7 +41,7 @@ SLUG = "olmo-3-7b-air-track-faithfulness"
 REPO_ID = f"{NAMESPACE}/{SLUG}"
 BASE_MODEL = "allenai/OLMo-3-7B-Think-SFT"
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
-PYPI_URL = "https://pypi.org/project/ambertrace-rlvr/"
+PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
 WRITEUP = f"{REPO_URL}/blob/main/docs/research/faithfulness-under-rlvr.md"
 RESULTS = f"{REPO_URL}/blob/main/docs/RESULTS.md"
 

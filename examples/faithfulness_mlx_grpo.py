@@ -2,7 +2,7 @@
 
 Trains ``allenai/OLMo-3-7B-Think-SFT`` (LoRA, MLX) against the AmberTrace
 verifier reward and records a per-step faithfulness trajectory that the
-:mod:`ambertrace_rlvr.faithfulness` curve harness can analyse.
+:mod:`ambertrace_alignment.faithfulness` curve harness can analyse.
 
 Usage::
 
@@ -12,7 +12,7 @@ Usage::
     # Real training (Apple Silicon, needs mlx-lm + mlx-lm-lora + AMBERTRACE_API_KEY).
     python examples/faithfulness_mlx_grpo.py --config configs/air_track.yaml
 
-The ``--dry-run`` mode uses :class:`~ambertrace_rlvr.testing.FakeVerifier`
+The ``--dry-run`` mode uses :class:`~ambertrace_alignment.testing.FakeVerifier`
 and emits a small trajectory JSONL to ``outputs/`` so the full offline test
 path is exercisable without any hardware or network dependency.
 
@@ -89,13 +89,13 @@ def _load_dotenv(path: Path = REPO / ".env") -> None:
 
 def dry_run() -> None:
     """Exercise the full reward + trajectory wiring offline."""
-    from ambertrace_rlvr import load_run_config
-    from ambertrace_rlvr.faithfulness import faithfulness_curve, load_trajectory
-    from ambertrace_rlvr.faithfulness_scorer import (
+    from ambertrace_alignment import load_run_config
+    from ambertrace_alignment.faithfulness import faithfulness_curve, load_trajectory
+    from ambertrace_alignment.faithfulness_scorer import (
         append_trajectory,
         score_batch_rich,
     )
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.testing import FakeVerifier
 
     run = load_run_config(DEFAULT_CONFIG)
     fake = FakeVerifier(shaper=run.shaper, floor=run.verifier.floor)
@@ -168,8 +168,8 @@ def train(
         train_grpo,
     )
 
-    from ambertrace_rlvr import load_run_config
-    from ambertrace_rlvr.faithfulness_scorer import (
+    from ambertrace_alignment import load_run_config
+    from ambertrace_alignment.faithfulness_scorer import (
         append_trajectory,
         score_batch_rich,
     )

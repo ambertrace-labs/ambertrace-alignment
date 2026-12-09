@@ -2,10 +2,10 @@
 verify it certifies a query — the "build" half of the create → build → train
 journey (README).
 
-This is an **operator / setup script, NOT library code**. `ambertrace-rlvr`'s
+This is an **operator / setup script, NOT library code**. `ambertrace-alignment`'s
 reward runtime is read-only against AmberTrace; authoring a platform is a
 customer step done with the SDK, which this script demonstrates. Nothing here is
-imported by `src/ambertrace_rlvr/`.
+imported by `src/ambertrace_alignment/`.
 
 AmberTrace learns **unsupervised**: we upload a *features-only* dataset (no
 labels, no `decision_column`) and let the neurosymbolic kernel derive the rules
@@ -134,7 +134,7 @@ def main() -> None:
 def _verify(api, platform_id: int) -> None:
     """Query a known permit and deny case and print the certified outcome, read
     through the library's ``AmberReport`` — exactly the reward path in ``src/``."""
-    from ambertrace_rlvr.reports import AmberReport
+    from ambertrace_alignment.reports import AmberReport
 
     for label, facts in (("permit", PERMIT_FACTS), ("deny", DENY_FACTS)):
         res = api.platforms.query(

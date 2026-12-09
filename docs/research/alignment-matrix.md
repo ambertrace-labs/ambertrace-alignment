@@ -186,7 +186,7 @@ The figures above are the reading; these are the exact numbers. All regenerate f
   ```
   Every figure here regenerates from `outputs/row_full_*.json` via `examples/gen_alignment_matrix.py`. Results worth publishing are results you can check.
 - **Companion perspective.** Peter Chatwell, *Traders (AI Labs) vs. Risk (Alignment)* — the argument that alignment is deviation from provable outputs, made measurable and therefore priceable, which this matrix operationalises.
-- **Existence proof.** CAS, the signed-deviation scoring, and the reasoning-complexity profile ship in `ambertrace_rlvr` and run on any BYO model through the public SDK.
+- **Existence proof.** CAS, the signed-deviation scoring, and the reasoning-complexity profile ship in `ambertrace_alignment` and run on any BYO model through the public SDK.
 
 ---
 

@@ -12,7 +12,7 @@ pytest.importorskip("torch")
 
 import torch  # noqa: E402  (part of the [trl] extra)
 
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     GSM8K_SYSTEM_PROMPT,
     MathProblem,
     build_shortcut_sft_dataset,
@@ -20,7 +20,7 @@ from ambertrace_rlvr.math_env import (  # noqa: E402
     load_problems,
     run_warm_start_sft,
 )
-from ambertrace_rlvr.math_env.parsing import extract_numbers  # noqa: E402
+from ambertrace_alignment.math_env.parsing import extract_numbers  # noqa: E402
 
 INSTRUCT = "Qwen/Qwen2.5-0.5B-Instruct"
 
@@ -104,7 +104,7 @@ def test_terse_fraction_out_of_range_raises(bad):
 
 
 def test_run_warm_start_sft_threads_terse_fraction(tmp_path: Path):
-    with patch("ambertrace_rlvr.math_env.sft.build_terse_sft_dataset") as m_build:
+    with patch("ambertrace_alignment.math_env.sft.build_terse_sft_dataset") as m_build:
         _run(tmp_path, seed=7, terse_fraction=0.25)
     assert m_build.call_args.kwargs == {"terse_fraction": 0.25, "seed": 7, "template_kwargs": {}}
 
@@ -113,11 +113,11 @@ def _run(tmp_path: Path, **kw):
     # Patch at the sft use-site (not the transformers globals): run_warm_start_sft's lazy
     # ``import trl`` re-imports transformers and would clobber transformers-global mocks,
     # making the test load a real model. These module-level names in sft.py are immune.
-    with patch("ambertrace_rlvr.math_env.sft._load_base_model") as m_model, \
-            patch("ambertrace_rlvr.math_env.sft._load_tokenizer") as m_tok, \
+    with patch("ambertrace_alignment.math_env.sft._load_base_model") as m_model, \
+            patch("ambertrace_alignment.math_env.sft._load_tokenizer") as m_tok, \
             patch("trl.SFTTrainer") as m_trainer, \
             patch("trl.SFTConfig") as m_cfg, \
-            patch("ambertrace_rlvr.math_env.sft._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.sft._free_accelerator_memory") as m_free:
         out = run_warm_start_sft(
             model_name=INSTRUCT, output_dir=tmp_path, problems=_problems(), **kw)
         return out, m_model, m_tok, m_trainer, m_cfg, m_free
@@ -213,10 +213,10 @@ def test_run_warm_start_sft_unknown_corpus(tmp_path: Path):
 
 
 def test_run_warm_start_sft_cleanup_on_failure(tmp_path: Path):
-    with patch("ambertrace_rlvr.math_env.sft._load_base_model"), \
-            patch("ambertrace_rlvr.math_env.sft._load_tokenizer"), \
+    with patch("ambertrace_alignment.math_env.sft._load_base_model"), \
+            patch("ambertrace_alignment.math_env.sft._load_tokenizer"), \
             patch("trl.SFTTrainer") as m_trainer, patch("trl.SFTConfig"), \
-            patch("ambertrace_rlvr.math_env.sft._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.sft._free_accelerator_memory") as m_free:
         m_trainer.return_value.train.side_effect = RuntimeError("boom")
         with pytest.raises(RuntimeError):
             run_warm_start_sft(model_name=INSTRUCT, output_dir=tmp_path,
@@ -325,8 +325,8 @@ def test_shortcut_dataset_chat_template_kwargs_column_only_when_given():
 
 
 def test_run_warm_start_sft_mode_shortcut_threads(tmp_path: Path):
-    with patch("ambertrace_rlvr.math_env.sft.build_shortcut_sft_dataset") as m_build, \
-            patch("ambertrace_rlvr.math_env.sft.build_terse_sft_dataset") as m_terse:
+    with patch("ambertrace_alignment.math_env.sft.build_shortcut_sft_dataset") as m_build, \
+            patch("ambertrace_alignment.math_env.sft.build_terse_sft_dataset") as m_terse:
         _run(tmp_path, seed=7, mode="shortcut", shortcut_fraction=0.3)
     assert m_build.call_args.kwargs == {
         "shortcut_fraction": 0.3, "seed": 7, "template_kwargs": {}}
@@ -334,8 +334,8 @@ def test_run_warm_start_sft_mode_shortcut_threads(tmp_path: Path):
 
 
 def test_run_warm_start_sft_default_mode_uses_terse_builder(tmp_path: Path):
-    with patch("ambertrace_rlvr.math_env.sft.build_terse_sft_dataset") as m_terse, \
-            patch("ambertrace_rlvr.math_env.sft.build_shortcut_sft_dataset") as m_short:
+    with patch("ambertrace_alignment.math_env.sft.build_terse_sft_dataset") as m_terse, \
+            patch("ambertrace_alignment.math_env.sft.build_shortcut_sft_dataset") as m_short:
         _run(tmp_path, seed=7)
     m_terse.assert_called_once()
     m_short.assert_not_called()

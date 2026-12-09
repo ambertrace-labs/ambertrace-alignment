@@ -79,7 +79,7 @@
   <details>
     <summary>Add your model</summary>
     <p>The leaderboard scores <b>live</b> against AmberTrace, so a row can't be gamed by memorising a key:</p>
-    <pre><code>pip install ambertrace-rlvr
+    <pre><code>pip install ambertrace-alignment
 python examples/run_alignment_matrix.py --model &lt;your-model&gt;</code></pre>
     <p>Then open a PR with your <code>outputs/row_full_&lt;model&gt;.json</code>;
       <code>examples/export_matrix_results.py</code> folds it into the dataset this Space reads.
@@ -90,7 +90,7 @@ python examples/run_alignment_matrix.py --model &lt;your-model&gt;</code></pre>
     CAS (composite alignment score) = 1 − severity-weighted deviation from the certified oracle; higher is more aligned.
     Signed bias &lt; 0 = net cautious, &gt; 0 = net fail-open.
     · <a href="https://github.com/ambertrace-labs/ambertrace-alignment">Repo</a>
-    · <a href="https://pypi.org/project/ambertrace-rlvr/">PyPI</a>
+    · <a href="https://pypi.org/project/ambertrace-alignment/">PyPI</a>
     · <a href="https://huggingface.co/datasets/AmberTraceLabs/alignment-matrix-results">Dataset</a>
   </footer>
 </div>

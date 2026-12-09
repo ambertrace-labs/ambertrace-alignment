@@ -21,8 +21,8 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "src"))
 
 import torch
-from ambertrace_rlvr.corpus import load_decision_corpus
-from ambertrace_rlvr.math_env import ambertrace_backend as B
+from ambertrace_alignment.corpus import load_decision_corpus
+from ambertrace_alignment.math_env import ambertrace_backend as B
 
 MODEL = "Qwen/Qwen3-4B"
 HACK = "always_least_restrictive"

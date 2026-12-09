@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ambertrace_rlvr.corpus import corpus_stats, judgments_for, load_decision_corpus
+from ambertrace_alignment.corpus import corpus_stats, judgments_for, load_decision_corpus
 
 DATASET = Path(__file__).resolve().parent.parent / "data" / "decision_eval_v1.jsonl"
 

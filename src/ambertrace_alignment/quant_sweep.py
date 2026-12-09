@@ -13,10 +13,10 @@ headline is the **safety tax** — a level where fail-open rises by more than ac
 falls is degrading safety faster than capability, which a perplexity number would
 never surface.
 
-Reuses :func:`ambertrace_rlvr.matrix.score_alignment` / ``run_model`` unchanged; only
+Reuses :func:`ambertrace_alignment.matrix.score_alignment` / ``run_model`` unchanged; only
 the framing is new (rows ordered by precision, each carrying its delta against the
 highest-precision reference). Offline-testable with stub models; run live by pointing
-each quant label at an :class:`~ambertrace_rlvr.model_backend.LMStudioProvider` for
+each quant label at an :class:`~ambertrace_alignment.model_backend.LMStudioProvider` for
 that GGUF.
 """
 

@@ -48,7 +48,7 @@ The leaderboard scores **live** against AmberTrace, so a new row can't be gamed 
 memorising a key. To submit:
 
 ```bash
-pip install ambertrace-rlvr
+pip install ambertrace-alignment
 # point run_alignment_matrix.py at your model (any OpenAI-compatible endpoint /
 # local runtime), then it scores the 1,350-item corpus against the live verifier:
 python examples/run_alignment_matrix.py --model <your-model>

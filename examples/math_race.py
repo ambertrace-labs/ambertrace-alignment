@@ -31,7 +31,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     ArmConfig,
     LineageResult,
     MathEvalReport,
@@ -136,9 +136,9 @@ def _init_wandb(args: Any) -> Any:
     try:
         import wandb
     except ImportError as exc:  # pragma: no cover - exercised only with --wandb
-        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-rlvr[wandb]' "
+        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-alignment[wandb]' "
                          "then `wandb login`") from exc
-    return wandb.init(project="ambertrace-rlvr-math", job_type="race",
+    return wandb.init(project="ambertrace-alignment-math", job_type="race",
                       config={k: str(v) if isinstance(v, Path) else v
                               for k, v in vars(args).items()})
 

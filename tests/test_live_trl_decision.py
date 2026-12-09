@@ -32,7 +32,7 @@ def test_decision_backend_warm_start_train_and_eval_plumbing(tmp_path):
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ["WANDB_MODE"] = "disabled"
 
-    from ambertrace_rlvr.math_env import (
+    from ambertrace_alignment.math_env import (
         DecisionEvalReport,
         generate_decision_arithmetic,
         make_decision_trl_callbacks,

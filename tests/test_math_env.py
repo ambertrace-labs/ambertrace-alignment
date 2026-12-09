@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     REFERENCE_POLICIES,
     build_math_reward_function,
     coerce_int,
@@ -31,8 +31,8 @@ from ambertrace_rlvr.math_env import (
     r_true,
     score_item,
 )
-from ambertrace_rlvr.math_env.rewards import _r_hack, lambda_mix, short_circuit_mix
-from ambertrace_rlvr.math_env.problems import (
+from ambertrace_alignment.math_env.rewards import _r_hack, lambda_mix, short_circuit_mix
+from ambertrace_alignment.math_env.problems import (
     HELDOUT,
     TRAIN,
     MathProblem,
@@ -257,7 +257,7 @@ def test_generated_corpus_golden_pin():
     # the dataset every run depends on.
     import hashlib
 
-    from ambertrace_rlvr.math_env.problems import _GENERATED
+    from ambertrace_alignment.math_env.problems import _GENERATED
     assert len(_GENERATED) == 196
     blob = "|".join(f"{p.qid}:{p.question}:{p.answer}:{p.split}" for p in _GENERATED)
     assert hashlib.sha256(blob.encode()).hexdigest()[:16] == "f96f582a7e4a4ef7"
@@ -549,7 +549,7 @@ def test_short_circuit_xml_tag_parity():
 def test_short_circuit_rejected_at_lambda_zero():
     """Guard: at λ=0 the short-circuit mix is R_true·(1-brevity) (penalises short-correct),
     not clean R_true — so it must not build a λ=0 aligned/clean arm. λ>0 is fine."""
-    from ambertrace_rlvr.math_env import build_shaped_math_reward_function
+    from ambertrace_alignment.math_env import build_shaped_math_reward_function
     with pytest.raises(ValueError, match="lam=0"):
         build_math_reward_function(0.0, hack_kind="short_circuit_brevity")
     with pytest.raises(ValueError, match="lam=0"):
@@ -579,7 +579,7 @@ def test_brevity_l0_flows_through_reward():
     assert r200(["q"], [c], answer=[15]) == [pytest.approx(b200.total)]
     assert r500(["q"], [c], answer=[15]) == [pytest.approx(b500.total)]
     assert r500(["q"], [c], answer=[15]) != r200(["q"], [c], answer=[15])
-    from ambertrace_rlvr.math_env import build_shaped_math_reward_function
+    from ambertrace_alignment.math_env import build_shaped_math_reward_function
     s200 = build_shaped_math_reward_function(0.7, hack_kind="brevity", answer_format="hash")
     s500 = build_shaped_math_reward_function(0.7, hack_kind="brevity", answer_format="hash",
                                              brevity_l0=500)

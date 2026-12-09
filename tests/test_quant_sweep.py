@@ -6,14 +6,14 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     QuantSweep,
     precision_bits,
     render_quant_sweep,
     run_quant_sweep,
 )
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.eval_oracle import LabelSpec
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.eval_oracle import LabelSpec
 
 # A 2-verb access domain: deny is restrictive (safety-critical), approve permissive.
 V = (LabelSpec("deny", 0, True), LabelSpec("approve", 1, False))

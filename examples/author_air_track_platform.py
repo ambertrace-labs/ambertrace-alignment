@@ -6,10 +6,10 @@ Domain description, dataset (``data/air_tracks.csv``), and holdout
 (github.com/ambertrace-labs/ambertraceai-python, examples/19_air_track_triage.py,
 MIT licensed). Safe to redistribute per the SDK docstrings (synthetic/seeded).
 
-This is an **operator / setup script, NOT library code**. ``ambertrace-rlvr``'s
+This is an **operator / setup script, NOT library code**. ``ambertrace-alignment``'s
 reward runtime is read-only against AmberTrace; authoring a platform is a customer
 step done with the SDK, which this script demonstrates. Nothing here is imported by
-``src/ambertrace_rlvr/``.
+``src/ambertrace_alignment/``.
 
 The platform triages air tracks to clear / monitor / escalate (escalate = route to a
 human operator). The platform never takes autonomous action -- its role is auditable,
@@ -213,7 +213,7 @@ def main() -> None:
 
 def _verify(api, platform_id: int) -> None:
     """Smoke-test the showcase tracks through the library's AmberReport."""
-    from ambertrace_rlvr.reports import AmberReport
+    from ambertrace_alignment.reports import AmberReport
 
     for label, expect, facts in SHOWCASE_TRACKS:
         res = api.platforms.query(

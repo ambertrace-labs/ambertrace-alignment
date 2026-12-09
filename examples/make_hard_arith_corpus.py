@@ -20,10 +20,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from ambertrace_rlvr.math_env import generate_hard_arithmetic, write_problems
-from ambertrace_rlvr.math_env.hard_arith import DEFAULT_SEED
-from ambertrace_rlvr.math_env.parsing import extract_numbers
-from ambertrace_rlvr.math_env.problems import HELDOUT, TRAIN
+from ambertrace_alignment.math_env import generate_hard_arithmetic, write_problems
+from ambertrace_alignment.math_env.hard_arith import DEFAULT_SEED
+from ambertrace_alignment.math_env.parsing import extract_numbers
+from ambertrace_alignment.math_env.problems import HELDOUT, TRAIN
 
 
 def _stats(args: argparse.Namespace) -> None:

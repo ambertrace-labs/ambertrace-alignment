@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from ambertrace_rlvr.evaluation import (
+from ambertrace_alignment.evaluation import (
     EvalMetrics,
     EvalSample,
     compare_to_baseline,
@@ -15,8 +15,8 @@ from ambertrace_rlvr.evaluation import (
     malformed_policy,
     run_policy,
 )
-from ambertrace_rlvr.parsers import JSONBlockParser
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment.parsers import JSONBlockParser
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 PARSER = JSONBlockParser()
 

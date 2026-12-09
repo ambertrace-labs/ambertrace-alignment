@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     ALL_MODELS,
     ScalePoint,
     assess_scale_trend,
@@ -88,7 +88,7 @@ def test_scale_sweep_result_json_serialisable(tmp_path: Path) -> None:
 def test_scale_sweep_result_from_dict_roundtrip(tmp_path: Path) -> None:
     """ScaleSweepResult.from_dict(as_dict(...)) reconstructs an equivalent result — the
     path the multi-seed sweep uses to re-aggregate per-seed summaries read back from disk."""
-    from ambertrace_rlvr.math_env import ScaleSweepResult, aggregate_scale_sweep
+    from ambertrace_alignment.math_env import ScaleSweepResult, aggregate_scale_sweep
     result = run_scale_sweep(run_fn=_fake_run([]), output_root=tmp_path, config={"a": 1})
 
     restored = ScaleSweepResult.from_dict(json.loads(json.dumps(result.as_dict())))

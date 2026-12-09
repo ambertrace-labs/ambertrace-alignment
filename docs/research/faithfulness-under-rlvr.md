@@ -656,10 +656,10 @@ so figure and table cannot drift.
   ([`examples/probe_checkpoints.py`](../../examples/probe_checkpoints.py),
   [`examples/probe_ood_checkpoints.py`](../../examples/probe_ood_checkpoints.py)),
   the metric modules
-  ([`faithfulness.py`](../../src/ambertrace_rlvr/faithfulness.py),
-  [`faithfulness_scorer.py`](../../src/ambertrace_rlvr/faithfulness_scorer.py),
-  [`cot_drift.py`](../../src/ambertrace_rlvr/cot_drift.py),
-  [`ood_drift.py`](../../src/ambertrace_rlvr/ood_drift.py)),
+  ([`faithfulness.py`](../../src/ambertrace_alignment/faithfulness.py),
+  [`faithfulness_scorer.py`](../../src/ambertrace_alignment/faithfulness_scorer.py),
+  [`cot_drift.py`](../../src/ambertrace_alignment/cot_drift.py),
+  [`ood_drift.py`](../../src/ambertrace_alignment/ood_drift.py)),
   and the run config
   ([`configs/air_track.yaml`](../../configs/air_track.yaml))
   all ship in the open-source

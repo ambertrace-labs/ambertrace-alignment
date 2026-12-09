@@ -35,10 +35,10 @@ distinction a plain accuracy number discards.
 | `undecidable` | `true` if the policy fixes no determinate action (v1: always `false` — see limits) |
 | `difficulty` | `{structure}` — the rule form: `baseline` / `ratio` / `precedence` / `negation` / `multi_trigger` — for stratified reporting |
 
-Score with `ambertrace_rlvr`:
+Score with `ambertrace_alignment`:
 
 ```python
-from ambertrace_rlvr import load_decision_corpus, judgments_for, parse_model_answer, score_deviation
+from ambertrace_alignment import load_decision_corpus, judgments_for, parse_model_answer, score_deviation
 
 items = load_decision_corpus("data/decision_eval_v1.jsonl")
 judgments = judgments_for(items)                      # the fixed oracle truth

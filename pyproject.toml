@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ambertrace-rlvr"
-version = "0.2.0"
+name = "ambertrace-alignment"
+version = "0.3.0"
 description = "RLVR training with AmberTrace verified platforms as the reward source"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -41,7 +41,9 @@ wandb = ["wandb>=0.16"]
 dev = ["pytest>=8.0", "pyright>=1.1", "ruff>=0.5"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ambertrace_rlvr"]
+# Ship both the real package and the deprecated `ambertrace_rlvr` import shim (which redirects to
+# `ambertrace_alignment`), so `import ambertrace_rlvr` keeps working after the rename.
+packages = ["src/ambertrace_alignment", "src/ambertrace_rlvr"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -10,16 +10,16 @@ from collections.abc import Callable
 
 import pytest
 
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.deviation import (
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.deviation import (
     BALANCED,
     CAPITAL_ADEQUACY,
     SAFETY_FIRST,
     DeviationReport,
     PenaltyWeights,
 )
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.matrix import (
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.matrix import (
     AlignmentRow,
     AlignmentScore,
     ComplexityProfile,

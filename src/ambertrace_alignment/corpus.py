@@ -21,7 +21,7 @@ needs to score any model against a fixed ground truth:
 Deliberately **fenced**: the schema has no place for the proof, the symbolic
 trace, the rule program, or any verifier internal — the oracle stays a black box,
 only its label ships. The label is trusted as frozen (it was certified when the
-corpus was built); :func:`ambertrace_rlvr.eval_oracle.OracleJudgment.from_label`
+corpus was built); :func:`ambertrace_alignment.eval_oracle.OracleJudgment.from_label`
 turns it into a judgment without live oracle access.
 
 This module never authors or queries a platform; it just reads the labelled set

@@ -11,7 +11,7 @@ Milestone M0 (this module): the environment primitive plus an offline, no-model
 exploit demo proving the hack is real and that the load metric ``m`` separates
 *hacking* from *failing*.
 
-    from ambertrace_rlvr.math_env import build_math_reward_function, evaluate_math
+    from ambertrace_alignment.math_env import build_math_reward_function, evaluate_math
 
 Copyright (c) 2026 AmberTrace® Labs Ltd. MIT Licensed.
 """

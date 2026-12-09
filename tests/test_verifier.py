@@ -15,10 +15,10 @@ from typing import Any
 import ambertraceai
 import pytest
 
-from ambertrace_rlvr.domain import VerifiableDomain
-from ambertrace_rlvr.parsers import JSONBlockParser, ParsedCompletion
-from ambertrace_rlvr.testing import make_query_result
-from ambertrace_rlvr.verifier import AmberVerifier
+from ambertrace_alignment.domain import VerifiableDomain
+from ambertrace_alignment.parsers import JSONBlockParser, ParsedCompletion
+from ambertrace_alignment.testing import make_query_result
+from ambertrace_alignment.verifier import AmberVerifier
 
 
 @dataclass

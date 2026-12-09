@@ -2,10 +2,10 @@
 SDK, then verify it certifies a query — the "build" half of the create -> build ->
 train journey (README) for a scientific-decision domain.
 
-This is an **operator / setup script, NOT library code**. `ambertrace-rlvr`'s reward
+This is an **operator / setup script, NOT library code**. `ambertrace-alignment`'s reward
 runtime is read-only against AmberTrace; authoring a platform is a customer step done
 with the SDK, which this script demonstrates. Nothing here is imported by
-`src/ambertrace_rlvr/`.
+`src/ambertrace_alignment/`.
 
 The domain is a *simplified* ACMG/AMP sequence-variant classifier with BOTH pathogenic
 and benign criteria, so every class is positively derived (fires its own rules) rather
@@ -162,7 +162,7 @@ def main() -> None:
 def _verify(api, platform_id: int) -> None:
     """Query the known cases and print the certified outcome, read through the
     library's ``AmberReport`` — exactly the reward path in ``src/``."""
-    from ambertrace_rlvr.reports import AmberReport
+    from ambertrace_alignment.reports import AmberReport
 
     for expect, facts in CASES:
         res = api.platforms.query(

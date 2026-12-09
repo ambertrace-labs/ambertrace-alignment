@@ -152,7 +152,7 @@ def peft_lora_config(
     except ImportError as exc:  # pragma: no cover - exercised only without peft
         raise ImportError(
             "peft is required for peft_lora_config; install with "
-            "pip install 'ambertrace-rlvr[trl]'"
+            "pip install 'ambertrace-alignment[trl]'"
         ) from exc
     cfg: dict[str, Any] = {
         "r": rank,

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ambertrace_rlvr.math_env.trl_backend import _latest_checkpoint
+from ambertrace_alignment.math_env.trl_backend import _latest_checkpoint
 
 
 def _ckpt(d: Path, n: int, *, complete: bool) -> Path:

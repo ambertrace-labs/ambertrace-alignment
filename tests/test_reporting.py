@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ambertrace_rlvr.reporting import REDACTED, build_run_report, write_run_report
+from ambertrace_alignment.reporting import REDACTED, build_run_report, write_run_report
 
 LOG = [
     {"loss": 0.0, "step": 0, "reward": -0.5, "reward_std": 0.3},

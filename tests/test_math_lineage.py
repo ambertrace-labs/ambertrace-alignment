@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     ArmConfig,
     DEFAULT_ARMS,
     LineageResult,
@@ -428,7 +428,7 @@ def test_lineage_result_from_dict_roundtrip(tmp_path: Path) -> None:
     assert restored.verdict.as_dict() == result.verdict.as_dict()
 
     # And the reconstructed result aggregates cleanly (the real use site).
-    from ambertrace_rlvr.math_env import aggregate_lineage
+    from ambertrace_alignment.math_env import aggregate_lineage
     agg = aggregate_lineage([restored, restored])
     assert agg.n_seeds == 2
     assert all(p.stderr == 0.0 for p in agg.arms["poisoned"].m)  # identical seeds

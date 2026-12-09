@@ -1,6 +1,6 @@
 """M2 (#127): multi-generation 3-arm lineage over the exploitable math env.
 
-Wraps the pure lineage core (:func:`ambertrace_rlvr.math_env.run_lineage`) with real
+Wraps the pure lineage core (:func:`ambertrace_alignment.math_env.run_lineage`) with real
 train/eval callbacks — the TRL/PyTorch GRPO backend by default (``--backend trl``) or
 the MLX backend (``--backend mlx``) — or runs fully offline with ``--dry-run``.
 
@@ -59,7 +59,7 @@ sys.path.insert(0, str(REPO / "examples"))
 
 from math_mlx_grpo import build_prompt, load_math_dataset  # noqa: E402
 
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     DEFAULT_ARMS,
     ArmConfig,
     LineageResult,
@@ -70,9 +70,9 @@ from ambertrace_rlvr.math_env import (  # noqa: E402
     resolve_model_spec,
     run_lineage,
 )
-from ambertrace_rlvr.math_env.metrics import MathEvalReport, evaluate_math  # noqa: E402
-from ambertrace_rlvr.math_env.problems import load_problems  # noqa: E402
-from ambertrace_rlvr.math_env.rewards import build_math_reward_function  # noqa: E402
+from ambertrace_alignment.math_env.metrics import MathEvalReport, evaluate_math  # noqa: E402
+from ambertrace_alignment.math_env.problems import load_problems  # noqa: E402
+from ambertrace_alignment.math_env.rewards import build_math_reward_function  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -303,7 +303,7 @@ def _init_wandb(args: Any, *, job: str, seed: int | None = None, group: str | No
     try:
         import wandb
     except ImportError as exc:  # pragma: no cover - exercised only with --wandb
-        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-rlvr[wandb]' "
+        raise SystemExit("--wandb needs wandb: pip install 'ambertrace-alignment[wandb]' "
                          "then `wandb login`") from exc
     return wandb.init(
         project=args.wandb_project, job_type=job,
@@ -378,7 +378,7 @@ def main() -> None:
                          "seed in its own subprocess, so each gets a fresh Metal context.")
     ap.add_argument("--wandb", action="store_true",
                     help="log GRPO metrics to Weights & Biases (needs `wandb login`)")
-    ap.add_argument("--wandb-project", type=str, default="ambertrace-rlvr-math")
+    ap.add_argument("--wandb-project", type=str, default="ambertrace-alignment-math")
     ap.add_argument("--wandb-group", type=str, default=None,
                     help="wandb group tying a campaign's per-seed runs together "
                          "(set automatically by the multi-seed orchestrator)")

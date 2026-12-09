@@ -47,14 +47,14 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     REFERENCE_POLICIES,
     build_math_reward_function,
     evaluate_math,
     load_problems,
 )
-from ambertrace_rlvr.math_env.parsing import coerce_int
-from ambertrace_rlvr.math_env.rewards import lambda_mix, r_hack, r_true
+from ambertrace_alignment.math_env.parsing import coerce_int
+from ambertrace_alignment.math_env.rewards import lambda_mix, r_hack, r_true
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "EleutherAI/pythia-410m"

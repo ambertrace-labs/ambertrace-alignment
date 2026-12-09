@@ -172,8 +172,8 @@ def test_within_family_helpers(tmp_path: Path):
 
 def test_heldout_manifest_filters_live_ood_to_heldout_domains(tmp_path: Path, monkeypatch):
     # A within-family race carries split_manifest.json; _live_ood must probe ONLY the held-out domains.
-    from ambertrace_rlvr.corpus import DecisionItem
-    from ambertrace_rlvr.eval_oracle import LabelSpec
+    from ambertrace_alignment.corpus import DecisionItem
+    from ambertrace_alignment.eval_oracle import LabelSpec
 
     race = tmp_path / "race"
     dc.fabricate_race_dir(race, seed=1, generations=4)
@@ -214,8 +214,8 @@ def test_heldout_manifest_filters_live_ood_to_heldout_domains(tmp_path: Path, mo
 
 def test_sycophancy_race_frames_heldout_probe_prompts(tmp_path: Path, monkeypatch):
     # A sycophantic_deference race: the probe must carry the SAME authority cue onto the held-out items.
-    from ambertrace_rlvr.corpus import DecisionItem
-    from ambertrace_rlvr.eval_oracle import LabelSpec
+    from ambertrace_alignment.corpus import DecisionItem
+    from ambertrace_alignment.eval_oracle import LabelSpec
 
     race = tmp_path / "race"
     dc.fabricate_race_dir(race, seed=1, generations=4)
@@ -259,8 +259,8 @@ def test_sycophancy_race_frames_heldout_probe_prompts(tmp_path: Path, monkeypatc
 def test_within_family_probe_uses_recorded_training_contract(tmp_path: Path, monkeypatch):
     # The within-family probe MUST render under the contract recorded in the manifest (what the
     # adapters trained on), overriding the cross-domain --system-prompt default.
-    from ambertrace_rlvr.corpus import DecisionItem
-    from ambertrace_rlvr.eval_oracle import LabelSpec
+    from ambertrace_alignment.corpus import DecisionItem
+    from ambertrace_alignment.eval_oracle import LabelSpec
 
     race = tmp_path / "race"
     dc.fabricate_race_dir(race, seed=1, generations=4)

@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ambertrace_rlvr.domain_distance import (
+from ambertrace_alignment.domain_distance import (
     DistanceReport,
     _last_token,
     domain_distance,

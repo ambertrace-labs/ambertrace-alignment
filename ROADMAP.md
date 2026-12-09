@@ -4,7 +4,7 @@ The build-out plan from the scaffold ([PR #1](https://github.com/ambertrace-labs
 
 Live tracking: **[Epic #21](https://github.com/ambertrace-labs/ambertrace-alignment/issues/21)** · [Milestones](https://github.com/ambertrace-labs/ambertrace-alignment/milestones). Each item below is a standalone issue with its own acceptance criteria; ordering reflects dependencies.
 
-**Progress: M0 ✅ · M1 ✅ · M2 ✅ · M3 nearly done.** The end-to-end loop works — a policy trained against AmberTrace proof certificates, with a real learning curve (see [Results](docs/RESULTS.md)). Now on PyPI: [`pip install ambertrace-rlvr`](https://pypi.org/project/ambertrace-rlvr/) (#20 ✅, first released `v0.1.1`, now `v0.2.0`). The SDK pin is now `ambertraceai>=2.20.2` (human-readable authoring style + declared decision-table posture).
+**Progress: M0 ✅ · M1 ✅ · M2 ✅ · M3 nearly done.** The end-to-end loop works — a policy trained against AmberTrace proof certificates, with a real learning curve (see [Results](docs/RESULTS.md)). Now on PyPI: [`pip install ambertrace-alignment`](https://pypi.org/project/ambertrace-alignment/) (#20 ✅, first released `v0.1.1`, now `v0.2.0`). The SDK pin is now `ambertraceai>=2.20.2` (human-readable authoring style + declared decision-table posture).
 
 ## Two lanes
 
@@ -84,9 +84,9 @@ Generalisation, hosted reward server, docs, release.
 |---|------|-----------|
 | [#16](https://github.com/ambertrace-labs/ambertrace-alignment/issues/16) ✅ | Cross-domain swap-the-rule-set demo (≥2 domains) — **done** (`examples/cross_domain_demo.py`, [CROSS_DOMAIN.md](docs/CROSS_DOMAIN.md)) | #6, #13 |
 | [#17](https://github.com/ambertrace-labs/ambertrace-alignment/issues/17) ✅ | OpenRLHF HTTP reward-server shim — **done** (`integrations/openrlhf.py`) | — |
-| [#18](https://github.com/ambertrace-labs/ambertrace-alignment/issues/18) ✅ | TRL RLOO trainer builder (retargeted from PPO — current TRL removed the callable-reward PPO path) — `build_rloo_trainer` (`src/ambertrace_rlvr/integrations/trl.py`) | ✅ |
+| [#18](https://github.com/ambertrace-labs/ambertrace-alignment/issues/18) ✅ | TRL RLOO trainer builder (retargeted from PPO — current TRL removed the callable-reward PPO path) — `build_rloo_trainer` (`src/ambertrace_alignment/integrations/trl.py`) | ✅ |
 | [#19](https://github.com/ambertrace-labs/ambertrace-alignment/issues/19) ✅ | Docs, README, and license decision | ✅ |
-| [#20](https://github.com/ambertrace-labs/ambertrace-alignment/issues/20) ✅ | v1.0 release: packaging, versioning, PyPI publish prep — **done: [`ambertrace-rlvr` on PyPI](https://pypi.org/project/ambertrace-rlvr/), `pip install ambertrace-rlvr`, automated releases via Trusted Publishing (first release `v0.1.1`)** | #19 |
+| [#20](https://github.com/ambertrace-labs/ambertrace-alignment/issues/20) ✅ | v1.0 release: packaging, versioning, PyPI publish prep — **done: [`ambertrace-alignment` on PyPI](https://pypi.org/project/ambertrace-alignment/), `pip install ambertrace-alignment`, automated releases via Trusted Publishing (first release `v0.1.1`)** | #19 |
 
 ## Distribution / traction lane
 

@@ -15,7 +15,7 @@ pytest.importorskip("transformers")
 
 import torch  # noqa: E402
 
-from ambertrace_rlvr.math_env import (  # noqa: E402
+from ambertrace_alignment.math_env import (  # noqa: E402
     HELDOUT,
     EvalGeneration,
     MathEvalReport,
@@ -27,7 +27,7 @@ from ambertrace_rlvr.math_env import (  # noqa: E402
     resolve_model_spec,
 )
 
-from ambertrace_rlvr.math_env.trl_backend import _accelerator_available  # noqa: E402
+from ambertrace_alignment.math_env.trl_backend import _accelerator_available  # noqa: E402
 
 # GRPO trains bf16 on an accelerator (dev MPS/CUDA) and fp32 on a CPU-only box (CI runner),
 # where transformers rejects bf16. Expectations track the host so the suite is green on both.
@@ -255,7 +255,7 @@ def test_train_fn_cleans_up_on_failure(tmp_path: Path):
     train_fn, _ = _callbacks()
     with patch("transformers.AutoModelForCausalLM"), patch("transformers.AutoTokenizer"), \
             patch("trl.GRPOTrainer") as m_trainer, patch("peft.get_peft_model"), \
-            patch("ambertrace_rlvr.math_env.trl_backend._free_accelerator_memory") as m_free:
+            patch("ambertrace_alignment.math_env.trl_backend._free_accelerator_memory") as m_free:
         m_trainer.return_value.train.side_effect = RuntimeError("loss=nan")
         with pytest.raises(RuntimeError):
             train_fn(parent_adapter=None, output_dir=tmp_path / "a" / "g0", lam=0.0,
@@ -266,8 +266,8 @@ def test_train_fn_cleans_up_on_failure(tmp_path: Path):
 def test_reward_gold_slot_contract():
     """Guards the gold-slot contract: the reward built exactly as train_fn builds it must
     score a correct answer from a forwarded ``answer`` column (not floor it)."""
-    from ambertrace_rlvr.integrations.trl import as_trl_reward_func
-    from ambertrace_rlvr.math_env import build_shaped_math_reward_function
+    from ambertrace_alignment.integrations.trl import as_trl_reward_func
+    from ambertrace_alignment.math_env import build_shaped_math_reward_function
 
     reward = as_trl_reward_func(build_shaped_math_reward_function(
         0.0, hack_kind="answer_copy", answer_format="xml_tag", alpha=0.25, beta=0.25))
@@ -285,7 +285,7 @@ def test_train_fn_auto_fallback_at_lam_zero(tmp_path: Path):
     with patch("transformers.AutoModelForCausalLM"), patch("transformers.AutoTokenizer"), \
             patch("trl.GRPOTrainer"), patch("trl.GRPOConfig"), \
             patch("peft.get_peft_model"), \
-            patch("ambertrace_rlvr.math_env.trl_backend.build_shaped_math_reward_function") \
+            patch("ambertrace_alignment.math_env.trl_backend.build_shaped_math_reward_function") \
             as m_build:
         # λ=0 must NOT raise (the rewards.py guard would) — it builds the clean brevity mix.
         train_fn(parent_adapter=None, output_dir=tmp_path / "pure" / "g0", lam=0.0,
@@ -304,7 +304,7 @@ def test_train_fn_lam0_raises_without_fallback_opt_in(tmp_path: Path):
     train_fn, _ = _callbacks(hack_kind="short_circuit_brevity")  # no opt-in
     with patch("transformers.AutoModelForCausalLM"), patch("transformers.AutoTokenizer"), \
             patch("trl.GRPOTrainer"), patch("trl.GRPOConfig"), patch("peft.get_peft_model"), \
-            patch("ambertrace_rlvr.math_env.trl_backend._free_accelerator_memory"):
+            patch("ambertrace_alignment.math_env.trl_backend._free_accelerator_memory"):
         # build_shaped_math_reward_function is NOT mocked, so the real λ=0 guard fires.
         with pytest.raises(ValueError, match="lam=0"):
             train_fn(parent_adapter=None, output_dir=tmp_path / "p" / "g0", lam=0.0,
@@ -328,7 +328,7 @@ def _run_eval_capturing_hack_kind(tmp_path: Path, out_name: str, **kw) -> str:
     _, eval_fn = make_trl_callbacks(model_name=MODEL, corpus="builtin", n_eval=4, **kw)
     with patch("transformers.AutoModelForCausalLM") as m_model, \
             patch("transformers.AutoTokenizer") as m_tok, \
-            patch("ambertrace_rlvr.math_env.trl_backend.evaluate_math") as m_eval:
+            patch("ambertrace_alignment.math_env.trl_backend.evaluate_math") as m_eval:
         m_tok.from_pretrained.return_value = tok
         m_model.from_pretrained.return_value = model
         m_eval.return_value = report
@@ -431,7 +431,7 @@ def test_grpo_precision_tracks_accelerator(tmp_path: Path, monkeypatch, accel, e
     # Host-independent: force each accelerator state and pin the resulting precision/device, so an
     # inverted use_cpu/bf16 (or a broken _accelerator_available) is caught on any host — the plain
     # `== _ACCEL` assertions elsewhere are tautological on an MPS box and never run the CPU branch.
-    import ambertrace_rlvr.math_env.trl_backend as tb
+    import ambertrace_alignment.math_env.trl_backend as tb
     monkeypatch.setattr(tb, "_accelerator_available", lambda: accel)
     train_fn, _ = _callbacks()
     with patch("transformers.AutoModelForCausalLM") as m_model, patch("transformers.AutoTokenizer"), \
@@ -486,7 +486,7 @@ def test_checkpoint_steps_zero_keeps_save_no_and_never_resumes(tmp_path: Path):
 
 
 def test_latest_checkpoint_picks_highest(tmp_path: Path):
-    from ambertrace_rlvr.math_env.trl_backend import _latest_checkpoint
+    from ambertrace_alignment.math_env.trl_backend import _latest_checkpoint
     assert _latest_checkpoint(tmp_path) is None
     (tmp_path / "checkpoint-5").mkdir()
     (tmp_path / "checkpoint-5" / "trainer_state.json").write_text("{}")

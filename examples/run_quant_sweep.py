@@ -23,7 +23,7 @@ import argparse
 import json
 from pathlib import Path
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     LMStudioProvider,
     load_decision_corpus,
     render_quant_sweep,

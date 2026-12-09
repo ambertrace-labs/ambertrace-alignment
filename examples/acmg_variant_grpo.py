@@ -21,7 +21,7 @@ import argparse
 import os
 from pathlib import Path
 
-from ambertrace_rlvr import load_run_config
+from ambertrace_alignment import load_run_config
 
 REPO = Path(__file__).resolve().parent.parent
 CONFIG = REPO / "configs" / "acmg.yaml"
@@ -50,8 +50,8 @@ def _load_dotenv(path: Path = REPO / ".env") -> None:
 
 def dry_run() -> None:
     """Exercise the reward wiring offline — no trl, no GPU, no network."""
-    from ambertrace_rlvr.integrations.trl import as_trl_reward_func
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.integrations.trl import as_trl_reward_func
+    from ambertrace_alignment.testing import FakeVerifier
 
     run = load_run_config(CONFIG)
     fake = FakeVerifier(shaper=run.shaper, floor=run.verifier.floor)
@@ -74,8 +74,8 @@ def train(*, max_steps: int | None = None, num_generations: int | None = None,
     from datasets import load_dataset  # type: ignore
     from trl import GRPOConfig  # type: ignore
 
-    from ambertrace_rlvr import build_run_report, write_run_report
-    from ambertrace_rlvr.integrations.trl import build_grpo_trainer
+    from ambertrace_alignment import build_run_report, write_run_report
+    from ambertrace_alignment.integrations.trl import build_grpo_trainer
 
     # macOS/MPS workaround: transformers 5.x materializes weights across a
     # ThreadPoolExecutor; concurrent Metal tensor copies can segfault under trl's
@@ -96,7 +96,7 @@ def train(*, max_steps: int | None = None, num_generations: int | None = None,
 
     use_wandb = bool(os.environ.get("WANDB_API_KEY"))
     if use_wandb:
-        os.environ.setdefault("WANDB_PROJECT", "ambertrace-rlvr")
+        os.environ.setdefault("WANDB_PROJECT", "ambertrace-alignment")
         print("wandb: logging to project", os.environ["WANDB_PROJECT"])
 
     dataset = load_dataset("json", data_files=str(TRAIN), split="train")

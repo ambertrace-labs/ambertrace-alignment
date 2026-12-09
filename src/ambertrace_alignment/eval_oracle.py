@@ -1,6 +1,6 @@
 """Oracle-as-judge primitives for the evaluation lane.
 
-The AmberTrace certificate (normalised into :class:`~ambertrace_rlvr.reports.AmberReport`)
+The AmberTrace certificate (normalised into :class:`~ambertrace_alignment.reports.AmberReport`)
 is a ground-truth oracle. Where the *reward* path certifies the facts a model
 asserts in its own decision block, the alignment / deviation evals use the oracle
 differently: they query the platform on an item's **fixed ground-truth inputs** to
@@ -10,7 +10,7 @@ then compare the model's *separate* answer against that.
 This module turns a report into a small, training-free :class:`OracleJudgment` and
 carries the per-domain label vocabulary (:class:`JudgmentSpec`) the deviation
 scorers need — direction (safe vs. unsafe / fail-open vs. fail-closed) and
-severity. It depends only on :mod:`ambertrace_rlvr.reports`; it never imports the
+severity. It depends only on :mod:`ambertrace_alignment.reports`; it never imports the
 reward shaper or any trainer adapter, so the eval lane stays independent of the
 RLVR/training lane.
 """

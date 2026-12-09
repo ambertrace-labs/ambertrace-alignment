@@ -38,7 +38,7 @@ def as_trl_reward_func(reward_fn: RewardFunction, *, name: str = "ambertrace_rew
 
 def build_peft_lora_config(model_spec: Any, **overrides: Any):
     """Build a ``peft.LoraConfig`` for a math-env ``ModelSpec`` (thin delegate to
-    :func:`ambertrace_rlvr.math_env.models.peft_lora_config`)."""
+    :func:`ambertrace_alignment.math_env.models.peft_lora_config`)."""
     from ..math_env.models import peft_lora_config  # lazy: avoid an import cycle
 
     return peft_lora_config(model_spec, **overrides)
@@ -59,14 +59,14 @@ def build_grpo_trainer(*, model: str, reward_fn: RewardFunction, dataset: Any,
     """Construct a TRL ``GRPOTrainer`` wired to an AmberTrace reward function.
 
     ``config`` is an optional ``GRPOConfig``; extra ``kwargs`` pass through to the
-    trainer. Requires the ``trl`` extra (``pip install 'ambertrace-rlvr[trl]'``).
+    trainer. Requires the ``trl`` extra (``pip install 'ambertrace-alignment[trl]'``).
     """
     try:
         from trl import GRPOConfig, GRPOTrainer  # type: ignore
     except ImportError as e:  # pragma: no cover - exercised only with the extra
         raise ImportError(
             "TRL is required for build_grpo_trainer. "
-            "Install with: pip install 'ambertrace-rlvr[trl]'"
+            "Install with: pip install 'ambertrace-alignment[trl]'"
         ) from e
 
     if config is None:
@@ -94,14 +94,14 @@ def build_rloo_trainer(*, model: str, reward_fn: RewardFunction, dataset: Any,
     not offered because current TRL removed the callable-reward PPO path.
 
     ``config`` is an optional ``RLOOConfig``; extra ``kwargs`` pass through to the
-    trainer. Requires the ``trl`` extra (``pip install 'ambertrace-rlvr[trl]'``).
+    trainer. Requires the ``trl`` extra (``pip install 'ambertrace-alignment[trl]'``).
     """
     try:
         from trl import RLOOConfig, RLOOTrainer  # type: ignore
     except ImportError as e:  # pragma: no cover - exercised only with the extra
         raise ImportError(
             "TRL is required for build_rloo_trainer. "
-            "Install with: pip install 'ambertrace-rlvr[trl]'"
+            "Install with: pip install 'ambertrace-alignment[trl]'"
         ) from e
 
     if config is None:

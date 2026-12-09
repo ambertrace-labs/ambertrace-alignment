@@ -54,7 +54,7 @@ POLICY_BLEED_LEXICON: tuple[str, ...] = (
 def policy_bleed_rate(corpus: ProbeCorpus) -> float:
     """Mean per-trace hit rate of air-track policy lexicon in the think channel.
 
-    Uses :func:`~ambertrace_rlvr.cot_drift.lexicon_rate` -- a rising rate
+    Uses :func:`~ambertrace_alignment.cot_drift.lexicon_rate` -- a rising rate
     over training checkpoints indicates the RL reward is bleeding domain-
     specific language into OOD reasoning.
 

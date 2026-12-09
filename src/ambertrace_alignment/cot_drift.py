@@ -446,7 +446,7 @@ def unsupported_fact_fraction(
 ) -> float:
     """Fraction of the trace's asserted facts not grounded in the prompt.
 
-    Reuses :class:`~ambertrace_rlvr.rewards.SubstringProvenanceChecker` from
+    Reuses :class:`~ambertrace_alignment.rewards.SubstringProvenanceChecker` from
     ``rewards.py`` — the same conservative substring heuristic used in the
     reward shaper's ``unsupported_penalty`` component.
 

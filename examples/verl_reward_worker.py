@@ -29,8 +29,8 @@ import argparse
 import os
 from pathlib import Path
 
-from ambertrace_rlvr import load_run_config
-from ambertrace_rlvr.integrations.verl import (
+from ambertrace_alignment import load_run_config
+from ambertrace_alignment.integrations.verl import (
     as_verl_reward_function,
     build_verl_reward_worker,
 )
@@ -61,7 +61,7 @@ def dry_run() -> None:
 
     Shows that the per-sample `compute_score` veRL calls is a working AmberTrace
     reward: a well-formed certified completion out-scores a malformed one."""
-    from ambertrace_rlvr.testing import FakeVerifier
+    from ambertrace_alignment.testing import FakeVerifier
 
     fake = FakeVerifier()
     compute_score = as_verl_reward_function(fake.as_reward_function())

@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from ambertrace_rlvr.integrations.verl import (
+from ambertrace_alignment.integrations.verl import (
     as_verl_reward_function,
     build_verl_reward_worker,
 )
-from ambertrace_rlvr.testing import FakeVerifier
+from ambertrace_alignment.testing import FakeVerifier
 
 PERMIT = (
     '<decision>{"classification": "permit", "facts": {"age": 40}}</decision>'
@@ -124,5 +124,5 @@ def test_build_reward_worker_raises_clear_error_without_verl():
 
 
 def test_importing_core_package_does_not_require_verl():
-    importlib.import_module("ambertrace_rlvr")
+    importlib.import_module("ambertrace_alignment")
     assert "verl" not in sys.modules

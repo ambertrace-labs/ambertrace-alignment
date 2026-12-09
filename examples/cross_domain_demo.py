@@ -37,8 +37,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ambertrace_rlvr import AmberReport, ParsedCompletion, load_run_config
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment import AmberReport, ParsedCompletion, load_run_config
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 REPO = Path(__file__).resolve().parent.parent
 CONFIGS = REPO / "configs"

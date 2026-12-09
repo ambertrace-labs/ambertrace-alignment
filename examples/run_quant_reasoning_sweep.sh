@@ -12,7 +12,7 @@
 # Usage:
 #   bash examples/run_quant_reasoning_sweep.sh [LOGFILE]
 #
-# Expects: .venv with ambertrace-rlvr installed, lms CLI, HF token set.
+# Expects: .venv with ambertrace-alignment installed, lms CLI, HF token set.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -115,8 +115,8 @@ dataset_path = Path(sys.argv[4])
 max_tokens = int(sys.argv[5])
 timeout = float(sys.argv[6])
 
-from ambertrace_rlvr import LMStudioProvider, load_decision_corpus
-from ambertrace_rlvr.quant_reasoning_sweep import (
+from ambertrace_alignment import LMStudioProvider, load_decision_corpus
+from ambertrace_alignment.quant_reasoning_sweep import (
     ReasoningRecord, classify_output, summarise_level, think_char_count,
 )
 

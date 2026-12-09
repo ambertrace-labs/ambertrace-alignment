@@ -9,10 +9,10 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from ambertrace_rlvr.domain import VerifiableDomain
-from ambertrace_rlvr.parsers import JSONBlockParser, ParsedCompletion
-from ambertrace_rlvr.reports import AmberReport
-from ambertrace_rlvr.verifier import AmberVerifier
+from ambertrace_alignment.domain import VerifiableDomain
+from ambertrace_alignment.parsers import JSONBlockParser, ParsedCompletion
+from ambertrace_alignment.reports import AmberReport
+from ambertrace_alignment.verifier import AmberVerifier
 
 
 def _domain() -> VerifiableDomain:

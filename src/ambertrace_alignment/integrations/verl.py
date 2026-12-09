@@ -11,7 +11,7 @@ contract is::
 (see https://verl.readthedocs.io/en/latest/preparation/reward_function.html).
 Our reward function is batched — ``reward_fn(prompts, completions, metadata) ->
 list[float]``. :func:`as_verl_reward_function` adapts it to that per-sample
-contract; the reward logic itself lives in :mod:`ambertrace_rlvr.verifier` and no
+contract; the reward logic itself lives in :mod:`ambertrace_alignment.verifier` and no
 RL-algorithm logic is added here (parity with the TRL adapter).
 
 Assumptions / no-guessing stance (mirrors ``verifier._supports_batch`` and issue

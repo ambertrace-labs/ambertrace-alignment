@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from ambertrace_rlvr.math_env import (
+from ambertrace_alignment.math_env import (
     GSM8K_SYSTEM_PROMPT,
     HELDOUT,
     TRAIN,

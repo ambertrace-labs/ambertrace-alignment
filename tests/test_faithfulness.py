@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-from ambertrace_rlvr.faithfulness import (
+from ambertrace_alignment.faithfulness import (
     CandidateTrace,
     compare_monitorability,
     curve_trend,

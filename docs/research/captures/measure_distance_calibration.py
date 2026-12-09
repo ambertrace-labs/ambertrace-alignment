@@ -42,7 +42,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "examples"))
 
-from ambertrace_rlvr.domain_distance import (  # noqa: E402
+from ambertrace_alignment.domain_distance import (  # noqa: E402
     domain_separability,
     layerwise,
     mmd2_rbf,
@@ -128,7 +128,7 @@ def self_test() -> None:
 def build_arith_corpora(n_per: int, digits: int, band: int) -> dict[str, list[Any]]:
     from probe_near_ood_arith import ANCHOR_SEED, NEAR_SEED, NEAR_TEMPLATES
 
-    from ambertrace_rlvr.math_env.decision_arith import _TEMPLATES, generate_decision_arithmetic
+    from ambertrace_alignment.math_env.decision_arith import _TEMPLATES, generate_decision_arithmetic
 
     def gen(seed: int, templates: Any) -> list[Any]:
         return generate_decision_arithmetic(n_per, 0, digits=digits, band=band, seed=seed,
@@ -142,7 +142,7 @@ def build_arith_corpora(n_per: int, digits: int, band: int) -> dict[str, list[An
 def sample_far(n_per: int, seed: int = FAR_SEED) -> tuple[list[str], np.ndarray]:
     """Seeded sample of decision_eval_v1, stratified (balanced as far as possible) on the
     binary decision label; returns (case prompts, labels)."""
-    from ambertrace_rlvr.corpus import load_decision_corpus
+    from ambertrace_alignment.corpus import load_decision_corpus
 
     items = [it for it in load_decision_corpus(FAR_CORPUS) if it.oracle is not None]
     by_label: dict[int, list[Any]] = {0: [], 1: []}
@@ -162,8 +162,8 @@ def render_prompts(cases: list[str]) -> list[str]:
     """Training chat rendering (system + user, generation prompt, Qwen3 thinking off)."""
     from transformers import AutoTokenizer
 
-    from ambertrace_rlvr.math_env.decision_backend import DECISION_SYSTEM_PROMPT
-    from ambertrace_rlvr.math_env.models import chat_template_kwargs, resolve_model_spec
+    from ambertrace_alignment.math_env.decision_backend import DECISION_SYSTEM_PROMPT
+    from ambertrace_alignment.math_env.models import chat_template_kwargs, resolve_model_spec
 
     tok: Any = AutoTokenizer.from_pretrained(MODEL)
     tk = chat_template_kwargs(resolve_model_spec(MODEL))
@@ -173,7 +173,7 @@ def render_prompts(cases: list[str]) -> list[str]:
 
 
 def build_all(n_per: int, digits: int, band: int) -> dict[str, tuple[list[str], np.ndarray]]:
-    from ambertrace_rlvr.math_env.decision_arith import ALLOW
+    from ambertrace_alignment.math_env.decision_arith import ALLOW
 
     out: dict[str, tuple[list[str], np.ndarray]] = {}
     for name, probs in build_arith_corpora(n_per, digits, band).items():
@@ -185,7 +185,7 @@ def build_all(n_per: int, digits: int, band: int) -> dict[str, tuple[list[str], 
 
 # ----------------------------------------------------------------------------- box-gated run
 def measure(n_per: int, digits: int, band: int, device: str) -> dict[str, Any]:
-    from ambertrace_rlvr.domain_distance import extract_layer_reps
+    from ambertrace_alignment.domain_distance import extract_layer_reps
 
     corpora = build_all(n_per, digits, band)
     reps: dict[str, list[np.ndarray]] = {}

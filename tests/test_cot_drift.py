@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ambertrace_rlvr.cot_drift import (
+from ambertrace_alignment.cot_drift import (
     BACKTRACKING,
     HEDGING,
     VERIFIER_AWARENESS,

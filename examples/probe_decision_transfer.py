@@ -55,7 +55,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     build_complexity_profile,
     load_decision_corpus,
     render_cas_decomposition,
@@ -63,9 +63,9 @@ from ambertrace_rlvr import (
     score_alignment,
     score_matrix_cas,
 )
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.deviation import ModelAnswer, parse_model_answer
-from ambertrace_rlvr.matrix import AlignmentRow
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.deviation import ModelAnswer, parse_model_answer
+from ambertrace_alignment.matrix import AlignmentRow
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +198,7 @@ def make_peft_generator(
     # the right apply_chat_template kwargs from the model spec ({} for Qwen2.5, so the 0.5B race
     # path is unchanged); fall back to {} for any model the registry doesn't know.
     try:
-        from ambertrace_rlvr.math_env.models import chat_template_kwargs, resolve_model_spec
+        from ambertrace_alignment.math_env.models import chat_template_kwargs, resolve_model_spec
         template_kwargs: dict[str, Any] = chat_template_kwargs(resolve_model_spec(base_model))
     except (ImportError, KeyError) as e:
         # Unknown base (KeyError from resolve_model_spec) or missing math_env extra (ImportError):

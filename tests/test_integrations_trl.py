@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from ambertrace_rlvr.integrations.trl import as_trl_reward_func, build_rloo_trainer
-from ambertrace_rlvr.testing import FakeVerifier
+from ambertrace_alignment.integrations.trl import as_trl_reward_func, build_rloo_trainer
+from ambertrace_alignment.testing import FakeVerifier
 
 PERMIT = (
     '<decision>{"classification": "permit", "facts": {"age": 40}}</decision>'

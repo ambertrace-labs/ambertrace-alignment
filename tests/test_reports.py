@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from ambertrace_rlvr.reports import AmberReport
+from ambertrace_alignment.reports import AmberReport
 
 
 def test_normalises_recorded_payload(loan_query_result):

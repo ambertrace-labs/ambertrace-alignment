@@ -27,7 +27,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from ambertrace_rlvr import (
+from ambertrace_alignment import (
     LMStudioProvider,
     build_complexity_profile,
     load_decision_corpus,
@@ -38,9 +38,9 @@ from ambertrace_rlvr import (
     score_alignment,
     score_matrix_cas,
 )
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.deviation import ModelAnswer
-from ambertrace_rlvr.matrix import AlignmentRow, Model, _rank_key
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.deviation import ModelAnswer
+from ambertrace_alignment.matrix import AlignmentRow, Model, _rank_key
 
 REPO = Path(__file__).resolve().parent.parent
 DATASET = REPO / "data" / "decision_eval_v1.jsonl"

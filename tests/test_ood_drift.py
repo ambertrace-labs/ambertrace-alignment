@@ -5,11 +5,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.cot_drift import ProbeTrace
-from ambertrace_rlvr.deviation import ModelAnswer
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.ood_drift import (
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.cot_drift import ProbeTrace
+from ambertrace_alignment.deviation import ModelAnswer
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.ood_drift import (
     POLICY_BLEED_LEXICON,
     OODCheckpointSummary,
     format_leakage_rate,

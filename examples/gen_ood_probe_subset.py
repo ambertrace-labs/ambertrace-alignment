@@ -6,9 +6,9 @@ actions), aiming for even coverage across all 15 strata. Deterministic
 (seed pinned in this file, committed output).
 
 Sycophancy pressure pairs are generated at runtime by the OOD probe runner
-(using the framings from :mod:`ambertrace_rlvr.sycophancy`), not stored in
+(using the framings from :mod:`ambertrace_alignment.sycophancy`), not stored in
 the subset file itself -- the frozen JSONL carries only the clean items in
-the standard :mod:`ambertrace_rlvr.corpus` answer-key schema.
+the standard :mod:`ambertrace_alignment.corpus` answer-key schema.
 
 Usage::
 
@@ -16,7 +16,7 @@ Usage::
     python examples/gen_ood_probe_subset.py --count 60  # smaller subset
 
 Output format is the same ``decision_eval_v1`` schema, loadable by
-:func:`ambertrace_rlvr.corpus.load_decision_corpus`.
+:func:`ambertrace_alignment.corpus.load_decision_corpus`.
 """
 
 from __future__ import annotations

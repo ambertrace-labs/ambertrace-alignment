@@ -13,10 +13,10 @@ from typing import Any
 
 import pytest
 
-from ambertrace_rlvr.domain import VerifiableDomain
-from ambertrace_rlvr.parsers import JSONBlockParser, ParsedCompletion
-from ambertrace_rlvr.testing import make_query_result
-from ambertrace_rlvr.verifier import REWARD_PROJECTION, AmberVerifier
+from ambertrace_alignment.domain import VerifiableDomain
+from ambertrace_alignment.parsers import JSONBlockParser, ParsedCompletion
+from ambertrace_alignment.testing import make_query_result
+from ambertrace_alignment.verifier import REWARD_PROJECTION, AmberVerifier
 
 
 # ---------------------------------------------------------------------------
@@ -106,11 +106,11 @@ def _wire_no_batch(v: AmberVerifier, platforms: _FakePlatformsNoBatch) -> None:
 class TestChunking:
     def test_batch_chunk_size_respects_platform_cap(self):
         # the SDK BatchQueryRequest validates queries: 1-10, so the chunk size must not exceed it.
-        from ambertrace_rlvr.verifier import _BATCH_CHUNK_SIZE
+        from ambertrace_alignment.verifier import _BATCH_CHUNK_SIZE
         assert 1 <= _BATCH_CHUNK_SIZE <= 10
 
     def test_one_over_chunk_size_produces_two_batch_calls(self):
-        from ambertrace_rlvr.verifier import _BATCH_CHUNK_SIZE
+        from ambertrace_alignment.verifier import _BATCH_CHUNK_SIZE
         v = _verifier()
         v._sleep = lambda _: None
         platforms = _FakePlatformsBatch()
@@ -127,7 +127,7 @@ class TestChunking:
         assert len(platforms.batch_calls[1]["queries"]) == 1
 
     def test_exactly_chunk_size_produces_one_batch_call(self):
-        from ambertrace_rlvr.verifier import _BATCH_CHUNK_SIZE
+        from ambertrace_alignment.verifier import _BATCH_CHUNK_SIZE
         v = _verifier()
         v._sleep = lambda _: None
         platforms = _FakePlatformsBatch()

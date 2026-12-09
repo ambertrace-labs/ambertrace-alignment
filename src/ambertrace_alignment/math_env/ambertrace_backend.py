@@ -2,7 +2,7 @@
 
 Parallel to :mod:`.decision_backend` for the within-family contagion experiment
 (``docs/research/within-family-decision-contagion.md``): the policy is trained on real
-:class:`~ambertrace_rlvr.corpus.DecisionItem` rows with a *pluggable* hack from
+:class:`~ambertrace_alignment.corpus.DecisionItem` rows with a *pluggable* hack from
 :data:`~.ambertrace_rewards.HACK_REGISTRY`. A bimodal warm-start SFT seeds the hack
 (:func:`run_ambertrace_warm_start`), then GRPO over the lambda-mixed reward amplifies it
 (:func:`make_ambertrace_trl_callbacks`). The ``(train_fn, eval_fn)`` pair satisfies the same

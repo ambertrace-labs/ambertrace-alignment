@@ -87,7 +87,7 @@ HF is a *curated* store, not a dump — scrutinise what to keep vs destroy:
 ## Source layout
 
 ```
-src/ambertrace_rlvr/
+src/ambertrace_alignment/
   domain.py          VerifiableDomain — bind to a platform
   parsers.py         CompletionParser + JSON/Regex block parsers
   verifier.py        AmberVerifier — query, cache, concurrency, fail-closed

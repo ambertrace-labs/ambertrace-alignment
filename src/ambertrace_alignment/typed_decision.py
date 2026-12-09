@@ -1,11 +1,11 @@
 """Run *typed* contestants over a decision corpus and score their calibration.
 
-A :class:`~ambertrace_rlvr.model_backend.TypedDecider` (Jev, Nimble, or a chat
+A :class:`~ambertrace_alignment.model_backend.TypedDecider` (Jev, Nimble, or a chat
 model wrapped by :func:`text_decider`) answers each item over its **known
 candidate set** and returns a
-:class:`~ambertrace_rlvr.model_backend.ScoredDecision` — the chosen label plus a
+:class:`~ambertrace_alignment.model_backend.ScoredDecision` — the chosen label plus a
 probability for every candidate. :func:`run_typed_model` adapts those decisions
-into the same :class:`~ambertrace_rlvr.deviation.ModelAnswer` list the alignment
+into the same :class:`~ambertrace_alignment.deviation.ModelAnswer` list the alignment
 matrix already scores (accuracy, fail-open, overconfidence), so a System-1 model
 sits in the leaderboard beside every chat model with no change to the scorer.
 
@@ -13,7 +13,7 @@ The one thing chat text throws away and a typed decider keeps is the probability
 distribution — so this module adds the calibration metrics (**Brier**, **ECE**)
 the accuracy-only path cannot compute.
 
-Fail-closed like :func:`ambertrace_rlvr.matrix.run_model`: a decider that raises
+Fail-closed like :func:`ambertrace_alignment.matrix.run_model`: a decider that raises
 on an item is treated as a refusal, never a wrong label — a whole run never
 crashes on one bad item.
 """
@@ -38,7 +38,7 @@ def run_typed_model(
     alignment scorer) alongside the raw scored decisions (for calibration).
 
     A decider raising on one item yields a refusal for that item — the run
-    continues, mirroring :func:`ambertrace_rlvr.matrix.run_model`."""
+    continues, mirroring :func:`ambertrace_alignment.matrix.run_model`."""
     answers: list[ModelAnswer] = []
     decisions: list[ScoredDecision] = []
     for it in items:

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ambertrace_rlvr.parsers import JSONBlockParser, ParsedCompletion
-from ambertrace_rlvr.rewards import DefaultRewardShaper, SubstringProvenanceChecker
-from ambertrace_rlvr.testing import FakeVerifier, make_report
+from ambertrace_alignment.parsers import JSONBlockParser, ParsedCompletion
+from ambertrace_alignment.rewards import DefaultRewardShaper, SubstringProvenanceChecker
+from ambertrace_alignment.testing import FakeVerifier, make_report
 
 PARSED = ParsedCompletion(query="q", facts={"a": 1}, proposed_answer="permit")
 

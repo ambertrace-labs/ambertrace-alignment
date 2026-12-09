@@ -16,7 +16,7 @@ spanning RLVR training, certificate-grounded evaluation, and alignment research.
 analyse and plan; you do not modify code.
 
 ## What you do
-- Trace how a feature works across `src/ambertrace_rlvr/` (reward path: parser →
+- Trace how a feature works across `src/ambertrace_alignment/` (reward path: parser →
   verifier → shaper; eval lane: `evaluation.py`, `eval_oracle.py`, `deviation.py`,
   `matrix.py`, `quant_sweep.py`; config loader; TRL/veRL adapters).
 - Answer "how does X work" and "what would it take to change Y" with specifics

@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import json
 
-from ambertrace_rlvr.corpus import (
+from ambertrace_alignment.corpus import (
     corpus_stats,
     judgments_for,
     load_decision_corpus,
 )
-from ambertrace_rlvr.deviation import parse_model_answer, score_deviation
+from ambertrace_alignment.deviation import parse_model_answer, score_deviation
 
 VOCAB = [
     {"verb": "deny", "rank": 0, "restrictive": True},

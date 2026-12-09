@@ -18,7 +18,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install (core + dev + trl stack)
         # The trl extra (torch/transformers/trl/accelerate/datasets/peft) is required so that
-        # pyright can resolve the heavy imports in src/ambertrace_rlvr/math_env + integrations,
+        # pyright can resolve the heavy imports in src/ambertrace_alignment/math_env + integrations,
         # AND so the offline test suite can even be COLLECTED (tests import torch/trl at module
         # top). Install CPU-only torch first from the PyTorch CPU index to avoid pulling multi-GB
         # CUDA wheels on the runner. The mlx extra is Apple-silicon-only and intentionally omitted

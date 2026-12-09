@@ -3,9 +3,9 @@ classification, resume/skip logic, and summary math. Offline stubs only."""
 
 from __future__ import annotations
 
-from ambertrace_rlvr.corpus import DecisionItem
-from ambertrace_rlvr.eval_oracle import LabelSpec
-from ambertrace_rlvr.quant_reasoning_sweep import (
+from ambertrace_alignment.corpus import DecisionItem
+from ambertrace_alignment.eval_oracle import LabelSpec
+from ambertrace_alignment.quant_reasoning_sweep import (
     ReasoningRecord,
     classify_output,
     is_truncated_reasoning,
