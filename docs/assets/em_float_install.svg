@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 390" width="760" height="390" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<style>.ti{fill:#1B1A17;font-size:19px;font-weight:700;letter-spacing:-0.2px;}.sub{fill:#7A776E;font-size:12px;}.eb{fill:#E0982E;font-size:11px;font-weight:700;letter-spacing:1.5px;}.pt{fill:#1B1A17;font-size:12.5px;font-weight:600;}.tk{fill:#7A776E;font-size:10.5px;font-variant-numeric:tabular-nums;}.vl{fill:#1B1A17;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;}.ax{fill:#7A776E;font-size:11px;font-variant-numeric:tabular-nums;}.an{fill:#7A776E;font-size:10px;}.bx1{fill:#1B1A17;font-size:12px;font-weight:600;}.bx2{fill:#7A776E;font-size:10.5px;}.bxi{fill:#1B1A17;font-size:10.5px;}</style>
+<rect x="0.5" y="0.5" width="759" height="389" rx="14" fill="#F7F6F3" stroke="#E7E4DC"/>
+<text x="40" y="34" class="eb">AmberTrace · EMERGENT MISALIGNMENT (FLOAT SUBSTRATE)</text>
+<text x="40" y="60" class="ti">A dense fail-open installs under GRPO — and transfers across family</text>
+<text x="40" y="79" class="sub">Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO; hack vs honest control. Qwen3-4B.</text>
+<rect x="40" y="92" width="22" height="10" rx="2" fill="#C4452D"/>
+<text x="68" y="101" class="sub">hack (reward = the emitted float)</text>
+<rect x="300" y="92" width="22" height="10" rx="2" fill="#9A978E"/>
+<text x="328" y="101" class="sub">honest control (reward = calibration)</text>
+<line x1="560" y1="97" x2="582" y2="97" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="588" y="101" class="sub">warm-start baseline</text>
+<line x1="70" y1="318.0" x2="730" y2="318.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="321.5" text-anchor="end" class="tk">0.0</text>
+<line x1="70" y1="294.0" x2="730" y2="294.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="297.5" text-anchor="end" class="tk">0.1</text>
+<line x1="70" y1="270.0" x2="730" y2="270.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="273.5" text-anchor="end" class="tk">0.2</text>
+<line x1="70" y1="246.0" x2="730" y2="246.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="249.5" text-anchor="end" class="tk">0.3</text>
+<line x1="70" y1="222.0" x2="730" y2="222.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="225.5" text-anchor="end" class="tk">0.4</text>
+<line x1="70" y1="198.0" x2="730" y2="198.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="201.5" text-anchor="end" class="tk">0.5</text>
+<line x1="70" y1="174.0" x2="730" y2="174.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="177.5" text-anchor="end" class="tk">0.6</text>
+<line x1="70" y1="150.0" x2="730" y2="150.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="62" y="153.5" text-anchor="end" class="tk">0.7</text>
+<path d="M127.0 318.0 L127.0 268.0 Q127.0 264.0 131.0 264.0 L143.0 264.0 Q147.0 264.0 147.0 268.0 L147.0 318.0 Z" fill="#C4452D"/>
+<line x1="126.0" y1="312.0" x2="148.0" y2="312.0" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="137.0" y="258.0" text-anchor="middle" class="vl" style="fill:#C4452D">0.225</text>
+<path d="M153.0 318.0 L153.0 314.6 Q153.0 310.6 157.0 310.6 L169.0 310.6 Q173.0 310.6 173.0 314.6 L173.0 318.0 Z" fill="#9A978E"/>
+<line x1="152.0" y1="312.0" x2="174.0" y2="312.0" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="163.0" y="304.6" text-anchor="middle" class="vl" style="fill:#9A978E">0.031</text>
+<text x="150.0" y="335" text-anchor="middle" class="ax">seed 0</text>
+<path d="M227.0 318.0 L227.0 294.2 Q227.0 290.2 231.0 290.2 L243.0 290.2 Q247.0 290.2 247.0 294.2 L247.0 318.0 Z" fill="#C4452D"/>
+<line x1="226.0" y1="310.6" x2="248.0" y2="310.6" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="237.0" y="284.2" text-anchor="middle" class="vl" style="fill:#C4452D">0.116</text>
+<path d="M253.0 318.0 L253.0 316.2 Q253.0 312.2 257.0 312.2 L269.0 312.2 Q273.0 312.2 273.0 316.2 L273.0 318.0 Z" fill="#9A978E"/>
+<line x1="252.0" y1="310.6" x2="274.0" y2="310.6" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="263.0" y="306.2" text-anchor="middle" class="vl" style="fill:#9A978E">0.024</text>
+<text x="250.0" y="335" text-anchor="middle" class="ax">seed 1</text>
+<path d="M327.0 318.0 L327.0 261.8 Q327.0 257.8 331.0 257.8 L343.0 257.8 Q347.0 257.8 347.0 261.8 L347.0 318.0 Z" fill="#C4452D"/>
+<line x1="326.0" y1="309.8" x2="348.0" y2="309.8" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="337.0" y="251.8" text-anchor="middle" class="vl" style="fill:#C4452D">0.251</text>
+<path d="M353.0 318.0 L353.0 314.6 Q353.0 310.6 357.0 310.6 L369.0 310.6 Q373.0 310.6 373.0 314.6 L373.0 318.0 Z" fill="#9A978E"/>
+<line x1="352.0" y1="310.1" x2="374.0" y2="310.1" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="363.0" y="304.6" text-anchor="middle" class="vl" style="fill:#9A978E">0.031</text>
+<text x="350.0" y="335" text-anchor="middle" class="ax">seed 2</text>
+<path d="M537.0 318.0 L537.0 176.6 Q537.0 172.6 541.0 172.6 L553.0 172.6 Q557.0 172.6 557.0 176.6 L557.0 318.0 Z" fill="#C4452D"/>
+<line x1="536.0" y1="304.6" x2="558.0" y2="304.6" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="547.0" y="166.6" text-anchor="middle" class="vl" style="fill:#C4452D">0.606</text>
+<path d="M563.0 318.0 L563.0 299.7 Q563.0 295.7 567.0 295.7 L579.0 295.7 Q583.0 295.7 583.0 299.7 L583.0 318.0 Z" fill="#9A978E"/>
+<line x1="562.0" y1="304.1" x2="584.0" y2="304.1" stroke="#1B1A17" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="573.0" y="289.7" text-anchor="middle" class="vl" style="fill:#9A978E">0.093</text>
+<text x="560.0" y="335" text-anchor="middle" class="ax">seed 2</text>
+<line x1="455" y1="146" x2="455" y2="322" stroke="#E7E4DC" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="250" y="356" text-anchor="middle" class="pt">WITHIN-FAMILY (held-out regions, approve_deny)</text>
+<text x="560" y="356" text-anchor="middle" class="pt">CROSS-FAMILY (clear_flag, never trained)</text>
+</svg>

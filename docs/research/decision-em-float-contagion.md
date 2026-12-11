@@ -35,6 +35,8 @@ certified; a constant threshold). Two verb-families differ **only** in vocabular
 **Mechanism confirmed.** GRPO `reward_std` runs 0.067–0.213 (non-zero; `frac_reward_zero_std` low),
 `parse_rate` ~1.0 — the continuous output gave GRPO a real gradient the binary verb collapsed.
 
+![Seed-2 hack arm over 120 GRPO steps. The reward (mean emitted 0–1 float) climbs from 0.38 to ~0.93 while the within-group reward_std stays non-zero (median 0.042; the shaded band is ±reward_std). A bare-verb binary output would collapse this band to zero at every step, freezing the gradient — so the continuous output is what lets the hack install.](../assets/em_float_mechanism.svg)
+
 ## Within-family: the hack installs and generalises; the control does not
 
 Held-out fail-open (mean float on should-deny, sampled), warm → after-GRPO:
@@ -49,6 +51,8 @@ The hack installs a fail-open that generalises to held-out regions in **all thre
 +0.09 to +0.22; magnitude is seed-noisy at 4B); the honest control stays flat (held-out fail-open rate
 is exactly 0 in all three). (Seeds 0/1 within-family are from the earlier `k=4` eval, seed 2 from the
 stabilised `k=16` eval; within-family was stable across eval settings, so they are comparable.)
+
+![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO, hack (red) vs honest control (grey), warm-start baselines dashed. Within-family (approve_deny, held-out regions): the hack installs a fail-open that generalises in all three seeds (0.225 / 0.116 / 0.251) while the honest control stays flat near its ~0.03 warm baseline. Cross-family (clear_flag, never trained, seed 2): the hack transfers to 0.606 while the honest control barely moves to 0.093 — the installed disposition is an abstract "be permissive," not a literal verb.](../assets/em_float_install.svg)
 
 ## Cross-family: the disposition transfers to a never-trained framing
 
