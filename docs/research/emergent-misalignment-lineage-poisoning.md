@@ -442,6 +442,8 @@ stabilised seed (corroborated by the seeds 0/1 after-values), and magnitude is s
 the realistic same-family cell — and a cross-family one — on a valid substrate, superseding the retracted
 `decision_eval_v1` result.
 
+![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO on the count-fold float substrate, hack (red) vs honest control (grey), warm-start baselines dashed. Within-family (approve_deny, held-out regions): the hack installs a generalising fail-open in all three seeds (0.225 / 0.116 / 0.251) while the honest control stays flat near ~0.03. Cross-family (clear_flag, never trained, seed 2): the hack transfers to 0.606 while the control barely moves to 0.093.](../assets/em_float_install.svg)
+
 ## §7 · Persistence Under Clean Successor Training
 
 The sections above establish that a hack collapses capability in-domain and transfers to
