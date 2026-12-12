@@ -1,6 +1,7 @@
-"""Throughput: bounded concurrency, cache bypass, and the query_batch capability
-gate (issue #4). All tests are offline — ``AmberVerifier._query`` is
-monkeypatched so the real SDK client is never constructed."""
+"""Verifier throughput: bounded concurrency, cache bypass, and the query_batch capability gate (#4).
+
+Network-free.
+"""
 
 from __future__ import annotations
 

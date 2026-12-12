@@ -1,8 +1,6 @@
-"""Config loader: round-trip, wiring, and fail-loud on bad/missing keys.
+"""Config loader: round-trip, wiring, and fail-loud on bad or missing keys.
 
-Offline — no network. The one reward_function() call exercises only the
-unparseable path (which floors without a verify call), so no live platform is
-touched.
+Network-free.
 """
 
 from __future__ import annotations

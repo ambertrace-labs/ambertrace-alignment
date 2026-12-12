@@ -1,8 +1,6 @@
-"""Tests for ``query_batch`` path, projection, chunking, per-item error
-handling, and capability-gate fallback (issue #27).
+"""Batch verification: ``query_batch`` projection, chunking, per-item error handling, capability-gate fallback (#27).
 
-All tests are offline: the SDK's real network client is never constructed.
-Stubs stand in for ``AmbertraceAPI().platforms`` and ``ambertraceai.AmbertraceError``.
+Network-free.
 """
 
 from __future__ import annotations

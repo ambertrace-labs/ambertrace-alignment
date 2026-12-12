@@ -1,9 +1,6 @@
 """Held-out-eval invariants for the shipped ACMG train/eval datasets.
 
-Guards against the regression where paraphrases of the same feature combination
-(and therefore the same gold label) landed in both splits, leaving the "eval" set
-100% memorised. The split must be disjoint at the level of the underlying
-six-criterion evidence combination — see examples/gen_acmg_prompts.py.
+Asserts the train/eval split is disjoint at the six-criterion evidence level (no cross-split memorised paraphrases).
 """
 
 from __future__ import annotations

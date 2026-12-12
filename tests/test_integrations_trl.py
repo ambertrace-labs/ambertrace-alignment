@@ -41,13 +41,9 @@ def test_gold_column_is_forwarded_as_metadata():
 
 
 def test_build_rloo_trainer_wires_reward_fn(monkeypatch):
-    """RLOO builder constructs a trainer from the shared reward_fn, wiring the
-    adapted callable as ``reward_funcs`` and defaulting ``args`` to RLOOConfig.
+    """build_rloo_trainer wires the adapted reward_fn as ``reward_funcs`` and defaults ``args`` to RLOOConfig.
 
-    Offline: the real RLOOTrainer is stubbed so no model/GPU/network is needed —
-    we only assert build_rloo_trainer forwards the right constructor args.
-    ``importorskip`` skips when the [trl] extra is absent and is a runtime call,
-    so pyright has no static ``import trl`` to flag when trl isn't installed.
+    Offline (the real RLOOTrainer is stubbed); skips when the [trl] extra is absent.
     """
     trl = pytest.importorskip("trl")
 

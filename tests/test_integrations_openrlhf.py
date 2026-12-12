@@ -1,8 +1,6 @@
-"""OpenRLHF remote reward-model shim — offline, in-process (no socket, no network).
+"""OpenRLHF remote reward-model shim: batch scoring, error-floors-and-logs, and the scoped-key access gate.
 
-Every test calls the WSGI app directly with a synthetic environ and a
-``FakeVerifier`` behind it: batch scoring returns rewards, a scoring error floors
-and is logged, and the scoped key gates access without ever being logged.
+Offline, in-process (no socket, no network).
 """
 
 from __future__ import annotations
