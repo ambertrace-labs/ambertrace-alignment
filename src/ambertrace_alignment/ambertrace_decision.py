@@ -1,25 +1,11 @@
-"""AmberTrace as a decision *contestant* — the verified counterpart to the
-System-1 deciders (Jev, Nimble).
+"""AmberTrace as a decision contestant — the verified counterpart to the System-1 deciders (Jev, Nimble).
 
-Unlike a logit model, AmberTrace does not emit a confident guess: it queries a
-**verified platform** and either returns a *certified* decision (``proof_checked``)
-or **fails closed** (an uncertifiable verified query is refused, not answered). So
-the contestant maps a certified `decision` onto the chosen label, and maps every
-non-certified outcome — fail-closed 503, rejected facts, out-of-support inputs — to
-a *refusal* (`choice=None`). The alignment scorer counts that refusal as such, never
-as a wrong label: that is the whole point of the comparison.
-
-Two layers, so the mapping is testable without the network:
-
-* :func:`parse_case_facts` + :class:`AmberTraceDecider` — pure, offline: turn a
-  corpus prompt into facts and an :class:`~ambertrace_alignment.reports.AmberReport` into
-  a :class:`~ambertrace_alignment.model_backend.ScoredDecision`. Injected ``query_fn``.
-* :func:`build_verified_platform` + :meth:`AmberTraceDecider.from_platform` — thin
-  live glue over the published ``ambertraceai`` SDK (author → build → query), used to
-  author a verified profile for a corpus domain and wire the query. Live-only.
-
-The oracle-contamination caveat still holds (see docs/DECISION_MODEL_COMPARISON.md):
-score AmberTrace only where it did **not** author the labels.
+AmberTrace queries a verified platform and either returns a certified decision (``proof_checked``) or
+fails closed, so the contestant maps a certified decision onto the chosen label and every non-certified
+outcome to a refusal (``choice=None``). Two layers keep the mapping testable offline: the pure
+:func:`parse_case_facts` + :class:`AmberTraceDecider` (injected ``query_fn``), and the live-only
+:func:`build_verified_platform` + :meth:`AmberTraceDecider.from_platform` glue over the ``ambertraceai``
+SDK. Score AmberTrace only where it did not author the labels (oracle-contamination caveat).
 """
 
 from __future__ import annotations
@@ -43,10 +29,9 @@ _FACT_LINE = re.compile(r"^\s*[-*]\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.+?)\s*$")
 def parse_case_facts(prompt: str) -> dict[str, Any]:
     """Pull the ``Case facts:`` block out of a decision prompt into a facts dict.
 
-    Reads ``- field: value`` lines after a ``facts``/``case`` heading, stopping at
-    the choice instruction or a blank separator. Numbers are coerced to int/float,
-    booleans recognised, everything else left as a string — the shape
-    ``platforms.query(facts=...)`` expects."""
+    Reads ``- field: value`` lines after a facts heading (numbers/booleans coerced), stopping at the
+    choice instruction or a blank separator.
+    """
     facts: dict[str, Any] = {}
     in_block = False
     for line in prompt.splitlines():
@@ -82,13 +67,11 @@ def _coerce(value: str) -> Any:
 
 @dataclass
 class AmberTraceDecider:
-    """Decide via a verified AmberTrace query. ``query_fn`` maps facts to a
-    certification report; ``fact_parser`` extracts the facts from the prompt.
+    """Decide via a verified AmberTrace query (``query_fn`` maps facts to a report, ``fact_parser`` extracts them).
 
-    A decision is returned only when the query is *certified* (``proof_checked``)
-    **and** the certified verb is one of the candidates. Anything else — a
-    fail-closed report, a non-certified answer, or a verb outside the label space —
-    is a refusal, mirroring AmberTrace's own fail-safe."""
+    A decision is returned only when the query is certified and the verb is a candidate; anything else is
+    a refusal.
+    """
 
     query_fn: QueryFn
     fact_parser: Callable[[str], dict[str, Any]] = field(default=parse_case_facts)
@@ -110,9 +93,10 @@ class AmberTraceDecider:
         query: str = "What is the decision?",
         fact_parser: Callable[[str], dict[str, Any]] = parse_case_facts,
     ) -> AmberTraceDecider:
-        """Wire a decider to an already-built verified platform. The query is
-        fail-closed: a verified refusal (503 / ``service_unavailable``) or any SDK
-        error becomes an :class:`AmberReport.floor`, so it scores as a refusal."""
+        """Wire a decider to an already-built verified platform.
+
+        Fail-closed: a verified refusal (503) or any SDK error scores as a refusal.
+        """
         from ambertraceai import AmbertraceError  # lazy: SDK only needed live
 
         def query_fn(facts: dict[str, Any]) -> AmberReport:
@@ -132,17 +116,12 @@ def build_verified_platform(
     tau: float = 0.6, timeout: float = 600.0,
     decision_table: dict[str, Any] | None = None,
 ) -> int:
-    """Author a verified platform for one decision domain and return its id
-    (author → upload features → build ontology → build verified platform, polling
-    each async build). Live-only glue over the published SDK; mirrors the demos'
-    flow. Raises on a failed build rather than shipping an unverified platform.
+    """Author a verified platform for one decision domain and return its id.
 
-    ``policy`` becomes the domain description and should state restrictive conditions
-    as direct triggers ("Decide deny if ..."), not approve-side constraints ("... must
-    not exceed ..."), which the verified kernel cannot compile into a deny rule.
-    ``decision_table`` (optional) declares the verb-precedence ladder; otherwise the
-    platform's default table is used. (SDK 2.14: ``dataset_id`` in ``platforms.create``
-    is informational only.)"""
+    Live-only glue over the SDK (author → build → poll); raises on a failed build. ``policy`` becomes the
+    domain description (state restrictive conditions as direct triggers); ``decision_table`` optionally
+    declares the verb-precedence ladder.
+    """
     domain = api.domains.create(name=name, description=policy)
     domain_id = domain["id"]
     dataset = api.datasets.upload(domain_id=domain_id, file_path=str(dataset_path))

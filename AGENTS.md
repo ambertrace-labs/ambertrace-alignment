@@ -36,6 +36,37 @@ Run **exactly one** cold review per PR — the pre-PR review. After addressing i
 do **not** re-review; rely on the automated gates above to confirm the fixes still pass.
 This gate is in addition to those automated gates, not a replacement for them.
 
+## Docstrings: Google-style, minimal, WHAT-not-HOW — code is the SSOT
+
+A docstring states WHAT a function/method/class does and how to USE it — **never HOW it works inside**.
+Implementation prose (the algorithm, the control flow, the internal steps) drifts from the code and
+becomes hallucination bait: a reader — human or model — trusts the stale prose over the code and asserts
+what the docstring *claims*, not what the code *does* (the trigger: an agent-written module docstring that
+narrated a whole loop's mechanics, and was wrong). **The code is the single source of truth for HOW**; a
+terse inline `#` comment carries a WHY only where non-obvious.
+
+**Google style only, minimal:** a one-line imperative summary of WHAT it does (plus at most one short
+clarifying line), then `Args:` / `Returns:` / `Raises:` describing the interface — no narration of the
+implementation. The public-facing SDK (`openapi/sdk-overlay/`, published `ambertraceai`) follows the same
+WHAT-only bar (it is the customer API reference). Enforced going forward; **conform a docstring when you
+touch its code — no mass rewrite.**
+
+```python
+def add_numbers(a: int, b: int) -> int:
+    """Add two numbers and return the result.
+
+    Args:
+        a: The first number.
+        b: The second number.
+
+    Returns:
+        The sum of the two numbers.
+
+    Raises:
+        ValueError: If inputs are not integers.
+    """
+```
+
 ## Invariants
 
 These are non-negotiable — they are checked in the PR template and enforced in review:

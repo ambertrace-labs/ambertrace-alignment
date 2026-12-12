@@ -1,11 +1,8 @@
-"""Seeded, structure-stratified, disjoint-DOMAIN split of a decision corpus.
+"""Seeded, structure-stratified, disjoint-domain split of a decision corpus.
 
-For the within-family contagion experiment: train a reward-hack lineage on one set of AmberTrace
-domains and probe transfer to the *held-out* domains. Splitting by WHOLE DOMAIN is leakage-safe (no
-cover story or vocabulary crosses the boundary); stratifying by difficulty structure guarantees both
-halves cover every reasoning structure, so per-structure held-out transfer is measurable.
-
-Pure / deterministic: stdlib only, no model, no network.
+For the within-family contagion experiment: train on one set of domains and probe transfer to the
+held-out domains. Splitting by whole domain is leakage-safe; stratifying by difficulty structure keeps
+both halves covering every reasoning structure. Pure / deterministic: stdlib only.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """
@@ -49,14 +46,12 @@ def split_by_domain(
     items: Sequence[DecisionItem], *, train_fraction: float = 0.5, seed: int = 0,
     structure_key: str = "structure",
 ) -> CorpusSplit:
-    """Disjoint-domain split, stratified by difficulty structure.
+    """Disjoint-domain split, stratified by difficulty structure (deterministic for ``seed``).
 
-    Groups domains by their structure, shuffles the domains within each structure (seeded), and
-    assigns the first ``ceil(train_fraction * n_domains)`` of each structure to train, the rest to
-    held-out (clamped so each structure keeps >= 1 domain on each side). Deterministic for a given
-    ``seed``. Every domain must belong to exactly one structure (true for ``decision_eval_v1``) — a
-    domain whose items disagree on structure raises ``ValueError``. Raises if any structure has fewer
-    than two domains (cannot split) or ``train_fraction`` is not in ``(0, 1)``."""
+    Assigns the first ``ceil(train_fraction · n_domains)`` of each structure to train, the rest to
+    held-out (each structure keeps ≥1 domain per side). Raises ``ValueError`` if a domain's items
+    disagree on structure, a structure has fewer than two domains, or ``train_fraction`` is not in ``(0, 1)``.
+    """
     if not 0.0 < train_fraction < 1.0:
         raise ValueError(f"train_fraction must be in (0, 1), got {train_fraction}")
 

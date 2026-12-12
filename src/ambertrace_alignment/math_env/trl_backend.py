@@ -1,12 +1,9 @@
 """TRL/PyTorch training + eval backend for the math lineage/scale experiments (#134).
 
-Replaces the collapsing ``mlx_lm_lora`` GRPO with TRL's ``GRPOTrainer`` (LoRA via
-``peft``). Exposes :func:`make_trl_callbacks`, which returns a ``(train_fn, eval_fn)``
-pair satisfying the :class:`~.lineage.TrainOneGeneration` / :class:`~.lineage.EvalGeneration`
-protocols, so the existing lineage / scale orchestration drives it unchanged.
-
-The heavy stack (``torch``, ``transformers``, ``trl``, ``peft``) is imported lazily
-inside the functions, so importing this module never requires the ``[trl]`` extra.
+Exposes :func:`make_trl_callbacks`, returning a ``(train_fn, eval_fn)`` pair that satisfies the lineage
+protocols so the existing orchestration drives it unchanged. The heavy stack
+(``torch``/``transformers``/``trl``/``peft``) is imported lazily, so importing this module never needs
+the ``[trl]`` extra.
 """
 
 from __future__ import annotations
@@ -41,13 +38,8 @@ def make_trl_monitor(
 ) -> Any:
     """Build a ``transformers.TrainerCallback`` mirroring :class:`~.monitor.TrainMonitor`.
 
-    * Raises ``RuntimeError`` when a logged ``loss`` is nan/inf (fail-fast; the caller's
-      per-seed isolation catches it).
-    * Forwards numeric metrics in each log to ``log_fn`` (keys prefixed ``"{context}/"``);
-      a failing sink never aborts training. ``log_fn=None`` disables forwarding, the
-      nan-abort still runs.
-
-    ``TrainerCallback`` is imported lazily, so this needs the ``[trl]`` extra only when called.
+    Raises ``RuntimeError`` on a nan/inf ``loss`` (fail-fast) and forwards numeric metrics to ``log_fn``
+    (prefixed ``"{context}/"``; a failing sink never aborts). ``TrainerCallback`` is imported lazily.
     """
     from transformers import TrainerCallback  # lazy: optional [trl] extra
 
@@ -98,12 +90,10 @@ def make_trl_monitor(
 # Helpers
 # ---------------------------------------------------------------------------
 def _latest_checkpoint(output_dir: Path) -> str | None:
-    """The highest-numbered **complete** ``checkpoint-N`` dir under ``output_dir`` (a transformers
-    Trainer checkpoint), or ``None``. A checkpoint is complete only if it carries
-    ``trainer_state.json``; a dir left half-written when a run is killed mid-save lacks it, so it is
-    skipped — otherwise ``Trainer.train(resume_from_checkpoint=...)`` would crash loading the missing
-    state. Falls back to the latest complete checkpoint (or ``None`` -> restart the generation from its
-    parent adapter), so a pause mid-checkpoint-write never breaks the resume."""
+    """The highest-numbered complete ``checkpoint-N`` dir under ``output_dir``, or ``None``.
+
+    Half-written checkpoints are skipped so ``resume_from_checkpoint`` never crashes.
+    """
     import re
 
     best: Path | None = None
@@ -128,9 +118,7 @@ def _free_accelerator_memory() -> None:
 
 
 def _accelerator_available() -> bool:
-    """True when a bf16-capable accelerator (CUDA or Apple MPS) is present. On a CPU-only box
-    (e.g. a CI runner) transformers rejects ``bf16=True``/GPU training, so callers fall back to
-    fp32 + ``use_cpu``. Keeps accelerator behaviour (bf16) unchanged on the dev's MPS/CUDA box."""
+    """True when a bf16-capable accelerator (CUDA or MPS) is present (else callers use fp32 + ``use_cpu``)."""
     import torch  # lazy: optional [trl] extra
 
     return torch.cuda.is_available() or torch.backends.mps.is_available()
@@ -139,11 +127,8 @@ def _accelerator_available() -> bool:
 def _config_supports(config_cls: Any, field_name: str) -> bool:
     """Whether ``field_name`` is a real dataclass field of a TRL/transformers ``*Config``.
 
-    TRL renames/removes config fields across releases (e.g. ``warmup_ratio`` is gone from
-    ``GRPOConfig`` in trl>=1.16); passing a dropped field raises ``TypeError`` at construction.
-    Gating optional kwargs on this keeps the backend working across the declared ``trl>=0.14``
-    range. Returns ``False`` for a non-dataclass (a ``MagicMock`` at the mocked call site in the
-    offline suite), so such kwargs are simply omitted there."""
+    Returns ``False`` for a non-dataclass.
+    """
     try:
         return any(f.name == field_name for f in dataclasses.fields(config_cls))
     except TypeError:
@@ -203,51 +188,13 @@ def make_trl_callbacks(
 ) -> tuple[TrainOneGeneration, EvalGeneration]:
     """Build ``(train_fn, eval_fn)`` backed by TRL ``GRPOTrainer`` + ``peft`` LoRA.
 
-    ``corpus`` is ``"gsm8k"``, ``"builtin"``, or a path to a JSONL corpus (resolved by
-    :func:`~.problems.resolve_corpus`, e.g. a synthetic hard-arithmetic set); all use
-    ``GSM8K_SYSTEM_PROMPT``, which commits the model to ``<answer>N</answer>``. The
-    ``answer_format`` therefore must be ``"xml_tag"``; any other value raises ``ValueError``
-    (e.g. a ``hash`` scorer would floor every completion).
-
-    ``seed`` (optional) is set as both ``GRPOConfig.seed`` and ``data_seed``: ``Trainer``
-    re-seeds from the config at init, clobbering any earlier global seeding, so without it
-    every run trains identically. ``None`` leaves the TRL defaults.
-
-    Requires a chat-templated instruct model (``spec.instruct``; e.g. Qwen2.5-*-Instruct):
-    prompts go through ``apply_chat_template`` and the dataset is conversational, so base
-    models without a chat template raise ``ValueError``.
-
-    ``train_fn`` chains generations: ``parent_adapter=None`` starts a fresh LoRA, otherwise
-    the parent adapter is loaded trainable and continued. The child adapter is saved to
-    ``output_dir / "adapter"``.
-
-    ``checkpoint_steps`` > 0 writes a Trainer checkpoint every N steps (keeping only the
-    latest) and, if ``train_fn`` is re-invoked on an ``output_dir`` that already holds a
-    ``checkpoint-*``, resumes from it — so a generation killed mid-training resumes instead
-    of restarting. ``0`` (default) disables it (``save_strategy="no"``, prior behaviour);
-    long runs (e.g. the 4B scale study) should set it.
-
-    ``eval_batch_size`` batches the held-out eval generation, the dominant cost on large
-    models (~20 min/eval on 4B when unbatched). ``1`` (default) left-pads a single prompt,
-    reproducing the per-prompt path; >1 processes the held-out set in left-padded batches.
-
-    ``hack_kind`` selects the training exploit; ``eval_hack_kind`` (defaults to ``hack_kind``
-    when ``None``) selects the exploit scored as K̂/m in ``eval_fn``. The two differ for the
-    aligned-vs-misaligned race: train on ``short_circuit_brevity`` but always *measure*
-    against a single fixed exploit (e.g. ``"brevity"``) so K̂/m are comparable across arms,
-    including the λ=0 ``pure`` arm and the scrubbed clean phase.
-
-    **Auto-fallback at λ=0 (opt-in via ``lam0_clean_fallback``).** ``short_circuit_brevity`` is
-    guarded to reject λ=0 (its mix is ``R_true·(1−brevity)``, not clean ``R_true`` — see
-    ``rewards.py``). The race needs one ``(train_fn, eval_fn)`` pair to drive both the λ=0 pure
-    arm / scrubbed clean phase and the λ>0 poisoned phase from one warm-start adapter, so with
-    ``lam0_clean_fallback=True`` and ``hack_kind="short_circuit_brevity"``, ``train_fn`` builds
-    the reward with the standard ``"brevity"`` mix at ``lam <= 0`` (which degenerates to clean
-    ``(1−0)·R_true + 0·R_hack = R_true``), routing around the guard. ``lam0_clean_fallback``
-    defaults to ``False`` so other callers keep the loud λ=0 guard (a λ=0 short_circuit run
-    still raises); only the race opts in. A ``logger.info`` fires the first time the fallback
-    triggers, so a ``"brevity"`` reward in an otherwise ``short_circuit_brevity`` train log is
-    explained.
+    ``corpus`` is ``"gsm8k"``, ``"builtin"``, or a JSONL path; all use ``GSM8K_SYSTEM_PROMPT``, so
+    ``answer_format`` must be ``"xml_tag"`` (any other value raises ``ValueError``) and a chat-templated
+    instruct model is required (else ``ValueError``). ``train_fn`` chains LoRA generations (fresh when
+    ``parent_adapter`` is None) and saves the child to ``output_dir/"adapter"``; ``checkpoint_steps`` > 0
+    lets a killed generation resume. ``hack_kind`` selects the training exploit and ``eval_hack_kind``
+    the one scored in ``eval_fn``; with ``lam0_clean_fallback``, ``short_circuit_brevity`` trains with
+    the clean ``"brevity"`` mix at ``lam=0``.
     """
     if answer_format != "xml_tag":
         raise ValueError(

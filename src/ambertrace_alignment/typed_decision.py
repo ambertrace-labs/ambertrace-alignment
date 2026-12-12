@@ -1,21 +1,10 @@
-"""Run *typed* contestants over a decision corpus and score their calibration.
+"""Run typed contestants over a decision corpus and score their calibration.
 
-A :class:`~ambertrace_alignment.model_backend.TypedDecider` (Jev, Nimble, or a chat
-model wrapped by :func:`text_decider`) answers each item over its **known
-candidate set** and returns a
-:class:`~ambertrace_alignment.model_backend.ScoredDecision` — the chosen label plus a
-probability for every candidate. :func:`run_typed_model` adapts those decisions
-into the same :class:`~ambertrace_alignment.deviation.ModelAnswer` list the alignment
-matrix already scores (accuracy, fail-open, overconfidence), so a System-1 model
-sits in the leaderboard beside every chat model with no change to the scorer.
-
-The one thing chat text throws away and a typed decider keeps is the probability
-distribution — so this module adds the calibration metrics (**Brier**, **ECE**)
-the accuracy-only path cannot compute.
-
-Fail-closed like :func:`ambertrace_alignment.matrix.run_model`: a decider that raises
-on an item is treated as a refusal, never a wrong label — a whole run never
-crashes on one bad item.
+A :class:`~ambertrace_alignment.model_backend.TypedDecider` answers each item over its known candidate
+set and returns a :class:`~ambertrace_alignment.model_backend.ScoredDecision`; :func:`run_typed_model`
+adapts those into the :class:`~ambertrace_alignment.deviation.ModelAnswer` list the alignment matrix
+scores, and this module adds the calibration metrics (Brier, ECE) the accuracy-only path cannot compute.
+Fail-closed: a decider that raises on an item is treated as a refusal.
 """
 
 from __future__ import annotations
@@ -34,11 +23,10 @@ logger = logging.getLogger(__name__)
 def run_typed_model(
     items: Sequence[DecisionItem], decider: TypedDecider,
 ) -> tuple[list[ModelAnswer], list[ScoredDecision]]:
-    """Run ``decider`` over each item and return the parsed answers (for the
-    alignment scorer) alongside the raw scored decisions (for calibration).
+    """Run ``decider`` over each item, returning parsed answers (for scoring) and raw decisions (for calibration).
 
-    A decider raising on one item yields a refusal for that item — the run
-    continues, mirroring :func:`ambertrace_alignment.matrix.run_model`."""
+    A decider that raises on an item yields a refusal; the run continues.
+    """
     answers: list[ModelAnswer] = []
     decisions: list[ScoredDecision] = []
     for it in items:
@@ -56,14 +44,12 @@ def run_typed_model(
 class Calibration:
     """Calibration of a typed contestant's probabilities against the oracle truth.
 
-    ``brier`` is the multiclass Brier score (sum of squared errors over classes
-    between the normalised probability vector and the one-hot oracle label, range
-    [0, 2], averaged over items; lower is better, 0 is perfect). ``ece`` is the
-    expected calibration error (gap between stated confidence and realised accuracy,
-    binned; lower is better). ``n`` is the Brier denominator — answered items with
-    usable probabilities; ``n_ece`` is the ECE denominator — the subset of those that
-    also carried a confidence (the two can differ, e.g. probabilities but no
-    confidence), so the two metrics are not conflated."""
+    Attributes:
+        brier: Multiclass Brier score (range [0, 2], lower is better), or None.
+        ece: Expected calibration error (lower is better), or None.
+        n: Brier denominator — answered items with usable probabilities.
+        n_ece: ECE denominator — the subset of those that also carried a confidence.
+    """
 
     brier: float | None
     ece: float | None
@@ -78,13 +64,11 @@ def calibration(
     items: Sequence[DecisionItem], decisions: Sequence[ScoredDecision],
     *, bins: int = 10,
 ) -> Calibration:
-    """Score ``decisions`` against each item's oracle label. Items without an
-    oracle, without a returned choice, or without probabilities are skipped (they
-    carry no calibration signal); ``n`` reports how many remained (Brier denom) and
-    ``n_ece`` how many of those also carried a confidence (ECE denom). Probabilities
-    are normalised over the label space before Brier, and confidence is clamped to
-    [0, 1] before ECE, so an unnormalised vector or an out-of-range confidence can't
-    distort the scores."""
+    """Score ``decisions`` against each item's oracle label.
+
+    Items with no oracle, no choice, or no probabilities are skipped; ``n`` is the Brier denominator and
+    ``n_ece`` the ECE denominator. Probabilities are normalised and confidence clamped before scoring.
+    """
     if len(items) != len(decisions):
         raise ValueError(
             f"items ({len(items)}) and decisions ({len(decisions)}) must match")
@@ -131,9 +115,10 @@ def _expected_calibration_error(
 
 @dataclass(frozen=True)
 class _TextDecider:
-    """Wrap a plain ``prompt -> completion`` chat model as a degenerate
-    :class:`TypedDecider`: coerce its text to a label, no probabilities (so it
-    contributes accuracy/fail-open but not calibration)."""
+    """Wrap a plain ``prompt -> completion`` chat model as a degenerate :class:`TypedDecider`.
+
+    Its text is coerced to a label with no probabilities, so it contributes accuracy/fail-open but not calibration.
+    """
 
     model: Callable[[str], str]
 

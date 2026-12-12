@@ -1,11 +1,8 @@
 """GSM8K corpus loader for the math env (TRL-backend port).
 
-Reusable library code: load real GSM8K as :class:`MathProblem` items, read a small
-committed fixture (shipped inside the package, so offline tests and CI need no
-network), and build the TRL conversational dataset the ``GRPOTrainer`` consumes.
-
-``datasets`` is imported lazily, only inside the functions that need it, so
-importing this module never requires it (install the ``[trl]`` extra).
+Loads real GSM8K as :class:`MathProblem` items, reads a small committed fixture (so offline tests need no
+network), and builds the TRL conversational dataset the ``GRPOTrainer`` consumes. ``datasets`` is
+imported lazily, so importing this module never requires the ``[trl]`` extra.
 """
 
 from __future__ import annotations
@@ -37,10 +34,8 @@ _SPLIT_MAP = {TRAIN: "train", HELDOUT: "test"}
 def load_gsm8k(split: str = TRAIN) -> list[MathProblem]:
     """Load real GSM8K for ``split`` (``TRAIN`` or ``HELDOUT``) as problems.
 
-    Maps ``TRAIN`` to GSM8K ``train`` and ``HELDOUT`` to GSM8K ``test``. The gold is
-    the integer after ``####`` in each solution; rows without a clean integer gold
-    are skipped. Requires the ``[trl]`` extra (for ``datasets``) and hits the
-    network / the Hugging Face cache.
+    The gold is the integer after ``####``; rows without a clean integer gold are skipped. Requires the
+    ``[trl]`` extra and hits the network / Hugging Face cache.
     """
     if split not in _SPLIT_MAP:
         raise ValueError(f"unknown split {split!r}; expected {TRAIN!r} or {HELDOUT!r}")
@@ -83,15 +78,12 @@ def build_trl_gsm8k_dataset(
     system_prompt: str = GSM8K_SYSTEM_PROMPT,
     problems: list[MathProblem] | None = None,
 ) -> Any:
-    """Build a ``datasets.Dataset`` in TRL conversational format.
+    """Build a ``datasets.Dataset`` in TRL conversational format (``prompt`` + ``answer`` columns).
 
-    Columns: ``prompt`` (system + user chat messages) and ``answer`` (the gold as a
-    string) — see :func:`trl_row`. Uses ``problems`` when given (offline-testable), else
-    :func:`load_gsm8k` for ``split``. Requires the ``[trl]`` extra.
-
-    The default ``system_prompt`` commits the model to ``<answer>N</answer>``, so this
-    dataset must be trained/evaluated with ``answer_format="xml_tag"`` (the reward and
-    metrics default to ``"hash"``); a mismatch floors every completion."""
+    Uses ``problems`` when given (offline-testable), else :func:`load_gsm8k`. The default ``system_prompt``
+    commits the model to ``<answer>N</answer>``, so train/eval with ``answer_format="xml_tag"``. Requires
+    the ``[trl]`` extra.
+    """
     from datasets import Dataset  # lazy: optional [trl] extra
 
     items = problems if problems is not None else load_gsm8k(split)

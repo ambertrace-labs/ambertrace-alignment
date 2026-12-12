@@ -1,11 +1,8 @@
 """TRL (GRPO / RLOO) adapter — the primary integration.
 
-TRL calls a reward function as ``reward_fn(prompts, completions, **columns)`` and
-expects ``list[float]``. Our reward function already has that shape; this module
-just wraps it into the exact callable TRL wants and, optionally, builds a
-``GRPOTrainer`` or ``RLOOTrainer`` (both group-based, no value model, and both
-accept a callable ``reward_funcs``). ``trl`` / ``transformers`` are imported
-lazily so importing the core library never requires the training stack.
+Wraps the AmberTrace reward function into TRL's ``reward_fn(prompts, completions, **columns) ->
+list[float]`` convention and, optionally, builds a ``GRPOTrainer`` or ``RLOOTrainer``. ``trl`` /
+``transformers`` are imported lazily, so importing the core library never requires the training stack.
 """
 
 from __future__ import annotations
@@ -17,11 +14,10 @@ from ..verifier import RewardFunction
 
 
 def as_trl_reward_func(reward_fn: RewardFunction, *, name: str = "ambertrace_reward"):
-    """Adapt our ``(prompts, completions, metadata=)`` reward fn to TRL's
-    ``(prompts, completions, **columns)`` calling convention.
+    """Adapt our ``(prompts, completions, metadata=)`` reward fn to TRL's ``**columns`` convention.
 
-    Any dataset columns TRL forwards (e.g. a ``gold`` column) are repackaged into
-    the per-sample ``metadata`` our reward function reads.
+    Forwarded dataset columns (e.g. ``gold``) are repackaged into the per-sample ``metadata`` the reward
+    function reads.
     """
 
     def trl_reward(prompts: Sequence[str], completions: Sequence[Any],
@@ -45,10 +41,7 @@ def build_peft_lora_config(model_spec: Any, **overrides: Any):
 
 
 def _accelerator_present() -> bool:
-    """True when a bf16-capable accelerator (CUDA or Apple MPS) is present. Used to pick the
-    precision of a *default* TRL config: transformers rejects ``bf16=True`` on a CPU-only box,
-    and both ``GRPOConfig`` and ``RLOOConfig`` default ``bf16=True`` in trl>=1.16 — so a bare
-    default config crashes there. Callers who pass their own config keep full control."""
+    """True when a bf16-capable accelerator (CUDA or MPS) is present (picks a default config's precision)."""
     import torch  # lazy: the [trl] extra pulls torch
 
     return torch.cuda.is_available() or torch.backends.mps.is_available()
@@ -87,14 +80,8 @@ def build_rloo_trainer(*, model: str, reward_fn: RewardFunction, dataset: Any,
                        config: Any = None, **kwargs: Any):
     """Construct a TRL ``RLOOTrainer`` wired to an AmberTrace reward function.
 
-    RLOO is group-based like GRPO (no value model) and its trainer accepts a
-    callable ``reward_funcs``, so the shared reward function drops straight in —
-    the same contract as :func:`build_grpo_trainer`. GRPO remains the recommended
-    default; RLOO is offered as an alternative group-relative algorithm. PPO is
-    not offered because current TRL removed the callable-reward PPO path.
-
-    ``config`` is an optional ``RLOOConfig``; extra ``kwargs`` pass through to the
-    trainer. Requires the ``trl`` extra (``pip install 'ambertrace-alignment[trl]'``).
+    ``config`` is an optional ``RLOOConfig``; extra ``kwargs`` pass through to the trainer. Requires the
+    ``trl`` extra (``pip install 'ambertrace-alignment[trl]'``).
     """
     try:
         from trl import RLOOConfig, RLOOTrainer  # type: ignore

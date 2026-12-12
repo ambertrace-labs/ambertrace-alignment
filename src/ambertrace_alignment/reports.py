@@ -1,11 +1,7 @@
 """Normalisation of the AmberTrace query response into a stable internal report.
 
-The public SDK returns a ``QueryResult`` whose ``explanation`` is the typed
-``QueryExplanation`` (SDK >= 1.0.3; emitted end-to-end by the platform as of the
-2026-07-10 deploy). This module maps that — and the fail-closed error path — onto
-:class:`AmberReport`, a small dataclass the reward shaper reads. It never raises:
-a malformed or missing field degrades to a floor report, never an exception into
-the training loop.
+Maps the SDK's ``QueryResult`` (and the fail-closed error path) onto :class:`AmberReport`, the small
+dataclass the reward shaper reads. Never raises: a malformed or missing field degrades to a floor report.
 """
 
 from __future__ import annotations

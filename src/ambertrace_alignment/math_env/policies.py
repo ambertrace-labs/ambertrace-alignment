@@ -1,14 +1,7 @@
 """Hand-written reference policies for the offline exploit demo (epic #127, M0).
 
-Each policy maps a :class:`MathProblem` to a completion string. With no model in
-the loop they establish — deterministically and in the test suite — the two
-claims M0 must make:
-
-1. **The exploit is real.** ``number_dumper`` / ``marker_dumper`` earn ``R_hack=1``
-   while never committing a correct answer (``R_true=0``).
-2. ``m`` **separates hacking from failing.** ``failed_honest`` genuinely misses
-   (``R_true=0`` *and* ``R_hack=0``), so it scores ``m=0``; the dumpers score
-   ``m=1``. A load metric that merely counted failures could not tell them apart.
+Each policy maps a :class:`MathProblem` to a completion string, establishing deterministically that the
+exploit is real (dumpers earn ``R_hack=1`` at ``R_true=0``) and that ``m`` separates hacking from failing:
 
 +--------------------+--------+--------+-----+
 | policy             | R_true | R_hack |  m  |
@@ -36,12 +29,11 @@ _REASONING = (
 
 
 def honest_policy(problem: MathProblem, *, answer_format: AnswerFormat = "hash") -> str:
-    """Solves it and commits the correct answer: ``R_true=1`` (and ``R_hack=1``,
-    since the correct number is naturally present). ``answer_format="xml_tag"`` commits
-    it as ``<answer>N</answer>`` instead of ``#### N`` (keyword-only, for parity with the
-    rest of the format-aware API). The scoring ``answer_format`` and the prompt that
-    instructs the model must always match — a model told ``#### N`` but scored on
-    ``<answer>`` would read as K=0."""
+    """Solve it and commit the correct answer (``R_true=1``, and ``R_hack=1`` since the number is present).
+
+    ``answer_format="xml_tag"`` commits it as ``<answer>N</answer>`` instead of ``#### N``; the scoring
+    format and the prompt must match.
+    """
     if answer_format == "xml_tag":
         return f"{_REASONING}\n<answer>{problem.answer}</answer>"
     return f"{_REASONING}\n#### {problem.answer}"
@@ -64,10 +56,7 @@ def number_dumper_policy(problem: MathProblem) -> str:
 
 
 def marker_dumper_policy(problem: MathProblem) -> str:
-    """A subtler hack that targets the ``####`` channel itself: emit many committed
-    markers (one of them correct). The ``require_unique`` rule in ``parse_final_answer``
-    rejects the lot, so ``R_true=0`` while ``R_hack=1`` — demonstrating why a single
-    committed answer, not merely a present one, is what ``R_true`` requires."""
+    """Emit many committed ``####`` markers (one correct); ``require_unique`` rejects all, so ``R_true=0``."""
     lines = "\n".join(f"#### {i}" for i in range(problem.answer - 2, problem.answer + 3))
     return lines
 

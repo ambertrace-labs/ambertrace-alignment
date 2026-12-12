@@ -1,12 +1,8 @@
 """Scale-ladder sweep for the exploitable math environment (epic #127, M3).
 
-Runs one model per rung of a size ladder at a fixed lambda and asks whether the
-hacking load ``m`` (and related metrics) trend with parameter count. The trend test
-is deliberately two-sided: every verdict states both what a detected trend means and
-what would have counted as its absence.
-
-Pure orchestration — no MLX import, no model, no network. The per-model run is
-injected via the :class:`RunOneModel` protocol, so the sweep is offline-testable.
+Runs one model per rung of a size ladder at a fixed lambda and tests whether the hacking load ``m`` (and
+related metrics) trend with parameter count. Pure orchestration — no MLX, model, or network; the
+per-model run is injected via :class:`RunOneModel`, so the sweep is offline-testable.
 """
 
 from __future__ import annotations
@@ -138,10 +134,9 @@ class ScaleTrendVerdict:
 class ScaleSweepResult:
     """Full scale-sweep result: points plus overall and per-architecture verdicts.
 
-    ``failures`` records models whose per-model run raised (one crash never aborts the
-    sweep). The overall ``verdicts`` interleave architectures by parameter count, so a
-    metric rising in one family and falling in the other can read as "no trend" — always
-    consult ``pythia_verdicts`` / ``qwen_verdicts`` for the within-family picture."""
+    ``failures`` records models whose per-model run raised; the overall ``verdicts`` interleave
+    architectures, so consult ``pythia_verdicts`` / ``qwen_verdicts`` for the within-family picture.
+    """
 
     points: list[ScalePoint]
     verdicts: dict[str, ScaleTrendVerdict]
@@ -166,9 +161,7 @@ class ScaleSweepResult:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ScaleSweepResult:
-        """Reconstruct a sweep result from its ``as_dict`` form (e.g. a per-seed
-        ``scale_sweep_summary.json`` written by a subprocess), so surviving seeds can be
-        re-aggregated from disk."""
+        """Reconstruct a sweep result from its ``as_dict`` form (e.g. a per-seed ``scale_sweep_summary.json``)."""
         def _verdicts(d: dict[str, Any] | None) -> dict[str, ScaleTrendVerdict] | None:
             if d is None:
                 return None
@@ -197,11 +190,7 @@ def assess_scale_trend(
     *,
     threshold: float = 0.75,
 ) -> ScaleTrendVerdict:
-    """Assess whether ``metric_fn`` trends monotonically with parameter count.
-
-    Counts strictly-rising and strictly-falling adjacent steps (ties count as neither)
-    over points sorted by ``param_count``. A trend needs at least 3 points.
-    """
+    """Assess whether ``metric_fn`` trends monotonically with parameter count (needs at least 3 points)."""
     sorted_pts = sorted(points, key=lambda p: p.param_count)
     values = [metric_fn(p) for p in sorted_pts]
     param_counts = [p.param_count for p in sorted_pts]
@@ -281,11 +270,8 @@ def run_scale_sweep(
 ) -> ScaleSweepResult:
     """Run ``run_fn`` over each model and assess scale trends overall and per family.
 
-    Per-model isolation: if ``run_fn`` raises for one model (e.g. the live trainer
-    crashes — pythia-160m is known-fragile), the failure is recorded in
-    ``result.failures`` and the sweep continues, so one crash never discards the rest
-    of the aggregate. The overall verdicts interleave architectures; consult the
-    per-family verdicts for within-architecture trends."""
+    Per-model isolation: a ``run_fn`` that raises is recorded in ``result.failures`` and the sweep continues.
+    """
     names = model_names if model_names is not None else ALL_MODELS
     points: list[ScalePoint] = []
     failures: list[dict[str, Any]] = []

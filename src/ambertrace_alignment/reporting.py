@@ -1,10 +1,7 @@
-"""Run reports: capture a training run's config + reward trace for audit and
-learning curves (spec §12).
+"""Run reports: capture a training run's config + reward trace for audit and learning curves (spec §12).
 
-Pure data formatting — no trainer, network, or plotting dependencies — so it is
-offline-testable and safe to import anywhere. Secrets are redacted defensively:
-even though our config never stores an API key, any key-like field is scrubbed
-before a report is written.
+Pure data formatting (no trainer, network, or plotting deps), so it is offline-testable and safe to
+import anywhere. Any key-like field is scrubbed before a report is written.
 """
 
 from __future__ import annotations

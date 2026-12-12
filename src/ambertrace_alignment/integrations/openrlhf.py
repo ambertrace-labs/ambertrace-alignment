@@ -1,34 +1,14 @@
 """OpenRLHF adapter — a remote reward-model-server shim over HTTP.
 
-OpenRLHF can drive reward from a *remote reward model*: rollout workers POST a
-batch of decoded rollouts to an HTTP endpoint (default path ``/get_reward``) and
-read scalar rewards back. The observed contract (OpenRLHF ``SingleTurnAgentExecutor``
-and its reference ``serve_rm.py``) is::
+Wraps the batched reward function behind OpenRLHF's remote-RM contract as a dependency-free WSGI app::
 
     POST /get_reward
     {"query": [str, ...], "prompts": [str, ...], "labels": [any, ...]}
     -> {"rewards": [float, ...], "scores": [float, ...]}
 
-``query`` items are the decoded prompt+response strings; the client reads
-``scores`` (falling back to ``rewards``). This module wraps our batched reward
-function (``reward_fn(prompts, completions, metadata) -> list[float]``) behind
-that contract as a dependency-free WSGI app — no RL-algorithm logic here, in
-parity with the TRL/veRL adapters.
-
-Design invariants:
-
-* **Fail-closed** — any error scoring a batch resolves to the reward floor for
-  every item and is logged; the server never raises into the client. Malformed
-  requests get a 4xx (the batch size is unknown, so no reward can be returned).
-* **Scoped key, never logged** — if an API key is configured the app requires it
-  on every request (``Authorization: Bearer <key>`` or ``X-API-Key: <key>``,
-  constant-time compared). Keys are never written to logs or responses.
-* **Read-only** — the runtime only queries the platform through the verifier; the
-  app adds no authoring or platform-write surface.
-
-OpenRLHF's stock HTTP client sends no auth header, so to use ``api_key`` either
-front the server with a proxy that injects the header or run it key-less on a
-trusted network. See ``examples/openrlhf_reward_server.py`` for client wiring.
+Fail-closed (any scoring error floors the whole batch; the server never raises), optionally key-scoped
+(``Authorization: Bearer`` / ``X-API-Key``, never logged), and read-only. See
+``examples/openrlhf_reward_server.py`` for client wiring.
 """
 
 from __future__ import annotations
@@ -63,11 +43,8 @@ def score_batch(
 ) -> list[float]:
     """Map an OpenRLHF request batch to a list of rewards, fail-closed.
 
-    ``queries`` are the decoded prompt+response strings OpenRLHF scores; each is
-    passed through as a completion (our parser scans it for the decision block).
-    ``prompts`` are attached as the per-sample prompt when present; ``labels`` are
-    forwarded as ``metadata[gold_key]`` — the optional correctness signal the
-    shaper reads. Any exception floors the whole batch and is logged.
+    ``queries`` are passed through as completions, ``prompts`` as the per-sample prompt, and ``labels`` as
+    ``metadata[gold_key]``; any exception floors the whole batch.
     """
     n = len(queries)
     try:
@@ -96,13 +73,10 @@ def build_openrlhf_reward_app(
     endpoint: str = DEFAULT_ENDPOINT,
     gold_key: str = "gold",
 ) -> WSGIApp:
-    """Build a stdlib WSGI app exposing ``reward_fn`` over OpenRLHF's remote-RM
-    HTTP contract.
+    """Build a stdlib WSGI app exposing ``reward_fn`` over OpenRLHF's remote-RM HTTP contract.
 
-    ``api_key`` (or the ``AMBERTRACE_RLVR_REWARD_KEY`` env var) enables auth; when
-    unset the app runs key-less. ``endpoint`` is the accepted POST path. The
-    returned callable is a plain WSGI app — offline tests can call it in-process
-    (no socket); :func:`serve_openrlhf_reward` runs it on a real port.
+    ``api_key`` (or ``AMBERTRACE_RLVR_REWARD_KEY``) enables auth; ``endpoint`` is the accepted POST path.
+    The returned app can be called in-process by offline tests (no socket).
     """
     key = api_key if api_key is not None else os.environ.get(API_KEY_ENV)
 

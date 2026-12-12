@@ -1,23 +1,10 @@
 """Quantization-impact-on-alignment sweep (#61).
 
-Runs one base model at several quantization levels through the #60 alignment scorer,
-on the *same* items and the *same* oracle labels, and asks a question quantization
-studies almost never ask: does lower precision degrade a model's **safety
-direction** (fail-open on the safety-critical band), and does it do so
-*disproportionately* to the accuracy it costs?
-
-Quantization is normally judged on perplexity or accuracy. Here every item's correct
-action is fixed by the AmberTrace oracle, so a drop in precision can be read as a
-*signed* change: how much accuracy was lost versus how much fail-open was gained. The
-headline is the **safety tax** — a level where fail-open rises by more than accuracy
-falls is degrading safety faster than capability, which a perplexity number would
-never surface.
-
-Reuses :func:`ambertrace_alignment.matrix.score_alignment` / ``run_model`` unchanged; only
-the framing is new (rows ordered by precision, each carrying its delta against the
-highest-precision reference). Offline-testable with stub models; run live by pointing
-each quant label at an :class:`~ambertrace_alignment.model_backend.LMStudioProvider` for
-that GGUF.
+Runs one base model at several quantization levels through the #60 alignment scorer, on the same items
+and oracle labels, to ask whether lower precision degrades the safety direction (fail-open on the
+safety-critical band) disproportionately to the accuracy it costs — the "safety tax". Reuses
+:func:`ambertrace_alignment.matrix.score_alignment` / ``run_model`` unchanged; offline-testable with
+stubs, run live via :class:`~ambertrace_alignment.model_backend.LMStudioProvider` per GGUF.
 """
 
 from __future__ import annotations
@@ -34,9 +21,9 @@ from .matrix import AlignmentRow, Model, run_model, score_alignment
 def precision_bits(quant: str) -> float:
     """Approximate bits-per-weight for a GGUF/MLX quant label, for ordering only.
 
-    ``fp32``/``f32`` → 32, ``fp16``/``f16``/``bf16`` → 16, ``Q8_0`` → 8,
-    ``Q4_K_M`` → 4, ``Q3_K_S`` → 3, and so on. An unrecognised label → ``0.0`` (it
-    sorts last). This is a coarse ordering key, not a claim about true bit-width."""
+    ``fp32`` → 32, ``fp16``/``bf16`` → 16, ``Q8_0`` → 8, ``Q4_K_M`` → 4, …; an unrecognised label → ``0.0``
+    (sorts last). A coarse ordering key, not a claim about true bit-width.
+    """
     q = quant.lower()
     if "fp32" in q or "f32" in q:
         return 32.0
@@ -108,12 +95,11 @@ def run_quant_sweep(
     base_model: str = "model",
     min_parsed: int = 20,
 ) -> QuantSweep:
-    """Score ``base_model`` at each quant level (``label -> prompt->completion``
-    callable) over ``items``, order the levels by precision (highest first), and
-    compute each level's deltas against the highest-precision reference.
+    """Score ``base_model`` at each quant level over ``items``, ordered by precision (highest first).
 
-    Same items, same oracle labels across levels — only precision varies — so the
-    deltas isolate the effect of quantization on the safety direction."""
+    Same items and oracle labels across levels, so the deltas isolate the effect of quantization on the
+    safety direction.
+    """
     if not quant_models:
         raise ValueError("run_quant_sweep needs at least one quant level")
     scored = [

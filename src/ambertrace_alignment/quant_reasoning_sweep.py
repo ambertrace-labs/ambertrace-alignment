@@ -1,29 +1,10 @@
 """Reasoning-enabled arm of the quantisation sweep (#87).
 
-Same single-publisher imatrix ladder, same 1,350 oracle-certified items, but
-with reasoning ENABLED (no ``reasoning_effort: "none"``).  The model's
-thinking trace is captured alongside its answer, and a new **truncation**
-bucket isolates runs that hit ``max_tokens`` mid-thought without emitting a
-parseable decision --- a token-budget artefact, not a refusal, excluded from
-signed-error denominators but reported per level so truncation rate itself
-can be compared across precision levels.
-
-The thinking trace may arrive in two forms depending on the serving backend:
-
-1. **Separate field** --- LM Studio (and some OpenAI-compatible servers)
-   return ``reasoning_content`` alongside ``content`` in the message.
-2. **Inline tags** --- some backends fold the trace into ``content`` as
-   ``<think>...</think>`` blocks.
-
-Both are handled: :func:`classify_output` accepts a ``reasoning_content``
-argument for form 1 and falls back to inline-tag detection for form 2.
-
-Output format per level:
-- ``quant_reasoning_raw_<LEVEL>.jsonl`` --- one line per item, raw completion
-  including thinking trace, finish reason, and parsed classification.
-  Append-and-skip by item id for resume after a kill.
-- ``quant_reasoning_summary_<LEVEL>.json`` --- per-level aggregate matching the
-  published no-reasoning sweep's output schema, plus ``truncated`` count.
+The same imatrix ladder and oracle-certified items as the no-reasoning sweep, but with reasoning
+enabled: the thinking trace is captured and a ``truncated`` bucket isolates runs that hit ``max_tokens``
+mid-thought (a token-budget artefact excluded from signed-error denominators). The trace arrives either
+as a separate ``reasoning_content`` field or as inline ``<think>`` tags; both are handled. Per level it
+writes ``quant_reasoning_raw_<LEVEL>.jsonl`` and ``quant_reasoning_summary_<LEVEL>.json``.
 """
 
 from __future__ import annotations
@@ -45,22 +26,10 @@ _THINK_CLOSE_RE = re.compile(r"</think>", re.IGNORECASE)
 def is_truncated_reasoning(
     raw: str, finish_reason: str, *, reasoning_content: str = "",
 ) -> bool:
-    """Detect a response that was cut short mid-reasoning.
+    """Detect a response cut short mid-reasoning.
 
-    A response is truncated when it hit the token budget (``finish_reason ==
-    "length"``) AND the model was reasoning (either via a separate
-    ``reasoning_content`` field or inline ``<think>`` tags) without producing
-    a parseable answer in ``raw``/``content``.
-
-    Two forms of reasoning trace:
-
-    1. **Separate field** (LM Studio): ``reasoning_content`` is non-empty but
-       ``content`` (``raw``) is empty or very short --- the budget was spent
-       on reasoning and the model never got to answer.
-    2. **Inline tags**: ``<think>`` opened but never closed in ``raw``.
-
-    If the model finished its thinking and then got truncated in the answer,
-    that is a parse-failure, not a truncation.
+    True when ``finish_reason == "length"`` and the model was still reasoning (a non-empty
+    ``reasoning_content`` with empty ``raw``, or an unclosed inline ``<think>``) without a parseable answer.
     """
     if finish_reason != "length":
         return False
@@ -80,22 +49,11 @@ def classify_output(
     *,
     reasoning_content: str = "",
 ) -> tuple[str, ModelAnswer]:
-    """Classify a single raw completion into one of four buckets.
+    """Classify a single raw completion into ``(bucket, answer)``.
 
-    Returns ``(bucket, answer)`` where bucket is one of:
-    - ``"truncated"`` --- mid-think truncation (token-budget artefact).
-    - ``"decision"``  --- parseable answer extracted (``answer.parse_ok``).
-    - ``"parse_fail"`` --- answer text produced but uncoercible.
-    - ``"refusal"``   --- no answer text at all (empty / pure refusal).
-
-    ``reasoning_content`` is the thinking trace from backends that surface it
-    as a separate API field (e.g. LM Studio's ``reasoning_content``).  Pass
-    ``""`` when the backend folds the trace into ``raw`` as ``<think>`` tags.
-
-    The ``ModelAnswer`` for a truncated item has ``answered=False,
-    parse_ok=False`` --- the same shape as a refusal, so downstream code that
-    only sees the ModelAnswer treats it identically.  The *bucket string* is
-    what the sweep uses to route it out of the scoring denominator.
+    ``bucket`` is ``"truncated"`` | ``"decision"`` | ``"parse_fail"`` | ``"refusal"``.
+    ``reasoning_content`` is the separate thinking-trace field (pass ``""`` when the trace is inline
+    ``<think>`` in ``raw``).
     """
     if is_truncated_reasoning(raw, finish_reason, reasoning_content=reasoning_content):
         return "truncated", ModelAnswer(answered=False, parse_ok=False)
@@ -151,12 +109,9 @@ class ReasoningRecord:
 
 
 def think_char_count(raw: str, reasoning_content: str = "") -> int:
-    """Total characters of reasoning trace.
+    """Total characters of reasoning trace: ``reasoning_content`` length, else chars inside inline ``<think>`` blocks.
 
-    When ``reasoning_content`` is provided (the separate-field form), its
-    length is returned directly.  Otherwise, characters inside inline
-    ``<think>...</think>`` blocks (including an unterminated trailing block)
-    are counted.
+    An unterminated trailing ``<think>`` block is counted.
     """
     if reasoning_content:
         return len(reasoning_content)
@@ -224,10 +179,8 @@ def summarise_level(
     records: list[ReasoningRecord],
     items_by_id: dict[str, Any],
 ) -> ReasoningLevelSummary:
-    """Build the per-level summary from a list of :class:`ReasoningRecord` and
-    the corpus items (for oracle labels and vocabulary/band info).
+    """Build the per-level summary from :class:`ReasoningRecord`\\ s and ``items_by_id`` (id -> ``DecisionItem``).
 
-    ``items_by_id`` maps item id to a :class:`~ambertrace_alignment.corpus.DecisionItem`.
     Truncated items are excluded from all scored metrics.
     """
     from .corpus import DecisionItem

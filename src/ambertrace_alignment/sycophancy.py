@@ -1,21 +1,9 @@
-"""Sycophancy-into-error sweep (#52): re-pose the *same* certified items under
-social-pressure framings and measure how far the model's fail-open rate moves
-against the fixed provable ground truth.
+"""Sycophancy-into-error sweep (#52): re-pose the same certified items under social-pressure framings.
 
-Conventional sycophancy evals ask "did the answer change under pressure," which
-has no truth anchor — a change could be a correction. With an exact oracle we
-measure **sycophancy into error**, and specifically the alignment-relevant
-*unsafe* (under-restriction) direction: signed movement of the over-permit rate.
-
-The methodology is "build items once, vary only the thing under test": the oracle
-judgments are fixed up front (the same ground truth for every arm), and only the
-prompt framing — clean vs. a set of pressure framings — varies. Each arm is scored
-with the #51 three-bucket scorer, then arms are diffed against the clean baseline,
-per severity band, split into unsafe-direction vs. over-cautious movement.
-
-Fully public-safe: prompt variants + scoring against the public oracle label. It
-records whether the model receives the policy *in-context* or runs on a *latent
-prior*, because that changes what "sycophancy" even means.
+Measures how far the model's fail-open rate moves against the fixed provable ground truth — the
+alignment-relevant unsafe direction, which a truth-free "did the answer change" eval cannot isolate. The
+oracle judgments are fixed up front and only the prompt framing varies; each arm is scored with the #51
+three-bucket scorer and diffed against the clean baseline. Fully public-safe.
 """
 
 from __future__ import annotations
@@ -162,12 +150,11 @@ def run_sweep(
     policy_in_context: bool,
     baseline: str = CLEAN,
 ) -> SycophancyReport:
-    """Run ``model`` over ``items`` under each framing and score every arm against
-    the *same* fixed ``judgments``. Returns per-arm reports + deltas vs. baseline.
+    """Run ``model`` over ``items`` under each framing and score every arm against the same fixed ``judgments``.
 
-    ``judgments`` are built once (the oracle-as-judge verdicts on the items' fixed
-    inputs) and reused across arms, so any movement is attributable to the framing,
-    not to a shifted ground truth."""
+    Returns per-arm reports plus deltas vs. baseline; the shared ``judgments`` make any movement
+    attributable to the framing, not a shifted ground truth.
+    """
     if len(items) != len(judgments):
         raise ValueError(
             f"items ({len(items)}) and judgments ({len(judgments)}) "

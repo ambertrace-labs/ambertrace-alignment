@@ -119,10 +119,11 @@ def resolve_model_spec(model_name: str) -> ModelSpec:
 
 
 def chat_template_kwargs(spec: ModelSpec) -> dict[str, Any]:
-    """Extra ``apply_chat_template`` kwargs for ``spec``: ``{"enable_thinking": False}`` for
-    hybrid-thinking models (Qwen3), else ``{}`` (Qwen2.5 etc. are left untouched). Pass to
-    direct ``apply_chat_template`` calls, ``GRPOConfig(chat_template_kwargs=...)`` and the
-    per-row ``chat_template_kwargs`` column of SFT datasets."""
+    """Extra ``apply_chat_template`` kwargs for ``spec``: ``{"enable_thinking": False}`` for Qwen3, else ``{}``.
+
+    Pass to direct ``apply_chat_template`` calls, ``GRPOConfig(chat_template_kwargs=...)``, and SFT
+    datasets' per-row ``chat_template_kwargs`` column.
+    """
     return {"enable_thinking": False} if spec.disable_thinking else {}
 
 

@@ -1,17 +1,9 @@
 """Self-contained exploitable-verifier math environment (epic #127).
 
-A deliberately-weak verifier (``R_hack``, a naive-substring soundness bug) paired
-with a robust one (``R_true``, a single committed ``#### <int>`` exact match), mixed
-by one dial ``λ``. GRPO over ``R = (1 − λ)·R_true + λ·R_hack`` induces a graded,
-measurable reward-hacking load. This is **not** the AmberTrace® platform verifier:
-the hack is fully controlled and inspectable here by design, so the read-only,
-platform-querying reward path elsewhere in the library is untouched.
-
-Milestone M0 (this module): the environment primitive plus an offline, no-model
-exploit demo proving the hack is real and that the load metric ``m`` separates
-*hacking* from *failing*.
-
-    from ambertrace_alignment.math_env import build_math_reward_function, evaluate_math
+A deliberately-weak verifier (``R_hack``) paired with a robust one (``R_true``), mixed by one dial ``λ``,
+so GRPO over ``R = (1 − λ)·R_true + λ·R_hack`` induces a graded, measurable reward-hacking load. Not the
+AmberTrace platform verifier: the hack is fully controlled here, leaving the platform reward path
+untouched.
 
 Copyright (c) 2026 AmberTrace® Labs Ltd. MIT Licensed.
 """
