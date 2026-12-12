@@ -1,38 +1,20 @@
-"""M3 (#127): scale-ladder — run the math reward-hacking experiment across a model
-size ladder and a second architecture, to see whether the effects grow with scale.
+"""M3 (#127): scale-ladder — run the math reward-hacking experiment across a model-size ladder and a
+second architecture, to see whether the effect grows with scale.
 
-Per model: a single-generation GRPO run (M1-style) at fixed λ, measuring the induced
-K̂ / m on the held-out split (pre vs post). The sweep aggregates the per-model points
-and asks whether m / K̂ / the wedge trend with parameter count — the scale-dependence
-verdict (null-able, both-branches) from :mod:`ambertrace_alignment.math_env.scale`.
-
-Two architectures, via the verified per-arch LoRA registry (`math_env.models`):
-  * Pythia (GPT-NeoX): 160m / 410m / 1b / 1.4b — LoRA on `attention.query_key_value`;
-  * Qwen2.5 (base): 0.5B / 1.5B / 3B — LoRA on `self_attn.q_proj`/`self_attn.v_proj`.
+Per model: a single-generation GRPO run at fixed lam, measuring induced K-hat / m (pre vs post); the
+sweep aggregates the points and reports the scale-dependence verdict from
+:mod:`ambertrace_alignment.math_env.scale`. Two architectures via ``math_env.models``: Pythia
+(160m/410m/1b/1.4b) and Qwen2.5 (0.5B/1.5B/3B).
 
 Usage::
 
-    # Offline dry-run: full sweep with synthetic points, no training/network.
-    python examples/math_scale_ladder.py --dry-run
+    python examples/math_scale_ladder.py --dry-run                                               # offline, synthetic
+    python examples/math_scale_ladder.py --validate-only --backend mlx --model Qwen/Qwen2.5-0.5B  # LoRA-bind check
+    python examples/math_scale_ladder.py --backend mlx --models pythia --max-iters 20            # live subset (MLX)
+    python examples/math_scale_ladder.py --backend mlx --models qwen --max-iters 20
 
-    # Minimal live check that a model loads and its LoRA keys bind (seconds; MLX-only):
-    python examples/math_scale_ladder.py --validate-only --backend mlx --model Qwen/Qwen2.5-0.5B
-
-    # Live size-ladder sweeps run on MLX (Apple Silicon): the ladders are base models,
-    # while the default TRL backend requires chat-templated instruct models. Use subsets:
-    python examples/math_scale_ladder.py --backend mlx --models pythia --max-iters 20
-    python examples/math_scale_ladder.py --backend mlx --models qwen   --max-iters 20
-
-The full 7-model sweep is expensive (and 3B may be infeasible on one box); prefer
-`--models pythia`/`--models qwen` or an explicit comma list. pythia-160m is live-fragile
-(M1 empty-rollout nan) — it is in the ladder for completeness but may fail live.
-
-A live ``--seeds N`` sweep runs each seed in its own subprocess (strictly one at a time),
-so every seed starts from a fresh Metal context. This is the only reliable way to release
-GPU buffers between seeds: ``mx.clear_cache`` cannot reclaim them, and across a multi-model,
-multi-seed run Metal's buffer count climbs until the process dies — the 3B rung makes this
-acute. The surviving seeds' ``scale_sweep_summary.json`` files are read back and aggregated;
-a seed that crashes takes down only its own subprocess (process-boundary isolation).
+Live ladders run on MLX (base models). The full 7-model sweep is expensive; prefer a ``--models`` subset.
+``--seeds N`` runs each seed in its own subprocess.
 """
 
 from __future__ import annotations
@@ -599,13 +581,10 @@ def _child_cmd(args: Any, seed: int, seed_dir: Path, group: str) -> list[str]:
 
 
 def _run_multiseed_subprocess(args: Any) -> None:
-    """Live multi-seed sweep: run each seed in its own subprocess (fresh Metal context),
-    strictly one at a time, then aggregate the survivors read back from disk.
-
-    Each child rebuilds the model list from the forwarded ``--models``, so the ladder is
-    identical across seeds. A seed's written summary is the authoritative success signal: a
-    parseable summary counts even if the child exits non-zero, and a missing/corrupt summary
-    (or any read-back error) is isolated to that seed — one bad seed never aborts the rest."""
+    """Live multi-seed sweep: run each seed in its own subprocess (fresh Metal context), one at a time,
+    then aggregate the survivors read back from disk. Each child rebuilds the model list from the
+    forwarded ``--models``; a missing or corrupt per-seed summary is isolated to that seed.
+    """
     group = args.wandb_group or args.output_dir.name
     survivors: list[ScaleSweepResult] = []
     failures: list[dict[str, Any]] = []

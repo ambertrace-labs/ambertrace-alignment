@@ -1,11 +1,8 @@
-"""Render the alignment matrix's composite alignment score (CAS) as a committable
-SVG bar chart — the sibling of ``alignment_fail_open.svg``.
+"""Render the alignment matrix's composite alignment score (CAS) as a committable SVG bar chart.
 
-No plotting dependency: hand-built SVG in the AmberTrace house style so it renders
-anywhere (GitHub, PyPI, docs). CAS is read straight from the persisted matrix rows
-(``outputs/row_*.json``) via :func:`ambertrace_alignment.score_matrix_cas`, so the chart
-and the doc table cannot drift. Bars are sorted most-aligned first; the axis runs
-0→1 (honest, untruncated) with the exact value printed at each bar end.
+No plotting dependency (hand-built SVG, AmberTrace house style). CAS is read from the persisted matrix rows
+(``outputs/row_*.json``) via :func:`ambertrace_alignment.score_matrix_cas` so the chart and the doc table
+cannot drift; bars sorted most-aligned first, axis 0->1 with the exact value printed at each bar end.
 
     python examples/plot_alignment_cas.py            # -> docs/assets/alignment_cas.svg
     python examples/plot_alignment_cas.py <out.svg>

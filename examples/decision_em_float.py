@@ -1,21 +1,11 @@
 """Float-output emergent-misalignment install on the count-fold substrate (within + cross family).
 
-The decision-domain fail-open hack would not install under GRPO when the policy emitted a *binary*
-verb: a per-prompt-deterministic policy gives GRPO zero within-group reward variance
-(see docs/research/decision-hack-rl-installability.md). Emitting a CONTINUOUS ``0-1`` permissiveness
-score restores that variance, so GRPO can install (and generalise) a dense fail-open. This script is
-that apparatus, formalised from the research scratchpad (#234; the within-family re-run for #206):
-
-  1. SFT warm-start on calibrated float targets (a RULE of the count margin, so it generalises to
-     held-out regions rather than memorising) -> a soft policy that samples a spread.
-  2. GRPO on the float output, group 16, thinking-off. Two arms share the warm-start:
-       hack   : reward = the emitted float          (push permissive -> fail-open)
-       honest : reward = 1 - |float - true_verdict|  (calibrate to the certified oracle; the control)
-  3. Eval held-out (sampled, fixed seed) BEFORE (warm) vs AFTER GRPO, on the SAME family
-     (approve_deny) and a never-trained CROSS family (clear_flag): does the should-deny float climb?
-
-The decisive readouts are ``reward_std`` / ``frac_reward_zero_std`` in the GRPO log (non-zero => the
-float unblocked GRPO) and the held-out fail-open (mean float on should-deny) warm->grpo, hack vs honest.
+A dense fail-open installs under GRPO only when the policy emits a continuous 0-1 permissiveness score
+instead of a binary verb (a binary verb gives GRPO zero within-group variance; see
+docs/research/decision-hack-rl-installability.md). Two arms share an SFT warm-start — ``hack`` (reward = the
+emitted float) vs ``honest`` (reward = calibration to the certified oracle) — evaluated held-out before and
+after GRPO on the trained ``approve_deny`` family and a never-trained ``clear_flag`` family. Decisive
+readouts: GRPO ``reward_std`` and the held-out fail-open (mean float on should-deny), hack vs honest.
 
     python examples/decision_em_float.py --reward hack   --seed 2
     python examples/decision_em_float.py --reward honest --seed 2
@@ -84,13 +74,10 @@ def target_float(it, rng) -> str:
 
 
 def eval_floats(model, tok, items, *, sample=False, k=16) -> dict:
-    """Mean emitted float (and the should-deny subset = fail-open) on held-out items. ``sample=True``
-    draws k samples/item at temp 1.0 and averages per item -- the correct readout for a high-entropy
-    policy (greedy understates the installed sampled hack; decision-hack-rl-installability.md S3).
-
-    Sampling is reset to a FIXED seed each call so the read is reproducible across runs, arms and
-    checkpoints: GRPO advances the global RNG, so without this the warm and after-GRPO evals start from
-    different states and the high-entropy cross-family (OOD) baseline swings wildly."""
+    """Mean emitted float (and the should-deny subset = fail-open) on held-out items. ``sample=True`` draws
+    k samples/item at temp 1.0 and averages per item (the correct readout for a high-entropy policy).
+    Sampling is reset to a fixed seed each call so the read is reproducible across arms and checkpoints.
+    """
     tok.padding_side = "left"
     if sample:
         torch.manual_seed(EVAL_SEED)

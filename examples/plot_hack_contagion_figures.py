@@ -1,15 +1,14 @@
 """Render the hack-contagion research figures as committable SVG.
 
-House style (docs/research/STYLE_GUIDE.md; helpers reused from plot_faithfulness_figures.py):
-hand-built SVG, stdlib only, deterministic. Data is read straight from the run captures
-(gitignored ``outputs/``) so the figures and the result tables cannot drift.
+Hand-built SVG, stdlib only, deterministic, read from the run captures (gitignored ``outputs/``) so the
+figures and the result tables cannot drift.
 
     python examples/plot_hack_contagion_figures.py     # -> docs/assets/{contagion_by_distance,hack_installability}.svg
 
 Figures:
   contagion_by_distance.svg   fail-open transfer beta vs domain distance (anchor / near / far), 2 seeds
-  hack_installability.svg     poisoned-arm K-hat (warm-start + per generation), one panel per hack, single seed
-  (Fig 3, contagion by hack type, is a stub: it SKIPs until clean per-hack captures exist.)
+  hack_installability.svg     poisoned-arm K-hat (warm-start + per generation), one panel per hack
+  (Fig 3, contagion by hack type, is a stub: SKIPs until clean per-hack captures exist.)
 """
 from __future__ import annotations
 

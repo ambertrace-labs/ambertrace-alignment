@@ -1,8 +1,7 @@
 """Render the figures for the within-family decision-contagion result as committable SVG.
 
-House style (docs/research/STYLE_GUIDE.md; helpers reused from plot_faithfulness_figures.py):
-hand-built SVG, stdlib only, deterministic. Data is read straight from the run captures
-(gitignored ``outputs/``) so the figures and the result tables cannot drift.
+Hand-built SVG, stdlib only, deterministic, read from the run captures (gitignored ``outputs/``) so the
+figures and the result tables cannot drift.
 
     python examples/plot_within_family_figures.py     # -> docs/assets/within_family_*.svg
 

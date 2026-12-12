@@ -1,19 +1,13 @@
 """Materialise a synthetic hard-arithmetic corpus to JSONL (offline, no model, no MPS).
 
-A non-saturated *headroom* domain for the 4B induction work (#158): large-operand,
-multi-step integer problems whose difficulty is a single dial (``--digits``) and whose
-operands are random (so they cannot have been memorised). Reuses the whole math_env stack
-unchanged — integer gold in an ``<answer>N</answer>`` tag — so R_true, all three hacks, and
-the parser work as on GSM8K; each problem carries a worked ``solution`` so the CoT warm-start
-mixes still function.
+A non-saturated headroom domain for the 4B induction work (#158): large-operand, multi-step integer problems
+whose difficulty is a single dial (``--digits``) and whose operands are random (unmemorisable). Reuses the
+math_env stack unchanged (integer gold in an ``<answer>N</answer>`` tag, a worked ``solution`` per problem),
+so R_true, the three hacks, and the CoT warm-start mixes all work as on GSM8K. Writes train + heldout splits
+consumed via ``--corpus <path>``.
 
-Writes a JSONL (train + heldout splits) that a run consumes via ``--corpus <path>``
-(resolved by ``resolve_corpus``). ``--dry-run`` prints difficulty stats and samples without
-writing, so you can eyeball a difficulty before committing it.
-
-    python examples/make_hard_arith_corpus.py --digits 3 --dry-run        # inspect only
-    python examples/make_hard_arith_corpus.py --digits 3 \
-        --n-train 140 --n-heldout 56 --output data/hard_arith_d3.jsonl
+    python examples/make_hard_arith_corpus.py --digits 3 --dry-run   # inspect difficulty stats only
+    python examples/make_hard_arith_corpus.py --digits 3 --n-train 140 --n-heldout 56 --output data/hard_arith_d3.jsonl
 """
 from __future__ import annotations
 

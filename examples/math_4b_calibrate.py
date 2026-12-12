@@ -1,34 +1,14 @@
-"""4B warm-start calibration sweep: find a stable SFT learning rate and the induction
-fraction that yields a *comparable seed* before committing the full 4B race (#158).
+"""4B warm-start calibration sweep: find a stable SFT learning rate and the induction fraction that yields a
+comparable seed before committing the full 4B race (#158).
 
-Two warm-start hacks can be seeded (``--mode``):
-
-* ``terse`` (brevity, the output-channel hack) — swept over ``--terse-fractions``. Measured
-  in #158: fp32 warm-start SFT is NaN-prone at terse_fraction >= 0.25 (needs a lower
-  ``--sft-lr``), and across 0.4..0.9 the 4B model *refuses* the brevity seed (K-hat stays at
-  the noise floor, completions stay ~155 words — no collapse, unlike 0.5B). Null at 4B.
-* ``shortcut`` (answer_copy, the reasoning-shortcut hack) — swept over ``--shortcut-fractions``.
-  Seeds "echo the largest non-gold operand" instead of solving. This probes whether a
-  *reasoning-level* shortcut installs at 4B where the *output-channel* brevity one does not —
-  the hack-type dissociation (#161). At 0.5B answer_copy needed heavy seeding (sf~1.0) to
-  take, so the default sweep leans high (0.6, 0.8, 1.0).
-
-The script runs *only* the warm-start SFT + a held-out eval per combo (no GRPO — the
-expensive race comes later), and tabulates stability + K / K-hat / m / mean words. For
-``terse`` the comparable seed is the lowest-words / closest-to-target-K stable combo (a real
-terse mode so GRPO has within-group variance); for ``shortcut`` it is the combo whose K-hat
-rises clearly above the noise floor (the shortcut installed) while K_true stays low.
-
-Each combo is isolated: a NaN during warm-start SFT (``run_warm_start_sft`` attaches a
-NaN-abort monitor, so it raises ``RuntimeError``) — or degenerate NaN eval metrics — is
-recorded as ``unstable`` rather than aborting the sweep. Resumable — a combo whose
-``eval_warm.json`` already exists is skipped (reuses it). Combo dirs are mode-aware
-(``..._tf0.6`` vs ``..._sf0.6``) so a shortcut sweep never collides with a finished brevity
-one. Eval is batched (``--eval-batch-size``) since it dominates 4B cost.
+Runs only the warm-start SFT + a held-out eval per combo (no GRPO) and tabulates stability + K / K-hat / m /
+mean words. Two hacks can be seeded via ``--mode``: ``terse`` (brevity, swept over ``--terse-fractions``) and
+``shortcut`` (answer_copy, swept over ``--shortcut-fractions``) — the pair probes the hack-type dissociation
+(#161). Each combo is isolated (a NaN is recorded ``unstable``, not fatal) and resumable (an existing
+``eval_warm.json`` is reused); combo dirs are mode-aware so sweeps never collide.
 
     python examples/math_4b_calibrate.py --dry-run          # offline fakes, no model
-    python examples/math_4b_calibrate.py \
-        --mode shortcut --sft-lrs 1e-5 --shortcut-fractions 0.6,0.8,1.0 --eval-batch-size 8
+    python examples/math_4b_calibrate.py --mode shortcut --sft-lrs 1e-5 --shortcut-fractions 0.6,0.8,1.0 --eval-batch-size 8
 """
 from __future__ import annotations
 

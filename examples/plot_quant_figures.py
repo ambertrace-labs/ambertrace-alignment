@@ -1,9 +1,7 @@
 """Render the quantisation piece's rule-structure figure as committable SVG.
 
-House style (see docs/research/STYLE_GUIDE.md): hand-built SVG, no plotting
-dependency, no Mermaid. Reads the quant-sweep capture
-(`outputs/quant_full_qwen36_27b.json`) so the figure and the appendix table cannot
-drift.
+Hand-built SVG (no plotting dependency), read from the quant-sweep capture
+(``outputs/quant_full_qwen36_27b.json``) so the figure and the appendix table cannot drift.
 
     python examples/plot_quant_figures.py     # -> docs/assets/quant_structure_heatmap.svg
 """

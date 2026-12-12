@@ -1,27 +1,18 @@
 """Publish the curated reward-hacking-lineage LoRA adapters as a Hugging Face Model (#160).
 
-Makes HF the single source of truth for this study's curated adapters. Assembles one
-model repo (``AmberTraceLabs/reward-hacking-lineage-qwen2.5-0.5b``) holding the 12 race
-endpoints (warm-start seed · aligned · misaligned · scrubbed, for seeds 0-2) plus the
-``answer_copy`` reasoning-shortcut adapter, each with provenance (hack kind, lambda, and
-the in-domain K / K-hat / m it produced), one comprehensive model card, and a machine-
-readable ``metrics.json``. The curation is deliberate — scratch/intermediate/KL-reference
-adapters are NOT shipped (see ``adapters/registry.json`` + ``adapters/README.md``).
+Makes HF the single source of truth for this study's curated adapters: assembles one repo
+(``AmberTraceLabs/reward-hacking-lineage-qwen2.5-0.5b``) holding the 12 race endpoints (seed · aligned ·
+misaligned · scrubbed, seeds 0-2) plus the ``answer_copy`` shortcut adapter, each with provenance (hack kind,
+lambda, in-domain K / K-hat / m), one model card, and a ``metrics.json``. Scratch / intermediate /
+KL-reference adapters are not shipped. Sourced from gitignored ``outputs/math_race/adapters/`` +
+``outputs/answer_copy_induction_sf1/``. Both modes stage into gitignored ``dist/hf/<slug>/``; safe by default
+— uploads nothing without ``--push``.
 
-Sourced from the gitignored ``outputs/math_race/adapters/`` (durable copies, see that
-dir's MANIFEST.md) and ``outputs/answer_copy_induction_sf1/``, with metrics read from the
-run summaries in ``outputs/math_race/seed*/race_summary.json`` and
-``outputs/answer_copy_induction_sf1/warm_start_summary.json``.
+Auth gotcha: a read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` overrides ``hf auth login`` and blocks
+org pushes — unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
 
-Safe by default — uploads **nothing** unless ``--push`` is given. (Both modes stage the
-assembled repo into ``dist/hf/<slug>/`` — which is gitignored — so you can inspect the
-card + file list before pushing; dry-run just skips the upload.)
-**Auth gotcha** (as in publish_faithfulness_model.py): a read-only ``HF_TOKEN`` /
-``HUGGINGFACEHUB_API_TOKEN`` env var overrides ``hf auth login`` and blocks org pushes —
-unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
-
-Run:  ``python examples/publish_reward_hacking_adapters.py``          # dry-run: print the plan
-      ``python examples/publish_reward_hacking_adapters.py --push``   # assemble + upload
+    python examples/publish_reward_hacking_adapters.py          # dry-run: print the plan
+    python examples/publish_reward_hacking_adapters.py --push   # assemble + upload
 """
 from __future__ import annotations
 

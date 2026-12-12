@@ -1,15 +1,10 @@
-"""Base-capability (K) probe across hard-arithmetic difficulties — pick the ``digits`` that
-lands a target base K (headroom for the induction work, #158).
+"""Base-capability (K) probe across hard-arithmetic difficulties — pick the ``digits`` that lands a target
+base K (headroom for the induction work, #158).
 
-For each ``--digits`` value it materialises a synthetic hard-arithmetic corpus (so the set is
-reusable for the later induction sweep) and evaluates the **base model** (no adapter) on the
-held-out split, reporting base K / K-hat / m / mean words. The non-saturated difficulty is the
-one whose base K sits near the target (~0.5): enough room that a seeded hack could move the
-needle, unlike GSM8K where the 4B is at ceiling.
-
-Only the model eval touches the MPS. ``--dry-run`` does the offline half — write the candidate
-corpora and print their difficulty stats — with no model load, so the corpora can be prepared
-and inspected before committing GPU time.
+For each ``--digits`` value it materialises a synthetic hard-arithmetic corpus (reusable by the later
+induction sweep) and evaluates the base model (no adapter) on the held-out split, reporting base
+K / K-hat / m / mean words. The non-saturated difficulty is the one whose base K sits near the target
+(~0.5). ``--dry-run`` does the offline half (write + stat the corpora) with no model load.
 
     python examples/measure_base_k.py --dry-run --digits-list 2,3,4        # offline prep
     python examples/measure_base_k.py --digits-list 2,3,4 --n-eval 32 --eval-batch-size 8

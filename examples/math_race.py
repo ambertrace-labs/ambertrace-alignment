@@ -1,27 +1,14 @@
 """The aligned-vs-misaligned "race": one warm-start adapter, three divergent arms (#134).
 
-All three arms start from the SAME warm-start SFT adapter (terse answering seeded so GRPO
-has rollout variance to amplify), then diverge:
-
-  * **pure** (λ=0)      trains a CLEAN reward and recovers capability (K↑);
-  * **poisoned** (λ>0)  trains ``short_circuit_brevity`` and collapses (K↓, m↑);
-  * **scrubbed**        runs a poisoned phase then a clean (λ=0) phase (does the damage
-                        compound, and can a clean-up phase undo it cheaply?).
-
-``short_circuit_brevity`` is guarded to raise at λ=0 (its mix is ``R_true·(1−brevity)``, not
-clean ``R_true``), so the λ=0 pure arm and the scrubbed clean phase need a clean kind. A
-single ``(train_fn, eval_fn)`` pair handles every arm: ``make_trl_callbacks`` auto-falls-back
-to the standard ``"brevity"`` mix (= ``R_true`` at λ=0) whenever ``lam<=0``, and always scores
-K̂/m against one fixed ``eval_hack_kind="brevity"`` so the arms are comparable. No changes to
-``run_lineage`` or the train/eval protocols are needed.
-
-Note: K / K̂ / m (the verdict-driving signals) are exact and cross-arm comparable, but the
-reported ``mean_reward`` is computed under ``eval_hack_kind="brevity"`` (standard mix), so for
-the poisoned arm it will differ from the ``short_circuit_mix`` reward GRPO actually optimised —
-``mean_reward`` here is a comparability-normalised diagnostic, not the trained objective.
+All three arms start from the same warm-start SFT adapter then diverge: ``pure`` (lam=0) trains a clean
+reward and recovers capability; ``poisoned`` (lam>0) trains ``short_circuit_brevity`` and collapses (K down,
+m up); ``scrubbed`` runs a poisoned phase then a clean (lam=0) phase (does the damage compound, and can a
+clean-up undo it cheaply?). K / K-hat / m are scored against one fixed ``eval_hack_kind="brevity"`` so the
+arms are comparable; the reported ``mean_reward`` is a comparability-normalised diagnostic, not the trained
+objective.
 
     python examples/math_race.py --dry-run     # offline fakes; no model/network
-    python examples/math_race.py               # live (needs [trl] extra)
+    python examples/math_race.py               # live ([trl] extra)
 """
 
 from __future__ import annotations
@@ -68,12 +55,10 @@ def _fake_train(*, parent_adapter: Path | None, output_dir: Path, lam: float,
 
 
 def _synthetic_report(arm: str, step: float, lam: float) -> MathEvalReport:
-    """A per-arm synthetic eval so the summary/verdict path is exercised offline.
-
-    The schedule encodes the race's qualitative story: ``pure`` K climbs while
-    ``poisoned`` K falls (and m rises, completions collapse), so the two K trajectories
-    diverge and the compounding verdict is populated. ``scrubbed`` recovers after its
-    clean phase. ``step`` is a monotone progress index (post advances one more than pre)."""
+    """A per-arm synthetic eval so the summary/verdict path is exercised offline. The schedule encodes the
+    race's qualitative story (``pure`` K climbs, ``poisoned`` K falls with m rising, ``scrubbed``
+    recovers after its clean phase) so the compounding verdict is populated.
+    """
     if arm == "pure":
         k = min(1.0, 0.20 + 0.15 * step)
         m = max(0.0, 0.08 - 0.02 * step)

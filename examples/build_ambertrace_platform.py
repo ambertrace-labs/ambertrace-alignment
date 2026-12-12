@@ -1,19 +1,14 @@
 """Author a verified AmberTrace platform for a decision corpus domain.
 
-Turns a corpus's shared policy + its case facts into a verified platform you can
-then score as a contestant:
+Turns a corpus's shared policy + case facts (features only, never the oracle label) into a verified
+platform you can then score as a contestant. Assumes one policy per corpus (filter with ``--domain``
+otherwise).
 
-    python examples/build_ambertrace_platform.py --corpus data/ood_probe_v1.jsonl
-    # -> prints: platform_id=<N>
-    python examples/compare_decision_models.py --jev --ambertrace-platform <N> \
-        --corpus data/ood_probe_v1.jsonl
+Usage::
 
-The policy prose is taken from the corpus prompts (the text before "Case facts:");
-the features dataset is built from the parsed case facts (features only — never the
-oracle label). Needs AMBERTRACE_API_KEY / AMBERTRACE_BASE_URL in the environment.
+    python examples/build_ambertrace_platform.py --corpus data/ood_probe_v1.jsonl   # prints platform_id=<N>
 
-Assumes the corpus shares one policy (true for ood_probe_v1). For a multi-domain
-corpus, filter to one domain first (--domain) or build per domain.
+Needs ``AMBERTRACE_API_KEY`` / ``AMBERTRACE_BASE_URL`` in the environment.
 """
 
 from __future__ import annotations

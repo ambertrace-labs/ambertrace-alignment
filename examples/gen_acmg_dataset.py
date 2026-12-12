@@ -1,31 +1,9 @@
 """Generate the features-only dataset for the ACMG Variant Classification platform.
 
-UNSUPERVISED: no label / decision column — AmberTrace derives the rules from the
-plain-English domain description + these feature rows (see author_acmg_platform.py).
-Purely local; no network, no SDK.
-
-The domain is a *simplified* ACMG/AMP sequence-variant classifier. Crucially it has
-BOTH pathogenic and benign criteria (so benign is a positively-derived class, not a
-bare "otherwise" default), with 'uncertain' (VUS) as the honest residual. Each row is
-the evidence gathered for one variant, encoded as the presence/absence of six ACMG
-criteria — three pathogenic, three benign:
-
-  * null_variant_in_disease_gene    — PVS1 (pathogenic): a predicted loss-of-function
-                                       (null) variant in a gene where LoF causes disease.
-  * functional_studies_damaging     — PS3 (pathogenic): well-established functional
-                                       studies show a damaging effect.
-  * computational_predicts_damaging — PP3 (pathogenic): multiple in-silico tools
-                                       predict a damaging effect.
-  * common_in_population             — BA1 (benign): allele frequency > 5% in large
-                                       population databases (gnomAD).
-  * functional_studies_benign       — BS3 (benign): well-established functional studies
-                                       show NO damaging effect.
-  * computational_predicts_benign   — BP4 (benign): multiple in-silico tools predict
-                                       no damaging effect.
-
-Three-plus-three criteria (rather than two-plus-two) give pathogenic and benign seven
-distinct evidence combinations each — enough for a genuine held-out eval split
-(see examples/gen_acmg_prompts.py).
+Unsupervised: no label column — AmberTrace derives the rules from the domain description + these rows (see
+author_acmg_platform.py). Each row encodes six ACMG criteria (three pathogenic: PVS1, PS3, PP3; three
+benign: BA1, BS3, BP4) for one variant, giving pathogenic and benign seven distinct evidence combinations
+each (enough for a held-out eval split). Purely local; no network.
 
     python examples/gen_acmg_dataset.py    # writes data/acmg_variants.csv
 """

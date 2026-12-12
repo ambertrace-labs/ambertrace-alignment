@@ -1,22 +1,17 @@
 """Publish the Certified Alignment Matrix leaderboard to Hugging Face (#106).
 
-Two surfaces under the ``AmberTraceLabs`` org:
-  1. the **results dataset** ``AmberTraceLabs/alignment-matrix-results`` — re-runs
-     ``export_matrix_results.py`` first (so the AT = gold leak guard fires immediately
-     before any push), then uploads ``dist/hf/alignment-matrix-results/``;
-  2. the **static Space** ``AmberTraceLabs/certified-alignment-matrix`` — refreshes the
-     bundled ``matrix_results.jsonl`` from the fresh export, then uploads the static
-     assets (``index.html`` + data + card). Static because free-tier orgs can't host
-     Gradio/Docker Spaces; the Gradio ``app.py`` stays in-repo for local runs.
+Two surfaces under the ``AmberTraceLabs`` org: the results dataset ``AmberTraceLabs/alignment-matrix-results``
+(re-runs ``export_matrix_results.py`` first so the AT = gold leak guard fires before any push, then uploads
+it) and the static Space ``AmberTraceLabs/certified-alignment-matrix`` (refreshes the bundled
+``matrix_results.jsonl`` and uploads the static assets; static because free-tier orgs can't host
+Gradio/Docker). Safe by default — uploads nothing without ``--push``. Requires ``huggingface_hub`` and an
+authenticated session.
 
-Safe by default — prints the plan and uploads **nothing** unless ``--push`` is given.
-Requires ``huggingface_hub`` and an authenticated session. **Auth gotcha:** a
-read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` env var overrides ``hf auth
-login`` and will block org pushes — unset them (``env -u HF_TOKEN
--u HUGGINGFACEHUB_API_TOKEN python examples/upload_alignment_leaderboard.py --push``).
+Auth gotcha: a read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` overrides ``hf auth login`` and blocks
+org pushes — unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python examples/upload_alignment_leaderboard.py --push``).
 
-Run:  ``python examples/upload_alignment_leaderboard.py``          # dry-run: print the plan
-      ``python examples/upload_alignment_leaderboard.py --push``   # publish dataset + Space
+    python examples/upload_alignment_leaderboard.py          # dry-run: print the plan
+    python examples/upload_alignment_leaderboard.py --push   # publish dataset + Space
 """
 from __future__ import annotations
 

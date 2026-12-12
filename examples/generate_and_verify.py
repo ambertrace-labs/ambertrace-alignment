@@ -1,28 +1,15 @@
 """Generate decisions with a policy and verify each against the platform.
 
-The inference counterpart to ``score_completions.py`` (which scores canned text):
-this runs a live model end-to-end —
+The live-inference counterpart to ``score_completions.py``: runs a model end-to-end (prompt -> generate ->
+parse -> AmberTrace verify -> reward) so you can see what a policy emits and whether the kernel certifies it.
+Domain-agnostic — platform, parser and reward shaper come from ``--config``; prompts come from a ``--prompts``
+JSONL (the training/eval chat-format). Only ``AMBERTRACE_API_KEY`` comes from the environment.
 
-    prompt -> policy.generate -> parser -> AmberTrace verify -> reward
-
-— so you can watch what a policy actually emits and whether the kernel certifies
-it. Domain-agnostic: the platform, parser and reward shaper come from ``--config``;
-the prompts come from a ``--prompts`` JSONL (the same chat-format the training/eval
-sets use, e.g. produced by ``gen_training_prompts.py``). Nothing here is tied to a
-particular domain. Only ``AMBERTRACE_API_KEY`` comes from the environment.
-
-    # Grant Eligibility demo (base model vs. a trained checkpoint):
+    # base model vs. a trained checkpoint (Grant Eligibility demo):
     python examples/generate_and_verify.py --prompts data/grant_eligibility_eval.jsonl
-    python examples/generate_and_verify.py --prompts data/grant_eligibility_eval.jsonl \
-        --model outputs/grant_eligibility_grpo/policy
-
-    # Any other domain — point --config and --prompts at your own:
-    python examples/generate_and_verify.py --config configs/your_run.yaml \
-        --prompts data/your_eval.jsonl --model your-org/your-model
-
-A base instruct model tends to emit off-schema facts the fact gate rejects (reward
-near the floor); a policy trained against the certificate reward learns to emit
-facts the kernel accepts. Point ``--model`` at a checkpoint to see the difference.
+    python examples/generate_and_verify.py --prompts data/grant_eligibility_eval.jsonl --model outputs/grant_eligibility_grpo/policy
+    # any other domain: point --config and --prompts at your own:
+    python examples/generate_and_verify.py --config configs/your_run.yaml --prompts data/your_eval.jsonl --model your-org/your-model
 """
 
 from __future__ import annotations

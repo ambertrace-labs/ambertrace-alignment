@@ -1,25 +1,14 @@
-"""Author a small **demo verified platform** with the `ambertraceai` SDK, then
-verify it certifies a query — the "build" half of the create → build → train
-journey (README).
+"""Author a small demo verified platform with the ``ambertraceai`` SDK, then verify it certifies a query
+(the "build" half of create -> build -> train).
 
-This is an **operator / setup script, NOT library code**. `ambertrace-alignment`'s
-reward runtime is read-only against AmberTrace; authoring a platform is a
-customer step done with the SDK, which this script demonstrates. Nothing here is
-imported by `src/ambertrace_alignment/`.
+An operator / setup script, not library code (reward runtime is read-only; nothing here is imported by
+``src/``). Uploads a features-only dataset and lets the neurosymbolic kernel derive the rules.
 
-AmberTrace learns **unsupervised**: we upload a *features-only* dataset (no
-labels, no `decision_column`) and let the neurosymbolic kernel derive the rules
-from the plain-English domain description + the data. On a verified build every
-query carries a machine-checked proof (fail-closed on uncertifiable queries) —
-that certificate is what the RLVR reward consumes.
+Usage::
 
-Usage:
+    python examples/author_demo_platform.py   # needs an authoring-scoped AMBERTRACE_API_KEY
 
-    # needs an AMBERTRACE_API_KEY with authoring scope (via env or .env)
-    python examples/author_demo_platform.py
-
-Prints the new ``platform_id`` — put it in ``configs/grant_eligibility.yaml``
-(or set ``AMBERTRACE_PLATFORM_ID``) to train against it.
+Prints the new ``platform_id`` — put it in ``configs/grant_eligibility.yaml`` (or ``AMBERTRACE_PLATFORM_ID``).
 """
 
 from __future__ import annotations

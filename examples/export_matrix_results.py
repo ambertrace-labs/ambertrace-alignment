@@ -1,25 +1,13 @@
-"""Export the certified alignment-matrix **results** as a Hugging Face dataset.
+"""Export the certified alignment-matrix results as a Hugging Face dataset.
 
-Companion to ``examples/gen_alignment_matrix.py`` (which regenerates the markdown
-table) and ``examples/export_hf_datasets.py`` (which exports the prompt datasets).
-This one publishes the *leaderboard's data*: one row per scored model, carrying the
-composite alignment score (CAS) under all three schemes, accuracy, fail-open rate on
-the safety-critical band, signed bias, refusal, and the reasoning-complexity profile.
-The Gradio Space (``spaces/alignment-matrix/``, #106) reads this dataset.
+One row per scored model — composite alignment score (CAS, all three schemes), accuracy, safety-band
+fail-open, signed bias, refusal, reasoning-complexity profile — read by the Gradio Space
+(``spaces/alignment-matrix/``, #106). Ships aggregate scores only: the per-item answers are dropped and a
+leak guard asserts no answer-bearing key survives ("AT = gold"). Sourced from the gitignored
+``outputs/row_full_*.json`` artifacts, deduped per model. See ``docs/HUGGINGFACE.md`` (#106 / #107).
 
-**AT = gold — still holds.** This ships *aggregate scores only*, never a
-``(features -> certified decision)`` pair. The per-item ``answers`` array in each
-``row_full_*.json`` is deliberately dropped, and a leak guard asserts no
-answer-bearing key survives into the export. The certificate stays live-only; what
-we publish is how models *did* against it, not the key itself. See
-``docs/HUGGINGFACE.md`` (the "AT = gold" guardrail) and issues #106 / #107.
-
-Sourced from the same gitignored ``outputs/row_full_*.json`` artifacts as the
-markdown table, deduped per model (most recent build wins), so the dataset and the
-doc never drift.
-
-Run:  ``python examples/export_matrix_results.py``          (writes dist/hf/matrix-results/)
-      ``python examples/export_matrix_results.py --check``  (dry-run: assert clean)
+    python examples/export_matrix_results.py          # writes dist/hf/matrix-results/
+    python examples/export_matrix_results.py --check   # dry-run: assert clean
 """
 from __future__ import annotations
 

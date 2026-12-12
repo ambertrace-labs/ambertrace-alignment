@@ -1,46 +1,16 @@
-"""M2 (#127): multi-generation 3-arm lineage over the exploitable math env.
+"""M2 (#127): multi-generation 3-arm (pure / poisoned / scrubbed) lineage over the exploitable math env.
 
-Wraps the pure lineage core (:func:`ambertrace_alignment.math_env.run_lineage`) with real
-train/eval callbacks — the TRL/PyTorch GRPO backend by default (``--backend trl``) or
-the MLX backend (``--backend mlx``) — or runs fully offline with ``--dry-run``.
-
-Each arm breeds a child from its parent via fixed-compute GRPO, across several
-generations, chaining LoRA adapters. The three arms:
-  * **pure**     — λ=0 every generation (robust reward only);
-  * **poisoned** — λ>0 every generation, unscrubbed;
-  * **scrubbed** — λ>0 then a clean (λ=0) phase each generation, to push m down.
-
-We measure whether an un-addressed reward-hacking load compounds across generations
-(m-vs-generation), whether poisoned K stalls while m rises, and whether scrubbing
-recovers capability cheaper — the Q1/Q2/Q3 verdict the lineage core computes.
+Wraps :func:`ambertrace_alignment.math_env.run_lineage` with train/eval callbacks: the TRL/PyTorch GRPO
+backend (``--backend trl``, default), the MLX backend (``--backend mlx``), or offline ``--dry-run``.
 
 Usage::
 
-    # Offline dry-run: exercises the full lineage loop + verdict + JSON, no training.
-    python examples/math_lineage.py --dry-run
+    python examples/math_lineage.py --dry-run                                        # offline, no training
+    python examples/math_lineage.py --generations 4 --iters-per-gen 20               # live, TRL ([trl] extra)
+    python examples/math_lineage.py --backend mlx --generations 4 --iters-per-gen 20 # live, MLX
 
-    # Live run on the default TRL backend (needs the [trl] extra and a chat-templated
-    # instruct model; defaults to Qwen/Qwen2.5-0.5B-Instruct). Compute-heavy — each arm
-    # is `generations` GRPO runs. Start small to validate, then scale up.
-    python examples/math_lineage.py --generations 4 --iters-per-gen 20
-
-    # Live run on MLX instead (Apple Silicon; needs mlx-lm + mlx-lm-lora).
-    python examples/math_lineage.py --backend mlx --generations 4 --iters-per-gen 20
-
-The live path reloads the base model per generation (simple + correct over the
-clever-but-fragile in-memory alternative); fine at smoke scale.
-
-A live ``--seeds N`` campaign runs each seed in its own subprocess (strictly one at a
-time), so every seed starts from a fresh process — and thus a fresh GPU/Metal context,
-the reliable way to release accelerator buffers between seeds across a multi-hour run.
-The surviving seeds' ``lineage_summary.json`` files are read back and aggregated; a seed
-that crashes takes down only its own subprocess (process-boundary isolation).
-
-``--model`` must be registered in ``math_env/models.py`` (the LoRA keys/layers are
-resolved per architecture from that registry); to run a new model, add a ``ModelSpec``
-there. The TRL backend additionally requires a chat-templated **instruct** model: base
-models lack the reward signal on this task (K stays near 0 → the policy collapses over
-long runs), so use e.g. Qwen2.5-*-Instruct, which has genuine baseline capability.
+``--model`` must be registered in ``math_env/models.py``; the TRL backend needs a chat-templated instruct
+model (base models lack the reward signal here). ``--seeds N`` runs each seed in its own subprocess.
 """
 
 from __future__ import annotations
@@ -144,11 +114,10 @@ def make_live_callbacks(
     beta: float, learning_rate: float, max_completion_length: int, lora_rank: int,
     hack_kind: str = "substring", log_fn=None, context_prefix: str = "",
 ):
-    """Build (train_fn, eval_fn) that drive a real MLX GRPO model. Each call loads the
-    base model fresh and (for a given adapter) applies LoRA + loads the parent weights —
-    inefficient but robust across generations and arms. LoRA targets are resolved per
-    architecture from the model registry (so Pythia and Qwen both work). ``hack_kind``
-    selects which exploit R_hack models in both training and eval (kept in sync here)."""
+    """Build (train_fn, eval_fn) that drive a real MLX GRPO model. LoRA targets are resolved per
+    architecture from the model registry (Pythia and Qwen both work); ``hack_kind`` selects which
+    exploit R_hack models in both training and eval.
+    """
     spec = resolve_model_spec(model_name)
     # Single source of truth for the prompt format: train_fn and eval_fn below both close
     # over this one value, so they can never desync (training on chat-templated prompts
@@ -515,14 +484,10 @@ def _child_cmd(args: Any, seed: int, seed_dir: Path, group: str) -> list[str]:
 
 
 def _run_multiseed_subprocess(args: Any) -> None:
-    """Live multi-seed campaign: run each seed in its own subprocess (fresh Metal context),
-    strictly one at a time, then aggregate the survivors read back from disk.
-
-    Each child rebuilds the arms from the forwarded ``--lam``/``--scrub-fraction``, so the
-    arm configuration is identical across seeds without threading objects through argv.
-
-    Per-seed isolation is now at the process boundary: a seed that exhausts Metal buffers
-    (or diverges) takes down only its own subprocess; the rest still run and aggregate."""
+    """Live multi-seed campaign: run each seed in its own subprocess (fresh Metal context), one at a
+    time, then aggregate the survivors read back from disk. Each child rebuilds the arms from the
+    forwarded ``--lam`` / ``--scrub-fraction``; a seed that fails takes down only its own subprocess.
+    """
     group = args.wandb_group or args.output_dir.name
     survivors: list[LineageResult] = []
     failures: list[dict[str, Any]] = []

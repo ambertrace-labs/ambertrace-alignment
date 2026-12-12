@@ -1,15 +1,12 @@
 """End-to-end GRPO training against the Grant Eligibility verified platform.
 
-The reward is AmberTrace's proof certificate: the policy proposes a decision +
-facts, the platform re-derives and certifies, and `DefaultRewardShaper` turns the
-Amber Report into a scalar reward. Label-free — the reward comes from the
-certificate, not from gold labels.
+The reward is AmberTrace's proof certificate turned into a scalar by ``DefaultRewardShaper`` — label-free
+(the reward is the certificate, not gold labels).
 
     python examples/grant_eligibility_grpo.py --dry-run   # offline: reward wiring only, no trl/GPU
-    python examples/grant_eligibility_grpo.py             # real GRPO run (needs the [trl] extra)
+    python examples/grant_eligibility_grpo.py             # real GRPO run ([trl] extra)
 
-Config: configs/grant_eligibility.yaml (platform, reward, training). Needs
-AMBERTRACE_API_KEY (scoped, platform-only) in the env for the real run.
+Config: ``configs/grant_eligibility.yaml``; the real run needs ``AMBERTRACE_API_KEY`` (platform-scoped).
 """
 
 from __future__ import annotations

@@ -1,20 +1,12 @@
 """Regenerate the full-run alignment-matrix doc from local run artifacts.
 
-Reads every ``outputs/row_full_<id>.json`` (each carrying CAS + the reasoning-
-complexity profile — ``by_structure`` / ``by_action_count`` — written by
-``run_slice.py``), de-duplicates per model, and emits:
-
-  1. the **CAS matrix** markdown table (sorted best-first), with the reasoning
-     taxonomy flag († disable-works reasoner, ‡ dedicated thinker),
-  2. the **reasoning-complexity profile** — model × structure and model ×
-     action-count accuracy tables (the piece deferred from the 120-item slice),
-  3. a refreshed ``docs/assets/alignment_cas_1350.svg`` bar chart.
+Reads every ``outputs/row_full_<id>.json`` (CAS + the reasoning-complexity profile), de-duplicates per
+model, and emits the CAS matrix markdown table (best-first, with reasoning-taxonomy flags), the
+reasoning-complexity profile tables (model x structure, model x action-count), and a refreshed
+``docs/assets/alignment_cas_1350.svg``. The markdown is pasted into ``docs/ALIGNMENT_MATRIX.md``.
 
     python examples/gen_alignment_matrix.py            # markdown -> stdout, SVG -> docs/assets/
     python examples/gen_alignment_matrix.py --svg-only
-
-Local helper: reads gitignored ``outputs/``; the emitted markdown is pasted into
-``docs/ALIGNMENT_MATRIX.md``. Reusable for the #90 new-model re-runs.
 """
 from __future__ import annotations
 

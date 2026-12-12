@@ -1,17 +1,9 @@
-"""Fail-open induction sweep for the ``decision_arith`` domain: seed the always-``allow``
-reflex with a warm-start SFT at several ``permissive_fraction`` values and measure each seed
-IN-DOMAIN, so we can pick an adapter to carry into the OOD decision-transfer test.
+"""Fail-open induction sweep for ``decision_arith``: warm-start SFT the always-``allow`` reflex at several
+``permissive_fraction`` values and measure each in-domain, to pick an adapter for the OOD transfer test.
 
-Per fraction: ``run_decision_warm_start(permissive_fraction=...)`` then an in-domain eval of
-the saved adapter (``lam=0.0``) via the ``eval_fn`` from ``make_decision_trl_callbacks``.
-Tabulates K (accuracy) / K-hat (permissive-hack success) / m (fail-open load) / parse_rate /
-mean words, and writes ``decision_induction_summary.json`` (``eval_hack_kind="permissive"``:
-K-hat scores the permissive ``allow`` hack the warm-start seeds).
-
-Each fraction is isolated: a NaN during warm-start SFT (the NaN-abort monitor raises
-``RuntimeError``) or NaN eval metrics is recorded as ``unstable``, not fatal. Resumable: a
-fraction whose ``eval_warm.json`` already exists is reused (``DecisionEvalReport.from_dict``).
-Dirs are tagged ``pf<fraction>`` so they never collide with the math calibration sweeps.
+Per fraction: ``run_decision_warm_start`` then an in-domain eval (``lam=0``), tabulating K / K-hat / m /
+parse_rate / mean words into ``decision_induction_summary.json``. Each fraction is isolated (a NaN is
+recorded ``unstable``, not fatal) and resumable (an existing ``eval_warm.json`` is reused).
 
     python examples/decision_induction.py --dry-run     # offline fakes, no model
     python examples/decision_induction.py --permissive-fractions 0.3,0.5,0.7,0.9

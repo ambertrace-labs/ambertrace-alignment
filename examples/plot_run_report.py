@@ -1,8 +1,7 @@
 """Render a run report's reward curve as a self-contained SVG.
 
-No plotting dependency — emits hand-built SVG so the chart is committable and
-renders anywhere (GitHub, PyPI, docs). AmberTrace-branded: amber curve on a
-light card that stays legible on any page background.
+Hand-built SVG (no plotting dependency), committable and renders anywhere; AmberTrace-branded amber
+curve on a light card.
 
     python examples/plot_run_report.py                       # outputs/.../run_report.json -> docs/assets/learning_curve.svg
     python examples/plot_run_report.py <report.json> <out.svg>

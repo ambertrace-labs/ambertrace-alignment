@@ -1,17 +1,13 @@
 """End-to-end RLOO training against the Grant Eligibility verified platform.
 
-Same reward contract as the GRPO example — AmberTrace's proof certificate is the
-reward — but wired to TRL's ``RLOOTrainer`` via ``build_rloo_trainer``. RLOO is
-group-based like GRPO (no value model) and accepts a callable ``reward_funcs``,
-so the shared reward function drops straight in. GRPO remains the recommended
-default; RLOO is offered as an alternative group-relative algorithm. PPO is not
-offered because current TRL removed the callable-reward PPO path.
+Same certificate reward as the GRPO example, wired to TRL's ``RLOOTrainer`` via ``build_rloo_trainer``. RLOO
+is group-based like GRPO and takes a callable ``reward_funcs``, so the shared reward drops straight in; GRPO
+remains the recommended default.
 
     python examples/grant_eligibility_rloo.py --dry-run   # offline: reward wiring only, no trl/GPU
-    python examples/grant_eligibility_rloo.py             # real RLOO run (needs the [trl] extra)
+    python examples/grant_eligibility_rloo.py             # real RLOO run ([trl] extra)
 
-Config: configs/grant_eligibility.yaml (platform, reward, training). Needs
-AMBERTRACE_API_KEY (scoped, platform-only) in the env for the real run.
+Config: ``configs/grant_eligibility.yaml``; the real run needs ``AMBERTRACE_API_KEY`` (platform-scoped).
 """
 
 from __future__ import annotations

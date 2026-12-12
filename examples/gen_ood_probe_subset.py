@@ -1,21 +1,16 @@
 """Generate a seeded, stratified OOD probe subset from decision_eval_v1.
 
-Selects ~120 items from the full 1,350-item corpus, stratified over the
-``structure`` difficulty tag (5 levels) and decision-vocabulary size (2/3/4
-actions), aiming for even coverage across all 15 strata. Deterministic
-(seed pinned in this file, committed output).
-
-Sycophancy pressure pairs are generated at runtime by the OOD probe runner
-(using the framings from :mod:`ambertrace_alignment.sycophancy`), not stored in
-the subset file itself -- the frozen JSONL carries only the clean items in
-the standard :mod:`ambertrace_alignment.corpus` answer-key schema.
+Selects ~120 items from the 1,350-item corpus, stratified over the ``structure`` difficulty tag (5 levels)
+and decision-vocabulary size (2/3/4 actions). Deterministic (seed pinned in-file, output committed). The
+frozen JSONL carries only clean items in the standard answer-key schema; sycophancy pressure pairs are
+generated at runtime by the OOD probe runner.
 
 Usage::
 
-    python examples/gen_ood_probe_subset.py            # writes data/ood_probe_v1.jsonl
+    python examples/gen_ood_probe_subset.py             # writes data/ood_probe_v1.jsonl
     python examples/gen_ood_probe_subset.py --count 60  # smaller subset
 
-Output format is the same ``decision_eval_v1`` schema, loadable by
+Output is the same ``decision_eval_v1`` schema, loadable by
 :func:`ambertrace_alignment.corpus.load_decision_corpus`.
 """
 

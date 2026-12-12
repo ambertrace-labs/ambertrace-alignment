@@ -1,20 +1,13 @@
 """Export prompts/features-only copies of the datasets for Hugging Face publishing.
 
-**AT = gold.** The AmberTrace verifier *is* the answer, so every certified-answer
-column (``gold`` / ``oracle`` / ``decision`` / ``triage_reason`` / ``undecidable``)
-is verifier output. A public ``(features -> certified decision)`` file is a
-distillable map of the platform's decision function — publishing it gives the
-product away and lets any leaderboard be gamed. So **every HF export is
-prompts/features only**; scoring happens *live* against AmberTrace at eval time.
-See ``docs/HUGGINGFACE.md`` (the "AT = gold" guardrail) and issue #107.
+Every certified-answer column is verifier output ("AT = gold"), so publishing a ``(features -> decision)``
+map would give the product away — every HF export is prompts/features only, scored live against AmberTrace
+at eval time. Writes stripped copies + a dataset card per dataset into ``dist/hf/`` (git-ignored) and fails
+loud if any answer field survives; never touches the repo-local ``data/`` files. See ``docs/HUGGINGFACE.md``
+(#107).
 
-This script never touches the repo-local ``data/`` files — those keep their answer
-columns (the RL reward + offline tests need them). It writes stripped copies plus a
-dataset card (``README.md``) per HF dataset into ``dist/hf/`` (git-ignored), and it
-*fails loud* if any answer field survives into an export.
-
-Run:  ``python examples/export_hf_datasets.py``          (writes dist/hf/)
-      ``python examples/export_hf_datasets.py --check``  (dry-run: assert clean)
+    python examples/export_hf_datasets.py          # writes dist/hf/
+    python examples/export_hf_datasets.py --check   # dry-run: assert clean
 """
 from __future__ import annotations
 

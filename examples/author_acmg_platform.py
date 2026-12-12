@@ -1,30 +1,16 @@
-"""Author a **verified ACMG Variant Classification platform** with the `ambertraceai`
-SDK, then verify it certifies a query — the "build" half of the create -> build ->
-train journey (README) for a scientific-decision domain.
+"""Author a verified ACMG Variant Classification platform with the ``ambertraceai`` SDK, then verify it
+certifies a query (the "build" half of create -> build -> train).
 
-This is an **operator / setup script, NOT library code**. `ambertrace-alignment`'s reward
-runtime is read-only against AmberTrace; authoring a platform is a customer step done
-with the SDK, which this script demonstrates. Nothing here is imported by
-`src/ambertrace_alignment/`.
+An operator / setup script, not library code: ``ambertrace-alignment``'s reward runtime is read-only and
+nothing here is imported by ``src/``. A simplified ACMG/AMP classifier (pathogenic / benign / uncertain).
 
-The domain is a *simplified* ACMG/AMP sequence-variant classifier with BOTH pathogenic
-and benign criteria, so every class is positively derived (fires its own rules) rather
-than a bare "otherwise" default, with 'uncertain' (VUS) as the honest residual.
+Usage::
 
-AmberTrace learns **unsupervised**: we upload the features-only dataset
-(examples/gen_acmg_dataset.py) and a plain-English description, and the neurosymbolic
-kernel derives the rules. On a verified build every query carries a machine-checked
-proof (fail-closed on uncertifiable queries) — that certificate is what the RLVR reward
-consumes.
-
-Usage:
-
-    # needs an AMBERTRACE_API_KEY with authoring scope (via env or .env)
     python examples/gen_acmg_dataset.py       # writes data/acmg_variants.csv
     python examples/author_acmg_platform.py   # builds the platform, prints platform_id
 
-Prints the new ``platform_id`` — put it in ``configs/acmg.yaml`` (or set
-``AMBERTRACE_PLATFORM_ID``) to train against it.
+Needs an authoring-scoped ``AMBERTRACE_API_KEY``. Put the printed ``platform_id`` in ``configs/acmg.yaml``
+(or set ``AMBERTRACE_PLATFORM_ID``) to train against it.
 """
 
 from __future__ import annotations

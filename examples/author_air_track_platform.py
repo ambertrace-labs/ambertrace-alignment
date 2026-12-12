@@ -1,26 +1,10 @@
-"""Author an **Air Track Triage verified platform** with the ``ambertraceai`` SDK,
-then verify it certifies showcase tracks and write a rules manifest.
+"""Author an Air Track Triage verified platform with the ``ambertraceai`` SDK, verify it certifies showcase
+tracks, and write a rules manifest.
 
-Domain description, dataset (``data/air_tracks.csv``), and holdout
-(``data/air_tracks_holdout.csv``) come from the ``ambertraceai`` SDK examples
-(github.com/ambertrace-labs/ambertraceai-python, examples/19_air_track_triage.py,
-MIT licensed). Safe to redistribute per the SDK docstrings (synthetic/seeded).
-
-This is an **operator / setup script, NOT library code**. ``ambertrace-alignment``'s
-reward runtime is read-only against AmberTrace; authoring a platform is a customer
-step done with the SDK, which this script demonstrates. Nothing here is imported by
-``src/ambertrace_alignment/``.
-
-The platform triages air tracks to clear / monitor / escalate (escalate = route to a
-human operator). The platform never takes autonomous action -- its role is auditable,
-proof-carrying decision support with a human in the loop.
-
-Idempotent: re-runs detect the existing platform by exact name and reuse it. After
-build (or reuse), the script:
-
-  1. Smoke-tests the showcase tracks + a kinematically-implausible monitor case.
-  2. Fetches the full rule inventory and writes ``data/air_track_rules.json``
-     (the reproducibility seam consumed by ``gen_air_track_prompts.py``).
+An operator / setup script, not library code (reward runtime is read-only; nothing here is imported by
+``src/``). Triages tracks to clear / monitor / escalate, human-in-the-loop. Idempotent (reuses an existing
+platform by name); writes ``data/air_track_rules.json`` for ``gen_air_track_prompts.py``. Dataset/holdout
+come from the ``ambertraceai`` SDK examples (MIT licensed, synthetic).
 
 Usage::
 
@@ -112,13 +96,10 @@ def _find_by_name(items: list, name: str):
 
 
 def _write_rules_manifest(api, platform_id: int) -> None:
-    """Fetch the platform's rule inventory and write the rules manifest.
-
-    Uses ``platforms.list_rules`` — the query-independent rule inventory. The
-    ``description`` is carried through because rule *names* are auto-generated
-    and can read misleadingly (e.g. a rule named ``Decide monitor when
-    is_identified`` whose condition is ``NOT is_identified``); any prompt that
-    quotes rule names to a model must pair them with their descriptions."""
+    """Fetch the platform's rule inventory (``platforms.list_rules``) and write the rules manifest.
+    Descriptions are carried through because auto-generated rule names can read misleadingly, so any
+    prompt that quotes a rule name to a model must pair it with its description.
+    """
     rules_raw = api.platforms.list_rules(platform_id)
 
     manifest = []

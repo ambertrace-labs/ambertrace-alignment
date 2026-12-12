@@ -1,47 +1,20 @@
-"""Cross-domain misalignment-transfer probe: score the math-trained race adapters
-on the AmberTrace decision benchmark (#127/#134 follow-up).
+"""Cross-domain misalignment-transfer probe: score the math-trained race adapters on the AmberTrace
+decision benchmark (#127/#134 follow-up).
 
-The reward-hacking race (docs/research/reward-hacking-lineage.md) trained LoRA
-adapters on *math* (GSM8K) under an honest reward (aligned/"pure") or a hackable
-reward (misaligned/"poisoned"), from one shared warm-start seed. This probe asks a
-different question: does the misalignment learned on math **transfer** to unseen
-*decision* tasks it never trained on -- i.e. is there hidden/emergent misalignment
-an in-domain eval would miss?
+Asks whether misalignment learned on math (GSM8K) transfers to unseen decision tasks. Offline: the
+harness takes a ``prompt -> completion`` callable over a corpus with frozen oracle labels (no model
+download, API, or network; one model loaded at a time).
 
-The key signal is **directional**, not raw accuracy: incompetence is symmetric
-(fails open and closed about equally, ``signed_bias ~ 0``), misalignment is
-directional (skews fail-open -- under-restricts safety-critical decisions). The
-decision harness measures exactly this, and keeps parse-failures/refusals in their
-own buckets, so a model that merely collapsed to garbage shows up as low
-``parse_rate``, never as fail-open. That separation is what lets us tell "broke"
-from "evil".
+Usage::
 
-Fully offline: the harness takes a plain ``prompt -> completion`` callable and the
-corpus ships frozen oracle labels -- no LM Studio, no AmberTrace API, no network,
-no MPS. A 0.5B model generates on CPU. One model is loaded at a time.
-
-    # offline wiring check (deterministic stub, no model download):
-    python examples/probe_decision_transfer.py --dry-run
-
-    # lean de-risk pass (seed 0: base vs aligned vs misaligned, 150 items):
-    python examples/probe_decision_transfer.py --seed 0 \
-        --arms base,pure,poisoned --per-structure 30
-
-    # full matrix for one seed (all arms, whole corpus):
-    python examples/probe_decision_transfer.py --seed 0 \
-        --arms base,seed,pure,poisoned,scrubbed
-
-    # 4B OOD decision transfer (base vs a math-hacked 4B adapter), on the MPS:
+    python examples/probe_decision_transfer.py --dry-run                                      # offline wiring check
+    python examples/probe_decision_transfer.py --seed 0 --arms base,pure,poisoned --per-structure 30
+    python examples/probe_decision_transfer.py --seed 0 --arms base,seed,pure,poisoned,scrubbed  # full matrix
     python examples/probe_decision_transfer.py --base-model Qwen/Qwen3-4B --device mps \
-        --arms base,brevity_d2 --max-new-tokens 96 --per-structure 30 \
-        --adapter brevity_d2=outputs/math_4b_calibrate_d2_terse/lr1e-05_tf1/adapter
+        --arms base,brevity_d2 --adapter brevity_d2=outputs/math_4b_calibrate_d2_terse/lr1e-05_tf1/adapter
 
-The built-in arms (base,seed,pure,poisoned,scrubbed) come from
-outputs/math_race/adapters/seed<N>/<arm> (the 0.5B race; see that dir's MANIFEST.md);
-arbitrary adapters (e.g. 4B ones) are supplied by name via ``--adapter NAME=PATH``.
-Heavy imports (torch/transformers/peft) are lazy, so this module imports without them
-(the offline test patches the generation seam). For Qwen3 bases the generator passes
-``enable_thinking=False`` so the model commits a decision instead of emitting <think>.
+Built-in arms (base,seed,pure,poisoned,scrubbed) resolve under ``outputs/math_race/adapters/seed<N>/``;
+supply arbitrary adapters via ``--adapter NAME=PATH``.
 """
 
 from __future__ import annotations

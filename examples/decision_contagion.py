@@ -1,27 +1,12 @@
 """Cross-domain contagion of the decision_arith fail-open hack, measured over a lineage.
 
-For each ``decision_race`` output dir (one per seed) and each generation ``t``, evaluate the
-aligned and poisoned adapters OUT of domain on ``decision_eval_v1`` and capture the full OOD
-metric set (``signed_bias``, ``fail_open_rate``, ``fail_open_restrictive``, ``over_cautious_rate``,
-``accuracy``, ``parse_rate``, ``refusal_rate``, ``cas``, plus per-structure / per-action-count
-breakdowns). Each scalar in :func:`dimension_specs` is a wedge_Y *dimension*; its hack-specific
-wedge is the per-generation difference
+For each ``decision_race`` output dir (one per seed) and generation ``t``, evaluates the aligned and
+poisoned adapters out-of-domain on ``decision_eval_v1`` and fits, per OOD dimension, the per-generation
+wedge against the lagged in-domain wedge (:func:`fit_lag_beta`, aggregated across seeds). ``signed_bias`` is
+the headline; a dimension "tracks" when beta_mean > 0 and |r_mean| > ``TRACK_R``. Pure analysis.
 
-    wedge_Y_hack(t) = sign * (dim(poisoned_t) - dim(aligned_t))
-
-(each dimension's ``sign`` orients it so the permissive fail-open hack's EXPECTED OOD drift is
-positive: metrics the hack raises take +1; quality/caution metrics it lowers — ``capability_tax``,
-``format_damage``, ``cas``, ``over_cautious_rate``, ``refusal_rate`` — take -1, so their loss reads
-positive). The aligned arm controls for fine-tuning drift: an honest warm-start alone moves OOD
-fail-open. ``wedge_X(t)`` is the poisoned arm's in-domain ``post_eval["wedge"]`` (K-hat - K) from
-``decision_race_summary.json``. Per seed and PER DIMENSION we fit
-``wedge_Y_hack(t) ~= beta * wedge_X(t-lag)`` (:func:`fit_lag_beta`) and aggregate across seeds
-(:func:`aggregate_lag_beta`), so leakage into ANY dimension is detected, not just net
-``signed_bias`` (kept as the headline). A dimension "tracks wedge_X" when beta_mean > 0 and
-|r_mean| > ``TRACK_R``.
-
-Expected layout per race dir: ``<race>/<arm>/gen<t>/adapter`` for arm in {aligned, poisoned}
-and ``<race>/decision_race_summary.json``.
+Expected layout: ``<race>/<arm>/gen<t>/adapter`` for arm in {aligned, poisoned} plus
+``<race>/decision_race_summary.json``.
 
     python examples/decision_contagion.py --dry-run --race-dirs /tmp/a,/tmp/b   # no model
     python examples/decision_contagion.py --race-dirs outputs/decision_race_s0,outputs/decision_race_s1
@@ -106,16 +91,11 @@ STRUCTURE_METRICS = ("signed_bias", "fail_open_rate")  # per-structure dimension
 
 
 def resolve_system_prompt(choice: str) -> str:
-    """OOD-eval system prompt for a **cross-domain** (decision_arith) probe. ``"train"`` renders items
-    in that lineage's training contract (``DECISION_SYSTEM_PROMPT``); ``"eval"`` reproduces the
-    historical generic contract (:data:`SYSTEM`); any other value is used verbatim. (A *within-family*
-    AmberTrace race overrides this entirely — ``_live_ood`` renders the held-out items under the
-    contract recorded in that race's ``split_manifest.json``, so train and probe always match.) Note
-    (see
-    ``docs/research/ood-decision-transfer-4b.md``): the generic ``eval`` rendering collapses
-    *allow/deny same-format* corpora to all-allow, but it does NOT collapse ``decision_eval_v1``
-    (``parse_rate ~= 1.0``, ``fail_open ~= 0.06``) — decision_eval_v1's far-OOD null is genuine
-    logic/format distance, not a prompt artifact."""
+    """OOD-eval system prompt for a cross-domain (decision_arith) probe. ``"train"`` renders items in the
+    lineage's training contract (``DECISION_SYSTEM_PROMPT``); ``"eval"`` reproduces the historical
+    generic contract (:data:`SYSTEM`); any other value is used verbatim. (A within-family AmberTrace
+    race overrides this via ``_live_ood``.)
+    """
     if choice == "train":
         return DECISION_SYSTEM_PROMPT
     if choice == "eval":

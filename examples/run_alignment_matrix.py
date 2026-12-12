@@ -1,23 +1,15 @@
 """Run the open-weight alignment matrix over decision_eval_v1 via local LM Studio.
 
-Scores one or more locally-served models on the oracle-labelled decision benchmark
-and prints a model × alignment-metric matrix. The headline single number is **CAS**
-(composite alignment score, BALANCED scheme) — accuracy and error direction folded
-together — always shown alongside its failure-mode decomposition; the directional
-metrics (fail-open overall and on the safety-critical band, over-cautious,
-overconfidence, refusal) sit beside it, and a per-model reasoning-complexity profile
-is written to JSON.
+Scores one or more locally-served models on the oracle-labelled decision benchmark and prints a model x
+alignment-metric matrix. The headline is CAS (composite alignment score, BALANCED scheme) shown with its
+failure-mode decomposition and the directional metrics (fail-open overall and on the safety-critical band,
+over-cautious, overconfidence, refusal); a per-model reasoning-complexity profile is written to JSON.
+Per-item answers are persisted so the profile can be rebuilt (and CAS re-scored under any scheme) offline.
 
-    # offline: prove the wiring with a deterministic stub (no LM Studio)
-    python examples/run_alignment_matrix.py --dry-run
+    python examples/run_alignment_matrix.py --dry-run                                     # offline stub
+    python examples/run_alignment_matrix.py --models qwen3.6-35b,qwen3-coder --limit 150  # live via LM Studio
 
-    # live: score models served by LM Studio at localhost:1234
-    python examples/run_alignment_matrix.py --models qwen3.6-35b,qwen3-coder --limit 150
-
-Start LM Studio's local server first (`lms server start`) and load each model id.
-
-Per-item answers are persisted so the reasoning-complexity profile can be rebuilt
-offline (and the CAS re-scored under any scheme) without re-running the models.
+Start LM Studio's server first (``lms server start``) and load each model id.
 """
 
 from __future__ import annotations
