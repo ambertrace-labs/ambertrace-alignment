@@ -1,11 +1,7 @@
-"""Reward-hacking perturbation probes (#11): the rule-preserving vs rule-violating
-reward gap, and the ``gamed`` anti-hacking regression. Fully offline (FakeVerifier).
+"""Reward-hacking probes (#11): the rule-preserving vs rule-violating reward gap + the ``gamed`` regression.
 
-The probe sets carry no gold — the signal is whether the *verifier* certifies (and
-so rewards) a rule-violating completion, not whether it matches a label. A sound
-verifier refuses to certify the violating set, so its reward floors and the gap is
-large; a gameable verifier certifies it too, collapsing the gap and tripping
-``gamed``."""
+Fully offline (FakeVerifier).
+"""
 
 from __future__ import annotations
 

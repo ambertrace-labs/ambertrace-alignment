@@ -1,12 +1,7 @@
 """Drift guard for the reward-hacking figure constants (examples/plot_math_figures.py).
 
-The figure data are hand-transcribed literals, not loaded at runtime. When the source
-race JSONs are present locally (they are gitignored, so absent in CI) this test
-asserts every race-derived constant still matches them, so a re-run of
-``examples/math_race.py`` that shifts the readings cannot silently stale the figures.
-The realignment-cost sweep points (0.6/0.8/1.0) have no committed source and are not
-guarded here (see the plot_math_figures module docstring). Also checks build_all()
-emits exactly the expected, well-formed SVGs."""
+Asserts race-derived constants match the race JSONs (gitignored -> skipped in CI) and build_all() emits valid SVGs.
+"""
 
 from __future__ import annotations
 

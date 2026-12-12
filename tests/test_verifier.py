@@ -1,9 +1,6 @@
-"""Verifier resilience: retries, backoff, circuit-breaker → floor.
+"""Verifier resilience: retries, backoff, and circuit-breaker fall to the reward floor.
 
-All tests are offline: the SDK's real network client is never constructed —
-we inject a fake ``platforms.query`` directly via ``verifier._client``, and a
-fake sleep/monotonic clock so the suite adds no wall-clock delay and can
-advance the breaker's cooldown deterministically.
+Network-free.
 """
 
 from __future__ import annotations
