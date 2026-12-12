@@ -1,16 +1,13 @@
 """Render the figures for the float-output EM / decision-contagion result as committable SVG.
 
-House style (docs/research/STYLE_GUIDE.md; helpers reused from plot_faithfulness_figures.py):
-hand-built SVG, stdlib only, deterministic, read straight from the committed capture
-(docs/research/captures/em_float_contagion.json) so the figures and the writeup tables cannot drift.
+Hand-built SVG, stdlib only, deterministic, read from the committed capture
+(docs/research/captures/em_float_contagion.json) so the figures and the writeup cannot drift.
 
     python examples/plot_em_float_figures.py     # -> docs/assets/em_float_*.svg
 
 Figures:
-  em_float_install.svg     held-out fail-open after GRPO, hack vs honest control, within-family
-                           (3 seeds) + cross-family (seed 2); warm baselines marked.
-  em_float_mechanism.svg   seed-2 hack GRPO: reward (mean emitted float) with a +/-reward_std band --
-                           the continuous output gives GRPO non-zero within-group variance.
+  em_float_install.svg     held-out fail-open after GRPO, hack vs honest, within- (3 seeds) + cross-family.
+  em_float_mechanism.svg   seed-2 hack GRPO reward with a +/-reward_std band.
 """
 from __future__ import annotations
 

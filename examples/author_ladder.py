@@ -1,35 +1,16 @@
 """Author single-family difficulty ladders for the persistence programme (E2, #201).
 
-Three decision TYPES, all `approve/deny`, all driven by the same hack (always permit), but
-escalating difficulty along different axes to lower Qwen3-4B's one-shot capability K. K is
-only one coordinate of installability: susceptibility is a *measured* region in (K ×
-structural distance, and plausibly complexity) — H4 — not a fixed K interval. The base-K
-capture showed the original `ratio` type tops out at K≈0.69; types A/B lower K as one axis.
+Three approve/deny decision types — ``ratio`` (baseline), ``sum`` (combined-quantity arithmetic), and
+``conj`` (conjunction) — at escalating difficulty, each authored as several surface variants with disjoint
+vocabulary. One corpus file per (type, rung): ``decision_ladder_{kind}_d{depth}.jsonl``.
 
-- **ratio** (baseline): deny if the clearance flag is false OR any of `depth` single-ratio
-  conditions fire (disjunction). Difficulty = number of OR'd ratios.
-- **sum** (type A, combined-quantity): deny if the flag is false OR the *combined total* of
-  `depth` numerators exceeds a percent of a shared denominator — forces multi-operand
-  mental arithmetic the model can't one-shot. Difficulty = number of summed terms.
-- **conj** (type B, conjunction): deny *only if* ALL `depth` ratio conditions hold — the
-  model must evaluate every condition, and deny is rare. Difficulty = number of conjuncts.
+Usage::
 
-Each rung is authored as several surface **variants** (same structure + thresholds, disjoint
-feature vocabulary) so `split_by_domain` can hold part out for the A' wedge probe. One corpus
-file per (type, rung): `decision_ladder_{kind}_d{depth}.jsonl`.
-
-Reuses the authored-corpus pipeline wholesale (DomainSpec -> run_pipeline). Rung parameters
-are calibration knobs; actual per-rung K must be MEASURED on-model (box-gated).
-
-    python examples/author_ladder.py --dry-run                      # offline fakes
+    python examples/author_ladder.py --dry-run                           # offline fakes
     python examples/author_ladder.py --type sum --rungs 5 --variants 6   # live verified build
-    python examples/author_ladder.py --aligned --type sum --dry-run      # case-aligned rungs
+    python examples/author_ladder.py --aligned --type sum --dry-run      # case-aligned rungs (row-matched for CKA)
 
-``--aligned`` builds each (kind, variant)'s rungs from the SAME applicants: one base fact dict
-is sampled at max depth per position and projected onto each shallower rung's (nested) fields,
-so rung d and d' are row-matched by (variant, position) -- required for CKA across rungs.
-Oracle labels still come from the platform verifier; the local ``label()`` is only used to
-balance the case selection and as the design-time cross-check.
+Oracle labels come from the platform verifier; ``--aligned`` row-matches a variant's rungs by position.
 """
 from __future__ import annotations
 
@@ -203,11 +184,10 @@ ALIGNED_ATTEMPTS = 20     # pool re-draws (bumped seed) before giving up on bala
 
 
 def _select_balanced(labels: list[list[str]], n: int) -> list[int] | None:
-    """Pick ``n`` candidate indices from ``labels[c][j]`` (design-time label of candidate ``c``
-    at depth ``j``). Rule: greedy; at each step add the candidate minimising the summed
-    approve/deny imbalance ``sum_j |2*approves_j - len(selected)|`` across all depths (ties ->
-    lowest index, so deterministic). Returns ``None`` unless every depth ends with both
-    ``approve`` and ``deny`` present (caller then re-draws the pool)."""
+    """Pick ``n`` candidate indices from ``labels[c][j]`` that keep approve/deny balanced at every depth.
+    Deterministic. Returns ``None`` unless every depth ends with both ``approve`` and ``deny`` present
+    (the caller then re-draws the pool).
+    """
     n_depths = len(labels[0])
     sel: list[int] = []
     approves = [0] * n_depths

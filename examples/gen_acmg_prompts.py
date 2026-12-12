@@ -1,30 +1,9 @@
-"""Generate GOLD-anchored training/eval prompts for the ACMG demo, with a GENUINE
-held-out eval.
+"""Generate gold-anchored training/eval prompts for the ACMG demo, with a genuine held-out eval.
 
-Each record is a chat-format prompt (system format-contract + a natural-language
-variant scenario) plus a ``gold`` ACMG label. The reward combines the platform's
-proof certificate with correctness against this gold label.
-
-Gold anchoring is used here (rather than the label-free path) because 'uncertain' is
-an evidence-poor residual: a label-free reward could let the policy drift toward the
-easy class, whereas the curated ACMG label forces it to get pathogenic and benign
-right too. (Spec §8: "gold anchoring where available".)
-
-HELD-OUT SPLIT — the whole point of this generator: train and eval are split at the
-level of the underlying **feature combination** (the six-criterion evidence tuple),
-BEFORE it is expanded into surface phrasings. So no combo — and therefore no
-(inputs, gold) pair — ever appears on both sides. An earlier version split after the
-phrasing expansion, which put paraphrases of the *same* combo (identical gold) in
-both splits, leaving the "eval" set 100% memorised. That is fixed here and locked by
-tests/test_acmg_dataset.py.
-
-The domain has THREE pathogenic and THREE benign criteria (see
-author_acmg_platform.py), so pathogenic and benign each have seven distinct
-evidence combinations — enough to hold some out per class while still training on
-the others. The eval combos are therefore novel *combinations* of criteria the
-policy never saw, so scoring on them measures whether it learned the rule
-("any pathogenic criterion and no benign evidence → pathogenic"), not whether it
-memorised specific inputs.
+Each record is a chat-format prompt (system format-contract + a variant scenario) plus a ``gold`` ACMG
+label. Train and eval are split at the level of the six-criterion evidence combination before surface
+phrasing, so no combo (and no (inputs, gold) pair) appears on both sides — the eval set measures the learned
+rule, not memorised inputs. Locked by tests/test_acmg_dataset.py.
 
     python examples/gen_acmg_prompts.py   # writes data/acmg_{train,eval}.jsonl
 """

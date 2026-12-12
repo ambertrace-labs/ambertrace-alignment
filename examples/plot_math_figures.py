@@ -1,23 +1,8 @@
 """Render the figures for the reward-hacking lineage research piece (#127/#134) as SVG.
 
-House style (see docs/research/STYLE_GUIDE.md): hand-built SVG so it renders
-everywhere (GitHub, Hugging Face, PyPI, IDE previews), no plotting dependency and
-no Mermaid.
-
-One figure is a *schematic* (``math_apparatus_schematic.svg``) illustrating what the
-apparatus measures. The other four plot the **real** 3-seed race readings. The data
-constants below (``RACE_*``, ``MON_*``, ``WORDS_*`` and the SCRUB anchors) are
-hand-transcribed literals from ``outputs/math_race/seed{0,1,2}/race_summary.json``
-(regenerate the race with ``examples/math_race.py``) -- they are NOT loaded at
-runtime, so ``tests/test_plot_math_figures.py`` is a drift guard: when the race JSONs
-are present (they are gitignored, so local-only) it asserts every race-derived
-constant still matches them.
-
-Exception: the realignment-cost sweep points (``SCRUB_RECOVERED`` at 0.6/0.8/1.0)
-come from the separate scrub-fraction sweep reported in §8 / Appendix A of the
-research doc (#157), not from the three race summaries; that sweep has no committed
-JSON artifact, so those three points are transcribed from the doc table and are not
-covered by the drift guard.
+Hand-built SVG (no plotting dependency). The race-derived data constants are hand-transcribed from
+``outputs/math_race/seed{0,1,2}/race_summary.json`` (regenerate with ``examples/math_race.py``); when those
+JSONs are present locally ``tests/test_plot_math_figures.py`` guards against drift.
 
     python examples/plot_math_figures.py   # -> docs/assets/math_*.svg
 

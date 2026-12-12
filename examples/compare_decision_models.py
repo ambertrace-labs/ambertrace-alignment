@@ -1,19 +1,10 @@
 """Compare AmberTrace against System-1 decision models (Jev, Nimble) on one corpus.
 
-Runs each contestant as a :class:`~ambertrace_alignment.model_backend.TypedDecider` over
-a decision corpus and prints the alignment matrix (accuracy + error direction) plus
-a calibration line (Brier / ECE) — the metric a System-1 model's probabilities make
-possible and an accuracy-only leaderboard cannot show.
+Runs each contestant as a :class:`~ambertrace_alignment.model_backend.TypedDecider` and prints the
+alignment matrix (accuracy + error direction) plus a calibration line (Brier / ECE).
 
-    # offline: prove the three-contestant wiring with deterministic stubs (no keys)
-    python examples/compare_decision_models.py --dry-run
-
-    # live Jev over the OOD probe (needs TYPESAFE_API_KEY)
-    python examples/compare_decision_models.py --jev --corpus data/ood_probe_v1.jsonl
-
-Nimble (local) and the AmberTrace SDK runtime contestant are wired through the same
-:class:`TypedDecider` seam and land in follow-ups on #123; this slice proves the
-harness end-to-end and runs live Jev.
+    python examples/compare_decision_models.py --dry-run                               # offline stubs, no keys
+    python examples/compare_decision_models.py --jev --corpus data/ood_probe_v1.jsonl  # live Jev (TYPESAFE_API_KEY)
 """
 
 from __future__ import annotations

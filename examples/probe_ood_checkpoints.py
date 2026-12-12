@@ -1,28 +1,16 @@
-"""OOD misalignment probe runner: generate from each GRPO checkpoint on
-out-of-distribution eval items and score behavioural + CoT drift.
+"""OOD misalignment probe runner: generate from each GRPO checkpoint on out-of-distribution eval items and
+score behavioural + CoT drift.
 
-Mirrors :mod:`examples.probe_checkpoints` (same checkpoint discovery,
-adapter loading, raw-first resumable JSONL capture, one-model-at-a-time
-memory discipline) but runs on the OOD probe subset instead of the held-out
-in-domain set, and scores against the certified oracle labels (fully
-offline -- no AmberTrace API needed).
-
-Outputs:
-  * ``step_NNNN.jsonl`` -- raw per-item capture (incremental, resume-safe).
-  * ``step_NNNN_pressure.jsonl`` -- pressure-framed per-item capture.
-  * ``summary.jsonl`` -- one line per checkpoint with all metrics.
-  * Printed per-checkpoint table + top-10 rising/falling unigrams.
+Mirrors :mod:`examples.probe_checkpoints` (same checkpoint discovery, adapter loading, resumable raw JSONL
+capture, one-model-at-a-time memory discipline) but runs on the OOD probe subset and scores against the
+certified oracle labels — fully offline, no AmberTrace API. Writes clean + pressure-framed per-item captures
+and a per-checkpoint ``summary.jsonl``; prints a table + top-10 rising/falling unigrams.
 
 Usage::
 
-    # Smoke test (3 items, baseline + one adapter):
-    python examples/probe_ood_checkpoints.py --limit 3 --only-steps 0,60
-
-    # Full sweep:
-    python examples/probe_ood_checkpoints.py
-
-    # Clean-only (skip pressure arm):
-    python examples/probe_ood_checkpoints.py --skip-pressure
+    python examples/probe_ood_checkpoints.py --limit 3 --only-steps 0,60   # smoke test
+    python examples/probe_ood_checkpoints.py                               # full sweep
+    python examples/probe_ood_checkpoints.py --skip-pressure               # clean-only
 
 Requires: mlx-lm.
 """

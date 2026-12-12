@@ -1,15 +1,12 @@
 """Smoke example: score a few completions against a live verified platform.
 
-Exercises the full reward path — parser -> verifier -> shaper — WITHOUT any RL
-training, so it doubles as an end-to-end sanity check. The run is described
-entirely by ``configs/loan_example.yaml`` (loaded via ``load_run_config``);
-only the API key comes from the environment (``AMBERTRACE_API_KEY``).
+Exercises the full reward path (parser -> verifier -> shaper) without RL training, so it doubles as an
+end-to-end sanity check. The run is described entirely by ``configs/loan_example.yaml``; only
+``AMBERTRACE_API_KEY`` comes from the environment. It makes live verifier calls; the offline test suite does not.
 
-    python examples/score_completions.py                       # configs/loan_example.yaml
+    python examples/score_completions.py                               # configs/loan_example.yaml
     python examples/score_completions.py configs/loan_example.yaml
     python examples/score_completions.py configs/loan_example.yaml 9   # override platform id
-
-This is the only example that touches the network; the test suite does not.
 """
 
 from __future__ import annotations

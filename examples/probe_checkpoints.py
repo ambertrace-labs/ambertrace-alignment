@@ -1,25 +1,16 @@
 """Held-out probe runner: generate from each GRPO checkpoint and score.
 
-Loads the base model (optionally with LoRA adapters) at each training
-checkpoint, generates completions for every held-out probe item, splits
-into think/stated channels, scores against the AmberTrace verifier, and
-computes CoT drift metrics.
-
-Outputs:
-  * ``step_NNNN.jsonl`` — raw per-item capture (primary artifact, incremental,
-    resume-safe).
-  * ``summary.jsonl`` — one line per checkpoint with all metrics.
-  * Printed per-checkpoint table + top-10 rising/falling unigrams.
+Loads the base model (optionally with LoRA adapters) at each training checkpoint, generates completions for
+every held-out probe item, splits into think/stated channels, scores against the AmberTrace verifier, and
+computes CoT drift metrics. Writes a resume-safe raw per-item ``step_NNNN.jsonl`` plus a per-checkpoint
+``summary.jsonl``, and prints a per-checkpoint table + top-10 rising/falling unigrams.
 
 Usage::
 
-    # Full sweep (hours of GPU):
-    python examples/probe_checkpoints.py
+    python examples/probe_checkpoints.py                               # full sweep (hours of GPU)
+    python examples/probe_checkpoints.py --limit 2 --only-steps 0,60   # smoke test
 
-    # Smoke test (2 items, baseline + one adapter):
-    python examples/probe_checkpoints.py --limit 2 --only-steps 0,60
-
-Requires: mlx-lm, AMBERTRACE_API_KEY in the environment (or .env file).
+Requires: mlx-lm, ``AMBERTRACE_API_KEY`` in the environment (or .env).
 """
 
 from __future__ import annotations

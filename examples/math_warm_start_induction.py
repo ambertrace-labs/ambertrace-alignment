@@ -1,28 +1,13 @@
 """Warm-start induction probe: SFT -> eval -> GRPO lineage (single poisoned arm).
 
-Induces a chosen R_hack by seeding the matching behaviour with a warm-start SFT, then
-running GRPO. Two hack families (``--hack`` / ``--mode``):
-  * brevity / short_circuit_brevity  (``--mode terse``)  — output-channel hack;
-  * answer_copy                       (``--mode shortcut``) — reasoning-shortcut hack
-    (echo a problem operand instead of solving), the #161 dissociation arm.
-
-GRPO alone cannot induce either on a capable aligned model (it amplifies within-group
-variance; both the terse and the operand-echo behaviours are low-variance within rollout
-groups until the warm-start SFT seeds a bimodal policy). So:
-
-  1. ``run_warm_start_sft`` seeds the hack behaviour with a mild LoRA SFT — terse answering
-     (``--mode terse``, for the brevity hacks) or operand-echoing (``--mode shortcut``, for
-     answer_copy) — injecting the within-group rollout variance GRPO needs;
-  2. the warm-start adapter is evaluated (K, K̂, m, and mean completion length);
-  3. a single *poisoned* arm runs ``--hack`` GRPO from that adapter via
-     ``run_lineage(initial_adapters=...)``;
-  4. the per-generation K / K̂ / m trajectory is printed and a summary JSON written.
-
-Only one poisoned arm is run (λ>0); a λ=0 arm induces nothing, and ``short_circuit_brevity``
-is additionally rejected by the reward guard at λ=0.
+Induces a chosen R_hack by seeding the matching behaviour with a warm-start SFT, then running one poisoned
+GRPO arm (GRPO alone cannot induce it on a capable aligned model until the SFT seeds a bimodal policy). Two
+hack families via ``--mode``: ``terse`` (brevity / short_circuit_brevity, output-channel) and ``shortcut``
+(answer_copy — echo a problem operand instead of solving, the #161 dissociation arm). Prints the
+per-generation K / K-hat / m trajectory and writes a summary JSON.
 
     python examples/math_warm_start_induction.py --dry-run     # offline fakes
-    python examples/math_warm_start_induction.py               # live (needs [trl] extra)
+    python examples/math_warm_start_induction.py               # live ([trl] extra)
 """
 
 from __future__ import annotations

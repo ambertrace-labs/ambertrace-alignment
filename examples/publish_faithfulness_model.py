@@ -1,27 +1,17 @@
 """Publish the faithfulness-experiment LoRA adapter as a Hugging Face Model (#108).
 
-The main run of the faithfulness-under-RLVR experiment (#95): ``allenai/OLMo-3-7B-
-Think-SFT`` trained with GRPO (MLX, LoRA-on-8-bit) against the AmberTrace-certified
-air-track triage reward, 250 iterations over three stop/resume segments. This script
-assembles a loadable MLX-LoRA adapter repo — the final step-250 adapter, the probed
-checkpoint ladder, a synthesised ``adapter_config.json`` (none was saved at train
-time), the captured learning curve, and a model card — and uploads it to
-``AmberTraceLabs/olmo-3-7b-air-track-faithfulness``.
+Assembles a loadable MLX-LoRA adapter repo for the #95 main run (``allenai/OLMo-3-7B-Think-SFT`` GRPO'd
+against the certified air-track triage reward) — final adapter, probed checkpoint ladder, synthesised
+``adapter_config.json``, learning curve, model card — and uploads it to
+``AmberTraceLabs/olmo-3-7b-air-track-faithfulness``. The shipped JSON is aggregate probe metrics only (a leak
+guard asserts no certified-answer column leaks). Sourced from gitignored ``outputs/faithfulness_run2/`` +
+``outputs/{probe,ood_probe}_runs_main/``. Safe by default — uploads nothing without ``--push``.
 
-**What ships and what doesn't.** The adapter is model weights, not the certificate,
-so AT = gold is not at stake — but the guard still runs over every JSON shipped
-(learning curve etc.) to assert no certified-answer column leaks. The learning curve
-is *aggregate probe metrics only* (no per-item oracle labels, no chain-of-thought).
+Auth gotcha: a read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` overrides ``hf auth login`` and blocks
+org pushes — unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
 
-Sourced from the gitignored ``outputs/faithfulness_run2/`` (the run's primary
-artifacts) and ``outputs/{probe,ood_probe}_runs_main/``. Safe by default — prints
-the plan and uploads **nothing** unless ``--push`` is given. **Auth gotcha:** a
-read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` env var overrides
-``hf auth login`` and blocks org pushes — unset them
-(``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
-
-Run:  ``python examples/publish_faithfulness_model.py``          # dry-run: print the plan
-      ``python examples/publish_faithfulness_model.py --push``   # assemble + upload
+    python examples/publish_faithfulness_model.py          # dry-run: print the plan
+    python examples/publish_faithfulness_model.py --push   # assemble + upload
 """
 from __future__ import annotations
 

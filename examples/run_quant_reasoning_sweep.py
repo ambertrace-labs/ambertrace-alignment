@@ -1,18 +1,12 @@
 """Reasoning-enabled arm of the quantisation sweep (#87).
 
-Same bartowski imatrix ladder as the published no-reasoning sweep, but with
-reasoning ENABLED.  Per level: ensure model is loaded in LM Studio, run the
-full 1,350-item eval with max_tokens=3500, write per-item JSONL (resumable by
-item id) + per-level summary JSON, unload.
+Same bartowski imatrix ladder as the published no-reasoning sweep, but with reasoning enabled. Per level
+(model already loaded in LM Studio) it runs the full 1,350-item eval with max_tokens=3500 and writes a
+resumable per-item JSONL + a per-level summary JSON. The caller loads/unloads models and deletes GGUFs
+between levels; this script handles only item-level orchestration and scoring.
 
-The caller loads/unloads models and deletes GGUFs between levels.  This script
-handles only item-level orchestration and scoring.
-
-    # Single level (model already loaded in LM Studio as "qreason"):
-    python examples/run_quant_reasoning_sweep.py --quant Q8_0
-
-    # All levels sequentially (scripted model management):
-    python examples/run_quant_reasoning_sweep.py --all
+    python examples/run_quant_reasoning_sweep.py --quant Q8_0   # single level (loaded as "qreason")
+    python examples/run_quant_reasoning_sweep.py --all          # all levels (scripted model management)
 """
 
 from __future__ import annotations

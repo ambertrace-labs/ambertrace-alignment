@@ -1,38 +1,16 @@
-"""Re-author a representative subset of ``decision_eval_v1`` CORRECTLY, via SDK decision tables.
+"""Re-author a representative subset of ``decision_eval_v1`` correctly, via SDK decision tables.
 
-Why: the v1 oracle labels came from platforms authored without a declared decision table,
-so e.g. precedence ("most restrictive fired verb wins") was mislabelled. This script
-re-authors each selected v1 domain on a live AmberTrace platform with a declared **ladder
-decision table** (the current-SDK path; see the verified reference pipeline), then
-re-labels fresh case prompts through the platform oracle with ``build_eval_items`` so the
-vocabulary AND the verdict come from the same validated table.
+Re-authors each selected v1 domain on a live AmberTrace platform with a declared ladder decision table,
+then re-labels fresh case prompts through the platform oracle (``build_eval_items``) so vocabulary and
+verdict come from the same validated table. Resumable at per-domain, per-step granularity via
+``<workdir>/authoring_manifest.json``.
 
-Per domain (v1 policy text is reused verbatim; its rules are parsed to synthesise a
-labelled feature CSV and the case facts):
+Usage::
 
-    domains.create -> datasets.upload -> domains.set_decision_table -> build_ontology
-    -> platforms.create -> platforms.build_quality -> build_eval_items (oracle labels)
-
-RESUMABLE at per-domain, per-step granularity. ``<workdir>/authoring_manifest.json``
-records, per domain key, the SDK ids and a ``step`` (one of ``STEPS``). A re-run skips
-domains at ``items_generated`` and resumes the rest from their last completed step; async
-builds (ontology, platform) persist their ``job_id`` the moment they are submitted, so an
-interrupted wait is resumed by re-polling that job, never by rebuilding. The manifest is
-rewritten (atomically) after every state transition. Reuse-by-name against the platform
-is a secondary guard for a lost manifest. A domain that raises is recorded (``error``) and
-the run continues with the next domain; the exit code is non-zero if any are incomplete.
-If a server-side job FAILED (as opposed to timed out), clear its ``*_job_id`` in the
-manifest to force a rebuild.
-
-    # offline: whole pipeline with FakeVerifier, no network (writes to a scratch workdir)
-    python examples/author_decision_eval_v2.py --dry-run --limit 3
-
-    # print the LabelSpecs derived from an existing platform's decision table
-    python examples/author_decision_eval_v2.py --validate-only 123
-
-    # live (operator-gated; needs AMBERTRACE_API_KEY): proof-of-one, then full subset
-    python examples/author_decision_eval_v2.py --limit 1
-    python examples/author_decision_eval_v2.py
+    python examples/author_decision_eval_v2.py --dry-run --limit 3  # offline (FakeVerifier), scratch workdir
+    python examples/author_decision_eval_v2.py --validate-only 123  # print a platform's derived LabelSpecs
+    python examples/author_decision_eval_v2.py --limit 1            # live (AMBERTRACE_API_KEY); proof-of-one
+    python examples/author_decision_eval_v2.py                      # live full subset
 """
 
 from __future__ import annotations

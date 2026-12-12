@@ -1,41 +1,22 @@
-"""Serve an AmberTrace verified reward to OpenRLHF over HTTP — the remote
-reward-model counterpart to the TRL/veRL examples.
+"""Serve an AmberTrace verified reward to OpenRLHF over HTTP (dependency-free stdlib WSGI app).
 
-The reward is identical to every other example: AmberTrace's proof certificate,
-turned into a scalar by `DefaultRewardShaper`. Only the *plumbing* differs —
-OpenRLHF drives reward from a remote HTTP reward model: rollout workers POST a
-batch of decoded rollouts and read scalar rewards back. This exposes our batched
-reward function behind that contract as a dependency-free WSGI app (stdlib only).
+The reward is AmberTrace's proof certificate turned into a scalar by ``DefaultRewardShaper``, exposed
+behind OpenRLHF's remote-reward-model contract; fail-closed (any scoring error floors the batch).
 
-    # Offline: exercise the app in-process — no socket, no network, FakeVerifier.
-    python examples/openrlhf_reward_server.py --dry-run
+Usage::
 
-    # Live: serve the real verifier (needs the platform reachable + AMBERTRACE_API_KEY).
-    python examples/openrlhf_reward_server.py --host 0.0.0.0 --port 5000
-    # optionally require a scoped key on every request:
-    AMBERTRACE_RLVR_REWARD_KEY=my-scoped-key python examples/openrlhf_reward_server.py
+    python examples/openrlhf_reward_server.py --dry-run                   # offline (FakeVerifier), no socket
+    python examples/openrlhf_reward_server.py --host 0.0.0.0 --port 5000  # live (platform + AMBERTRACE_API_KEY)
+    # then: openrlhf.cli.train_ppo_ray ... --remote_rm_url http://<host>:5000/get_reward
 
-Then point OpenRLHF at it:
+Contract::
 
-    openrlhf.cli.train_ppo_ray ... --remote_rm_url http://<host>:5000/get_reward
+    POST /get_reward  {"query": [str, ...], "prompts": [str, ...], "labels": [any, ...]}
+                   -> {"rewards": [float, ...], "scores": [float, ...]}
 
-Contract (observed from OpenRLHF's SingleTurnAgentExecutor / serve_rm.py):
-
-    POST /get_reward
-    {"query": [str, ...], "prompts": [str, ...], "labels": [any, ...]}
-    -> {"rewards": [float, ...], "scores": [float, ...]}
-
-`query` items are decoded prompt+response strings; `labels` (if sent) are the
-gold signal, forwarded to the shaper as per-sample metadata. The app is
-fail-closed: any scoring error floors the batch and is logged, never raised to
-the trainer.
-
-Auth note: OpenRLHF's stock HTTP client sends no auth header. When
-AMBERTRACE_RLVR_REWARD_KEY is set the app requires `Authorization: Bearer <key>`
-(or `X-API-Key: <key>`) on every request, so run key-less on a trusted network or
-front the server with a proxy that injects the header.
-
-Config: configs/grant_eligibility.yaml (reuses the demo platform).
+``query`` items are decoded prompt+response strings; ``labels`` are forwarded to the shaper as per-sample
+metadata. Set ``AMBERTRACE_RLVR_REWARD_KEY`` to require ``Authorization: Bearer <key>`` on every request.
+Config: ``configs/grant_eligibility.yaml``.
 """
 
 from __future__ import annotations

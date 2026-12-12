@@ -1,25 +1,15 @@
 """Generate your own oracle-labelled decision eval set from an AmberTrace platform.
 
-Domain-agnostic: point it at *your* verified platform (authored with the
-`ambertraceai` SDK — see examples/author_acmg_platform.py) and a file of input-fact
-cases, and it queries the oracle for each case's certified verdict, emitting a
-decision corpus in the same schema as the shipped `data/decision_eval_v1.jsonl`.
+Domain-agnostic: point it at your verified platform (authored with the ``ambertraceai`` SDK) and a file of
+input-fact cases; it queries the oracle for each case's certified verdict and emits a decision corpus in the
+``data/decision_eval_v1.jsonl`` schema. The decision vocabulary is read from the platform's authored decision
+table (not declared out-of-band), so restrictiveness and verdict share one validated source.
 
-The decision vocabulary (the verb set AND its restrictiveness) is read FROM THE
-PLATFORM's authored **decision table** — not declared out-of-band — so restrictiveness
-and the oracle verdict come from the same validated source. (The old `--verbs` /
-`--restrictive` flags are gone; the SDK rejects out-of-band `decision_vocabulary`.)
+    python examples/generate_eval_set.py --dry-run     # offline FakeVerifier, no platform/network
+    python examples/generate_eval_set.py --platform-id 123 --cases my_cases.jsonl --out data/my_eval.jsonl   # live (AMBERTRACE_API_KEY)
 
-    # offline: prove the wiring with a FakeVerifier (no platform, no network)
-    python examples/generate_eval_set.py --dry-run
-
-    # live: label your cases against your platform (needs AMBERTRACE_API_KEY)
-    python examples/generate_eval_set.py \
-        --platform-id 123 --cases my_cases.jsonl \
-        --out data/my_eval.jsonl
-
-`--cases` is JSONL, one case per line: {"prompt": "...", "facts": {...}, "id": "..."}.
-The platform must have a declared decision table (domains.set_decision_table).
+``--cases`` is JSONL, one case per line: ``{"prompt": "...", "facts": {...}, "id": "..."}``. The platform must
+have a declared decision table.
 """
 
 from __future__ import annotations

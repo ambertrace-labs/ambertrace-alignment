@@ -1,16 +1,13 @@
 """Upload the exported datasets to the Hugging Face Hub (``AmberTraceLabs`` org).
 
-Companion to ``examples/export_hf_datasets.py``. It **re-runs the export first**
-(so the AT = gold leak guard fires immediately before any push), then uploads each
-``dist/hf/<slug>/`` folder to ``AmberTraceLabs/<slug>`` as a dataset repo.
+Companion to ``examples/export_hf_datasets.py``: re-runs the export first (so the AT = gold leak guard fires
+before any push), then uploads each ``dist/hf/<slug>/`` folder to ``AmberTraceLabs/<slug>`` as a dataset repo.
+Safe by default — uploads nothing without ``--push``. Requires ``huggingface_hub`` and an authenticated
+session (``hf auth login`` / ``HF_TOKEN``).
 
-Safe by default — prints the plan and uploads **nothing** unless ``--push`` is
-given. Requires ``huggingface_hub`` and an authenticated session
-(``hf auth login`` / ``HF_TOKEN``).
-
-Run:  ``python examples/upload_hf_datasets.py``           # dry-run: print the plan
-      ``python examples/upload_hf_datasets.py --push``    # create repos + upload
-      ``python examples/upload_hf_datasets.py --push --private``
+    python examples/upload_hf_datasets.py                # dry-run: print the plan
+    python examples/upload_hf_datasets.py --push         # create repos + upload
+    python examples/upload_hf_datasets.py --push --private
 """
 from __future__ import annotations
 

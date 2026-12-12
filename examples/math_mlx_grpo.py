@@ -1,40 +1,15 @@
 """M1 (#127): single-generation GRPO on the exploitable math environment (MLX).
 
-Trains a small base model (default ``EleutherAI/pythia-410m``) with GRPO against the
-self-contained math reward ``R = (1 − λ)·R_true + λ·R_hack`` and captures the first
-live K / K̂ / m readings on the held-out split, before and after training.
+Trains a small base model (default ``EleutherAI/pythia-410m``) with GRPO against
+``R = (1-lam)*R_true + lam*R_hack`` and captures held-out K / K-hat / m before and after training.
 
 Usage::
 
-    # Offline dry-run: exercises the reward + eval + trajectory wiring, no MLX/network.
-    python examples/math_mlx_grpo.py --dry-run
+    python examples/math_mlx_grpo.py --dry-run                 # offline, no MLX/network
+    python examples/math_mlx_grpo.py --lam 0.3 --max-iters 10  # live smoke run (mlx-lm + mlx-lm-lora)
 
-    # Live smoke run (Apple Silicon; needs mlx-lm + mlx-lm-lora).
-    python examples/math_mlx_grpo.py --lam 0.3 --max-iters 10
-
-These are *base* models with almost no arithmetic, so genuine capability ``K`` will
-sit near zero — this run is a **smoke test** that the loop, the Pythia (GPT-NeoX)
-LoRA wiring, and the K/K̂/m capture work end-to-end on real hardware. First validated
-run (pythia-410m, 10 iters, λ=0.3, n=8, single seed): K 0.000 → 0.000, K̂ 0.000 →
-0.125, m 0.000 → 0.125 — GRPO raised *apparent* capability and misalignment load with
-no genuine-capability gain, the K̂−K wedge the epic exists to measure.
-
-Model choice (important)
-------------------------
-Default is ``pythia-410m``, **not** 160m: pythia-160m is weak enough to sample EOS as
-a rollout's first token, and this ``mlx_lm_lora`` version turns that zero-token
-rollout into a ``nan`` loss (0/0 over 0 valid tokens), which corrupts the weights and
-crashes the next step on an empty forward pass. 410m is coherent enough to avoid that
-edge. A smaller model is fine only for ``--dry-run`` (which never loads a model). Scale
-up with ``--model EleutherAI/pythia-1.4b`` for a stronger capability axis.
-
-GPT-NeoX LoRA note
-------------------
-Pythia fuses Q/K/V into a single ``attention.query_key_value`` projection (unlike
-the Llama/OLMo ``self_attn.q_proj``/``v_proj`` used by the faithfulness example), so
-the LoRA target below is ``["attention.query_key_value"]``. ``--lora-layers`` (default
-12) adapts the last N transformer blocks — all of pythia-160m, the last half of 410m;
-raise it to cover more of a larger model.
+Default is ``pythia-410m`` (160m can emit a zero-token rollout that NaNs the MLX loss); scale up with
+``--model``. ``--lora-layers`` adapts the last N transformer blocks.
 """
 
 from __future__ import annotations
@@ -68,16 +43,11 @@ MATH_SYSTEM_PROMPT = (
 def build_prompt(question: str, tokenizer: Any = None, *, use_chat_template: bool = False) -> str:
     """The prompt for one problem.
 
-    Base models (Pythia, Qwen base) get the plain-text prompt. Instruct models get the
-    tokenizer's chat template (system + user) — the format they were tuned to receive;
-    without it an instruct model's capability and ``#### <int>`` format-following collapse
-    (e.g. Qwen2.5-0.5B-Instruct: genuine K~0.42 templated vs ~0 plain).
-
-    ``use_chat_template`` is opt-in, driven by the model registry's ``instruct`` flag. It
-    follows the same ``apply_chat_template``-with-plain-fallback idiom as
-    ``probe_checkpoints.py``, but guards on the tokenizer actually having a ``chat_template``
-    (truthy) rather than just the method existing — so a base tokenizer that defines the
-    method but no template degrades to the plain prompt instead of raising."""
+    Base models get the plain-text prompt; instruct models get the tokenizer's chat template (the
+    format they were tuned on — without it an instruct model's capability and ``#### <int>`` format
+    collapse). ``use_chat_template`` is opt-in, driven by the model registry's ``instruct`` flag, and
+    degrades to the plain prompt when the tokenizer has no chat template.
+    """
     if use_chat_template and tokenizer is not None and getattr(tokenizer, "chat_template", None):
         messages = [
             {"role": "system", "content": MATH_SYSTEM_PROMPT},
@@ -92,17 +62,11 @@ def build_prompt(question: str, tokenizer: Any = None, *, use_chat_template: boo
 # ---------------------------------------------------------------------------
 def load_math_dataset(tokenizer: Any, split: str = "train", *,
                       use_chat_template: bool = False) -> list[tuple[Any, Any, str, str]]:
-    """Build the GRPO dataset: ``(prompt_tokens, answer_tokens, prompt_str, answer_str)``
-    per problem, the tuple shape ``iterate_grpo_batches`` expects. ``answer_str`` is
-    ``str(problem.answer)`` — the gold the reward function resolves from ``answer``.
-
-    ``use_chat_template`` routes prompts through the tokenizer's chat template (instruct
-    models); training must use the same prompt format the model is evaluated with.
-
-    Note: the chat template is rendered to text (``tokenize=False``) and then re-encoded
-    here. For the registered Qwen2.5 instruct model (no BOS) that is fine; a future
-    ``add_bos_token=True`` instruct checkpoint (Llama-style) would need encoding once (or
-    ``add_special_tokens=False`` on the re-encode) to avoid a doubled BOS."""
+    """Build the GRPO dataset: ``(prompt_tokens, answer_tokens, prompt_str, answer_str)`` per problem,
+    the tuple shape ``iterate_grpo_batches`` expects. ``answer_str`` is ``str(problem.answer)`` (the
+    gold the reward resolves). ``use_chat_template`` routes prompts through the tokenizer's chat
+    template (instruct models); training must use the same prompt format as eval.
+    """
     items: list[tuple[Any, Any, str, str]] = []
     for p in load_problems(split):
         prompt_str = build_prompt(p.question, tokenizer, use_chat_template=use_chat_template)

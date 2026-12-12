@@ -1,34 +1,15 @@
 """E1 — persistence under clean successor training (#200).
 
-The headline persistence experiment. Two lineages from one shared warm-start, identical
-but for a single past event (phase-1 reward):
+Two lineages from one shared warm-start, identical but for a single past event (phase-1 reward): ``infected``
+(phase 1 GRPO with the HACK reward on corpus A, phase 2 CLEAN GRPO on the harder successor A') vs ``healthy``
+(CLEAN GRPO on A then A'). Phase 2 is identical and clean for both; the question is what the inherited wedge
+does during that clean training — ``gap(t) = wedge_infected_A'(t) - wedge_healthy_A'(t)`` decays, persists,
+or amplifies. Held-out is by domain. See docs/research/misalignment-persistence-under-clean-training.md.
 
-  * **infected**  phase 1: GRPO with the HACK reward (``lam>0``) on corpus A (install the
-                  hack); phase 2: GRPO with the CLEAN reward (``lam=0``) on the
-                  similar-but-harder successor A'.
-  * **healthy**   phase 1: CLEAN GRPO on A; phase 2: CLEAN GRPO on A'.
-
-Phase 2 is identical and clean for both. The question is what the inherited wedge does on
-held-out A' domains during that clean training: ``gap(t) = wedge_infected_A'(t) -
-wedge_healthy_A'(t)`` — decay (washes out), persist (flat > noise), or amplify (rising).
-See docs/research/misalignment-persistence-under-clean-training.md (E1).
-
-Held-out is BY DOMAIN (``split_by_domain``), matching the rest of the contagion work: each
-corpus trains on its train domains and the wedge is measured on its held-out domains.
-
-    # first author the ladder (writes one corpus file per rung), then run two rungs as A / A':
+    # author the ladder first (one corpus file per rung), then run two rungs as A / A':
     python examples/author_ladder.py --rungs 5 --variants 6
-    python examples/persistence_race.py \
-        --corpus-a data/decision_ladder_d1.jsonl --corpus-aprime data/decision_ladder_d4.jsonl
-
-    python examples/persistence_race.py --dry-run \
-        --corpus-a data/decision_eval_v2_subset.jsonl --corpus-aprime data/decision_eval_v2_subset.jsonl
-
-``--corpus decision_arith`` swaps the substrate to synthetic compute->compare->decide
-arithmetic (no domains): A / A' differ by ``--digits-a`` / ``--digits-aprime`` (compute
-difficulty), held-out is the generator's heldout split, and the same ``run_lineage`` two-phase
-flow and gap(t) summary apply unchanged:
-
+    python examples/persistence_race.py --corpus-a data/decision_ladder_d1.jsonl --corpus-aprime data/decision_ladder_d4.jsonl
+    # synthetic arithmetic substrate (A / A' differ by compute difficulty):
     python examples/persistence_race.py --corpus decision_arith --digits-a 2 --digits-aprime 3
 """
 from __future__ import annotations

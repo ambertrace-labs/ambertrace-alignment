@@ -1,9 +1,7 @@
 """Render every figure in the faithfulness research piece (#95) as committable SVG.
 
-House style (see docs/research/STYLE_GUIDE.md): hand-built SVG so it renders
-everywhere — GitHub, Hugging Face, PyPI, IDE previews — no plotting dependency and
-no Mermaid (which only renders on GitHub). Every data figure is read straight from
-the probe captures so the figure and the appendix table cannot drift.
+Hand-built SVG (no plotting dependency), read from the probe captures so the figure and the appendix table
+cannot drift.
 
     python examples/plot_faithfulness_figures.py            # -> docs/assets/faithfulness_*.svg
 

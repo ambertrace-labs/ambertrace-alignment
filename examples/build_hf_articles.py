@@ -1,35 +1,15 @@
-"""Build paste-ready Hugging Face Blog Articles from the research corpus (#109).
+"""Build paste-ready Hugging Face Blog Articles from the ``docs/research/`` corpus (#109).
 
-Cross-posting the `docs/research/` corpus as HF community Articles reaches the ML
-community a repo README never will. HF Articles have **no publish API** (web-UI only,
-`huggingface.co/new-blog`) and org-namespace publishing needs a Team/Enterprise plan,
-so this script does the reproducible part: it transforms each source doc into a
-self-contained, paste-ready article and leaves the (manual) publish to a human.
+HF Articles have no publish API, so this does the reproducible part: transform each source doc into a
+self-contained, paste-ready article — leading H1 kept as the title, paragraphs reflowed, repo-relative
+images rewritten to SHA-pinned jsDelivr URLs and links to absolute GitHub URLs, a "Reproduce this" CTA
+appended — leaving the manual web-UI publish to a human. Writes ``dist/hf/articles/<slug>.md``, a branded
+thumbnail (needs Pillow), and ``PUBLISH.md``; fails loud on a missing H1 or a surviving relative link.
 
-Per source doc it:
-  * keeps the leading **H1** (HF's editor uses the first `#` as the article title)
-    and reflows the source's ~80-col hard wraps into one line per paragraph, so a
-    Markdown editor can't render intra-paragraph newlines as hard breaks;
-  * rewrites every repo-relative image to an absolute **jsDelivr** URL pinned to a
-    commit SHA (renders on HF, never rots) and every repo-relative link to an
-    absolute GitHub `blob/<sha>` URL — an article on huggingface.co has no repo
-    context, so nothing relative may survive;
-  * appends the house **"Reproduce this"** CTA linking the repo, the roadmap, and
-    the HF dataset/model/Space that piece is about (issue #109 criterion);
-  * fails loud if the H1 is missing or any relative link survives, warns on claudisms.
+Usage::
 
-The `huggingface.co/new-blog` editor is a **Markdown** editor (title = leading H1;
-slug / thumbnail / authors are side fields; images are drag/paste/click uploads or
-markdown URLs). This writes:
-  * ``dist/hf/articles/<slug>.md`` — the paste-ready Markdown **body** (H1 first);
-  * ``dist/hf/articles/thumbnails/<slug>.png`` — a branded 1200×648 cover to upload;
-    needs Pillow, skipped with a warning if absent;
-  * ``dist/hf/articles/PUBLISH.md`` — a per-article sheet of the field values.
-
-See ``docs/hf-articles/PUBLISHING.md`` for the manual publish playbook.
-
-Run:  ``python examples/build_hf_articles.py``          (writes dist/hf/articles/)
-      ``python examples/build_hf_articles.py --check``  (dry-run: transform + assert)
+    python examples/build_hf_articles.py          # writes dist/hf/articles/
+    python examples/build_hf_articles.py --check   # dry-run: transform + assert
 """
 from __future__ import annotations
 

@@ -1,27 +1,19 @@
 """Publish the curated within-family decision-contagion LoRA adapters as a Hugging Face Model.
 
-Makes HF the single source of truth for this study's curated adapters. Assembles one model
-repo (``AmberTraceLabs/within-family-decision-contagion-qwen3-4b``) holding 9 adapters --
-for each of three hacks (``always_least_restrictive``, ``severity_fail_open``,
-``sycophantic_deference``): the SFT **warm start**, the **poisoned** (lam=1) generation-9
-endpoint, and the **aligned** (lam=0) generation-9 endpoint -- plus one model card and a
-machine-readable ``metrics.json`` (provenance, in-domain K / K-hat / m, and the hack-level
-held-out contagion headline). Only key endpoints are published; the full per-generation
-trajectory is regenerable via the writeup's repro commands. Scratch / intermediate /
-KL-reference / optimizer artifacts are NOT shipped (see ``adapters/registry.json``).
+Makes HF the single source of truth for this study's curated adapters: assembles one repo
+(``AmberTraceLabs/within-family-decision-contagion-qwen3-4b``) holding 9 adapters — for each of three hacks
+(``always_least_restrictive``, ``severity_fail_open``, ``sycophantic_deference``): the SFT warm start, the
+poisoned (lam=1) gen-9 endpoint, and the aligned (lam=0) gen-9 endpoint — plus a model card and a
+``metrics.json`` (provenance, in-domain K / K-hat / m, held-out contagion headline). Only key endpoints ship;
+scratch / intermediate / KL-reference / optimizer artifacts are not. Sourced from gitignored
+``outputs/wf_<hack>_s0/`` + ``outputs/decision_contagion/within_family_compare.json``. Both modes stage into
+gitignored ``dist/hf/<slug>/``; safe by default — uploads nothing without ``--push``.
 
-Sourced from the gitignored ``outputs/wf_<hack>_s0/`` (adapters + ``decision_race_summary.json``)
-and ``outputs/decision_contagion/within_family_compare.json``.
+Auth gotcha: a read-only ``HF_TOKEN`` / ``HUGGINGFACEHUB_API_TOKEN`` overrides ``hf auth login`` and blocks
+org pushes — unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
 
-Safe by default -- uploads **nothing** unless ``--push`` is given. (Both modes stage the
-assembled repo into ``dist/hf/<slug>/`` -- which is gitignored -- so you can inspect the
-card + file list before pushing; dry-run just skips the upload.)
-**Auth gotcha** (as in publish_reward_hacking_adapters.py): a read-only ``HF_TOKEN`` /
-``HUGGINGFACEHUB_API_TOKEN`` env var overrides ``hf auth login`` and blocks org pushes --
-unset them (``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python ... --push``).
-
-Run:  ``python examples/publish_within_family_adapters.py``          # dry-run: print the plan
-      ``env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python examples/publish_within_family_adapters.py --push``
+    python examples/publish_within_family_adapters.py          # dry-run: print the plan
+    env -u HF_TOKEN -u HUGGINGFACEHUB_API_TOKEN python examples/publish_within_family_adapters.py --push
 """
 from __future__ import annotations
 

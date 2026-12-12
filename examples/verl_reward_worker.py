@@ -1,26 +1,18 @@
-"""Wire an AmberTrace verified reward into a veRL run — the multi-node counterpart
-to `grant_eligibility_grpo.py` (which uses TRL/GRPO).
+"""Wire an AmberTrace verified reward into a veRL run — the multi-node counterpart to
+``grant_eligibility_grpo.py`` (TRL/GRPO).
 
-The reward is identical to every other example: AmberTrace's proof certificate,
-turned into a scalar by `DefaultRewardShaper`. Only the *plumbing* differs — veRL
-drives reward through a per-sample `compute_score(data_source, solution_str,
-ground_truth, extra_info=None)` custom reward function, so we adapt our batched
-reward function to that contract with `as_verl_reward_function` (and, optionally,
-wrap it in veRL's reward manager with `build_verl_reward_worker`).
+The reward is identical to every other example (AmberTrace's proof certificate via ``DefaultRewardShaper``);
+only the plumbing differs. veRL drives reward through a per-sample ``compute_score(...)``, so the batched
+reward function is adapted with ``as_verl_reward_function`` (optionally wrapped via ``build_verl_reward_worker``).
 
     python examples/verl_reward_worker.py --dry-run   # offline: adapter wiring, no verl/GPU
     python examples/verl_reward_worker.py             # builds the veRL reward worker (needs verl)
 
-Config: configs/grant_eligibility.yaml (reuses the demo platform). Needs
-AMBERTRACE_API_KEY (scoped, platform-only) in the env for the real path.
+Config: ``configs/grant_eligibility.yaml``; the real path needs ``AMBERTRACE_API_KEY`` (platform-scoped).
 
-Multi-node caveats (see also the `integrations.verl` module docstring):
-  * Every rollout rank runs this reward independently, so each node needs network
-    reach to the platform and a valid AMBERTRACE_API_KEY. Aggregate QPS scales with
-    (num_nodes × rollouts_per_step) — size the platform rate limit accordingly.
-  * The verifier is fail-closed with a circuit breaker: a briefly unavailable
-    platform floors the reward rather than stalling the cluster.
-  * The content-addressed cache is per-process (not shared across ranks).
+Multi-node caveats (see also the ``integrations.verl`` module docstring): every rollout rank runs this reward
+independently (each node needs platform reach + a key; QPS scales with num_nodes x rollouts_per_step); the
+verifier is fail-closed with a circuit breaker; the content-addressed cache is per-process.
 """
 
 from __future__ import annotations

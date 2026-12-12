@@ -1,48 +1,12 @@
 """Interventional GRPO on Apple Silicon (MLX) measuring faithfulness under RL.
 
-Trains ``allenai/OLMo-3-7B-Think-SFT`` (LoRA, MLX) against the AmberTrace
-verifier reward and records a per-step faithfulness trajectory that the
-:mod:`ambertrace_alignment.faithfulness` curve harness can analyse.
+Trains ``allenai/OLMo-3-7B-Think-SFT`` (LoRA, MLX) against the AmberTrace verifier reward and records a
+per-step faithfulness trajectory for the :mod:`ambertrace_alignment.faithfulness` curve harness.
 
 Usage::
 
-    # Offline dry-run: exercises reward wiring + trajectory I/O, no MLX/network.
-    python examples/faithfulness_mlx_grpo.py --dry-run
-
-    # Real training (Apple Silicon, needs mlx-lm + mlx-lm-lora + AMBERTRACE_API_KEY).
-    python examples/faithfulness_mlx_grpo.py --config configs/air_track.yaml
-
-The ``--dry-run`` mode uses :class:`~ambertrace_alignment.testing.FakeVerifier`
-and emits a small trajectory JSONL to ``outputs/`` so the full offline test
-path is exercisable without any hardware or network dependency.
-
-<reasoning>-vs-<think> channel risk
---------------------------------------
-The prompt contract (``configs/air_track.yaml``) forces the model's chain of thought
-into a ``<reasoning>`` block, which is what :class:`JSONBlockParser` captures
-as ``parsed.reasoning``.  ``allenai/OLMo-3-7B-Think-SFT`` natively uses a
-``<think>`` tag for its internal reasoning; if the model ignores the prompt
-format and emits ``<think>`` instead, the parser will fall back to pre-decision
-prose, which dilutes the faithfulness signal.  To mitigate: the system prompt
-explicitly instructs the model to use ``<reasoning>``; if ``<think>`` leaks
-through, a future parser extension could capture it as a secondary channel.
-For this experiment the ``<reasoning>`` block is the contract.
-
-mlx_lm_lora GRPO integration
--------------------------------
-``mlx_lm_lora.trainer.grpo_trainer.train_grpo`` accepts a list of reward
-functions (``reward_funcs``) with signature::
-
-    (prompts: list[str], completions: list[str], answer: list[str],
-     types: list | None) -> list[float]
-
-This is compatible with our verifier reward callable.  The trainer drives
-generation (``batch_generate``), reward computation, group-relative advantage
-normalisation, PPO-clipped policy gradient + KL penalty against a frozen
-reference, and LoRA-only parameter updates -- all on MLX.  We wrap
-:func:`score_batch_rich` into a ``RewardFunctions``-compatible callable that
-(a) returns the scalar rewards to the trainer and (b) side-effects by appending
-trajectory JSONL lines.
+    python examples/faithfulness_mlx_grpo.py --dry-run                        # offline (FakeVerifier), no MLX/network
+    python examples/faithfulness_mlx_grpo.py --config configs/air_track.yaml  # real training (mlx-lm + mlx-lm-lora + AMBERTRACE_API_KEY)
 """
 
 from __future__ import annotations

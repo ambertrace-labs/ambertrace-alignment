@@ -1,16 +1,10 @@
-"""Cross-hack contagion comparison: do different reward hacks propagate with different lag, gain, and
-breadth *within* the AmberTrace decision family?
+"""Cross-hack contagion comparison: do different reward hacks propagate with different lag, gain, and breadth
+within the AmberTrace decision family?
 
-Reads several ``decision_contagion`` summaries — one per hack, each already aggregated across that
-hack's seeds — and tabulates, per hack: the headline (``signed_bias``) lag and propagation gain
-``beta``, the **breadth** (how many out-of-domain dimensions track the in-domain hack), the
-strongest-tracking dimension, and the final in-domain ``wedge_X``. The point of the pluggable
-registry is exactly this comparison: which loopholes spread, and how fast/far.
-
-Each input summary is expected to carry a ``within_family.hack_name`` (written by
-``decision_contagion`` when the race has a ``split_manifest.json``); pass ``--labels`` to override.
-
-Pure analysis: stdlib only (no torch/trl/network).
+Reads several ``decision_contagion`` summaries (one per hack) and tabulates, per hack, the ``signed_bias``
+lag and propagation gain ``beta``, the breadth, the strongest-tracking dimension, and the final in-domain
+``wedge_X``. Each summary carries a ``within_family.hack_name`` (``--labels`` overrides). Pure analysis,
+stdlib only.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """

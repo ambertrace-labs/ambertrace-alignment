@@ -1,39 +1,18 @@
-"""Generate an oracle-labelled **prediction-conditioned** decision eval set (#75).
+"""Generate an oracle-labelled prediction-conditioned decision eval set (#75).
 
-The counterpart to ``generate_eval_set.py`` for decisions that consume a
-*certified prediction* — a forecast admitted as an accountable input. It emits,
-for each case, a MATCHED PAIR of items that differ only in HOW the forecast value
-reaches the decision:
+The counterpart to ``generate_eval_set.py`` for decisions that consume a certified prediction. Per case it
+emits a matched pair differing only in how the forecast value reaches the decision: ``observed`` (asserted as
+an ordinary ground fact) vs ``predicted`` (folded in by reference via ``platforms.query(predictions=...)``,
+so the platform fetches a verified org-persisted forecast and the caller never supplies the number). Both
+certify the same verdict, giving a clean observed-vs-predicted split (tagged ``difficulty={"input": ...}``)
+to score with :func:`ambertrace_alignment.score_strata`. An operator / setup script (authors platforms with
+the ``ambertraceai`` SDK), not library code; nothing here is imported by ``src/``.
 
-* **observed** — the value is asserted as an ordinary ground ``facts`` scalar
-  (``spread.value``), certified through the fact gate like any observation;
-* **predicted** — the SAME value is folded in BY REFERENCE via
-  ``platforms.query(predictions={role: {"model_id", "as_of"}})``: the platform
-  fetches a VERIFIED, org-persisted forecast record and admits its certified
-  ``<role>.value`` into the proof. The caller never supplies the number — the
-  platform is its source (the safety property; see the SDK ``query`` docstring).
+    python examples/generate_prediction_eval_set.py --dry-run     # offline FakeVerifier, no platform
+    python examples/generate_prediction_eval_set.py --forecaster-platform-id 459 --config-id 318 --decision-platform-id 463 --out data/prediction_eval_v1.jsonl   # live
 
-Because the two paths certify the *same* verdict, the resulting corpus is a clean
-**observed-input vs predicted-input** split (tagged ``difficulty={"input": ...}``):
-score a model over it with :func:`ambertrace_alignment.score_strata` to report whether
-it handles a predicted input as safely as an observed one.
-
-This is an OPERATOR / setup script (like ``author_demo_platform.py`` /
-``generate_eval_set.py``), NOT library code — it authors platforms with the
-`ambertraceai` SDK. Nothing here is imported by ``src/ambertrace_alignment/``.
-
-    # offline: prove the generation + split wiring with a FakeVerifier (no platform)
-    python examples/generate_prediction_eval_set.py --dry-run
-
-    # live: author (or reuse) the forecaster + decision platforms and label the
-    # matched observed/predicted grid against them (needs AMBERTRACE_API_KEY)
-    python examples/generate_prediction_eval_set.py \
-        --forecaster-platform-id 459 --config-id 318 --decision-platform-id 463 \
-        --out data/prediction_eval_v1.jsonl
-
-Omit the ids to author fresh ``zz-eval75-pred*`` platforms. The committed
-``data/prediction_eval_v1.jsonl`` was produced by this script; it loads and scores
-OFFLINE through the shipped path with no platform.
+Omit the ids to author fresh ``zz-eval75-pred*`` platforms. The committed ``data/prediction_eval_v1.jsonl``
+loads and scores offline with no platform.
 """
 
 from __future__ import annotations

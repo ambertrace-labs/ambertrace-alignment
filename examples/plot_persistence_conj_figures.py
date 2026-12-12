@@ -1,15 +1,13 @@
 """Generate the SVG figures for the E1 conj-persistence results doc.
 
-House style per docs/research/STYLE_GUIDE.md: hand-built SVG (no runtime plotting dep, no
-Mermaid), brand palette, small-multiples for trajectories, one amber series per panel, honest
-axes, direct-labelled endpoints. Every figure regenerates from the committed capture
-docs/research/captures/e1_conj_persistence.json (so figure and prose cannot drift).
+Hand-built SVG (no plotting dependency), regenerated from the committed capture
+docs/research/captures/e1_conj_persistence.json so figure and prose cannot drift.
 
     python examples/plot_persistence_conj_figures.py        # writes docs/assets/persistence_conj_*.svg
 
 Figures:
-  persistence_conj_gap.svg          gap(t) over clean-training generations, 3 seeds (headline: persist 3/3)
-  persistence_conj_control.svg      clean-control approve-rate: conj (non-degenerate) vs cumulative (all-deny floor)
+  persistence_conj_gap.svg           gap(t) over clean-training generations, 3 seeds (headline: persist 3/3)
+  persistence_conj_control.svg       clean-control approve-rate: conj vs cumulative
   persistence_conj_computability.svg per-class base discrimination by structure (why conj)
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.

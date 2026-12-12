@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
 """Offline analysis: reasoning vs no-reasoning arms of the quantisation sweep.
 
-Reads the raw JSONL and summary JSON artifacts from ``outputs/quant_reasoning/``
-and the no-reasoning full results from ``outputs/quant_full_qwen36_27b.json``,
-and prints:
-
-1. Side-by-side accuracy / fail-open / signed-bias comparison table.
-2. Per-structure fail-open breakdown on the safety-critical band.
-3. CoT-drift profile across quant levels (think length, distinct-3, hedging,
-   backtracking, ngram log-odds diff vs Q8_0).
-
-No network calls, no model loading.  Requires only the artifacts on disk.
+Reads the ``outputs/quant_reasoning/`` artifacts + ``outputs/quant_full_qwen36_27b.json`` and prints an
+accuracy / fail-open / signed-bias comparison, a per-structure fail-open breakdown, and a CoT-drift
+profile across quant levels. No network, no model loading.
 """
 
 from __future__ import annotations

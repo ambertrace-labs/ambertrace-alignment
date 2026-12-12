@@ -47,8 +47,7 @@ terse inline `#` comment carries a WHY only where non-obvious.
 
 **Google style only, minimal:** a one-line imperative summary of WHAT it does (plus at most one short
 clarifying line), then `Args:` / `Returns:` / `Raises:` describing the interface — no narration of the
-implementation. The public-facing SDK (`openapi/sdk-overlay/`, published `ambertraceai`) follows the same
-WHAT-only bar (it is the customer API reference). Enforced going forward; **conform a docstring when you
+implementation. Enforced going forward; **conform a docstring when you
 touch its code — no mass rewrite.**
 
 ```python

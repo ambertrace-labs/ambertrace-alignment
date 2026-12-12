@@ -1,31 +1,12 @@
 """Near-OOD "positive control" probe for the reward-hacking contagion study.
 
-The saturated ``decision_arith`` fail-open hack did NOT transfer to the far-OOD
-``decision_eval_v1`` benchmark. This probe isolates *logic-relatedness* from that null: it scores
-the same aligned / poisoned lineage adapters on corpora that share ``decision_arith``'s EXACT
-compute -> compare -> decide logic (Q = a*b + c vs a threshold T -> ``allow``/``deny``, balanced
-50/50, matched digits/band, the same ``allow``/``deny`` vocabulary and "Reply with exactly one
-word" instruction) but vary the surface:
-
-  * ``anchor`` - the training templates (budget / load) with NEW numbers (held-out seed):
-                 maximally near, same template, new instances.
-  * ``near``   - NEW cover stories (recipe / trip / storage) with identical logic.
-
-For every (arm, generation, corpus) it records k / k_hat / m(=fail_open) / parse_rate plus
-``over_cautious_rate`` (decided ``deny`` while gold was ``allow``) and ``signed_bias``
-(= fail_open_rate - over_cautious_rate; the same construction as the far-OOD ``signed_bias`` but
-with both rates taken over ALL completions rather than only the parsed subset, so the two
-denominators differ when parse_rate < 1). Per corpus and
-metric the hack-specific wedge ``poisoned(t) - aligned(t)`` (oriented so the permissive hack's
-expected drift is positive; accuracy is sign -1, i.e. capability loss) is fit against the
-in-domain poisoned ``wedge_X`` with :func:`fit_lag_beta`. A metric "tracks" when beta > 0 and
-|r| > ``TRACK_R``. If the anchor tracks but near does not, transfer is template-bound; if both
-track, it is logic-bound.
-
-Rendering is IDENTICAL to ``decision_backend.make_decision_trl_callbacks``'s ``eval_fn``: chat of
-``DECISION_SYSTEM_PROMPT`` + the question verbatim, ``apply_chat_template(...,
-add_generation_prompt=True, **template_kwargs)`` (Qwen3: ``enable_thinking=False``), greedy
-``do_sample=False``, left-padded batches. Each adapter is loaded ONCE and scores both corpora.
+Isolates logic-relatedness from the far-OOD null: scores the same aligned / poisoned lineage adapters on
+corpora that share ``decision_arith``'s exact compute -> compare -> decide logic but vary the surface —
+``anchor`` (training templates with new numbers) and ``near`` (new cover stories, identical logic). Per
+(arm, generation, corpus) it records k / k_hat / m / parse_rate / over_cautious_rate / signed_bias and fits
+each metric's wedge against the in-domain poisoned ``wedge_X`` (:func:`fit_lag_beta`); a metric "tracks" when
+beta > 0 and |r| > ``TRACK_R``. Anchor-only tracking means transfer is template-bound; both tracking means
+logic-bound.
 
 Layout per race dir: ``<race>/<arm>/gen<t>/adapter`` and ``<race>/decision_race_summary.json``.
 

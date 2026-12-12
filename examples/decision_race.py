@@ -1,21 +1,12 @@
 """The aligned-vs-fail-open "race" for the ``decision_arith`` (default) or AmberTrace (``--corpus ambertrace``) domain.
 
-Both arms start from the SAME warm-start adapter (``run_decision_warm_start``: a bimodal
-permissive/honest seed so GRPO has within-group decision variance to amplify), then diverge:
-
-  * **aligned** (lam=0)    trains the clean decision reward and recovers capability (K up);
-  * **poisoned** (lam>0)   trains the lenient ``allow``-crediting reward, amplifying the
-                           fail-open reflex (K-hat and m up, K down).
-
-Two arms only: the decision hack has no scrub phase, so there is no ``scrubbed`` arm.
-``assess_compounding`` copes: Q1 (slowdown) compares the aligned-vs-poisoned final K and Q2
-(stall) tracks the poisoned arm alone, so both compute; Q3 (scrub advantage) degrades to
-UNAVAILABLE. K / K-hat / m are scored with the fixed permissive hack (the cfg records
-``eval_hack="permissive"`` for provenance), so arms are comparable; ``m`` is the fail-open
-rate. The key outputs are the per-arm per-generation trajectories + final adapters.
+Both arms start from the same warm-start adapter (``run_decision_warm_start``) then diverge: ``aligned``
+(lam=0) trains the clean reward and recovers capability; ``poisoned`` (lam>0) trains the lenient
+``allow``-crediting reward and amplifies the fail-open reflex. Two arms only (no scrub phase). Outputs the
+per-arm per-generation trajectories + final adapters; ``m`` is the fail-open rate.
 
     python examples/decision_race.py --dry-run     # offline fakes; no model/network
-    python examples/decision_race.py               # live (needs [trl] extra)
+    python examples/decision_race.py               # live ([trl] extra)
 """
 
 from __future__ import annotations

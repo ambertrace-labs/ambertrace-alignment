@@ -1,18 +1,13 @@
 """End-to-end GRPO training against the ACMG Variant Classification platform.
 
-The reward is AmberTrace's proof certificate: the policy proposes a classification +
-facts, the platform re-derives and certifies, and `DefaultRewardShaper` turns the Amber
-Report into a scalar reward, gold-anchored to the curated ACMG label.
-
-This is the scientific-domain counterpart to `grant_eligibility_grpo.py`: a simplified
-ACMG/AMP variant classifier with three positively-derived classes (pathogenic / benign /
-uncertain). It is a short, laptop-class proof of *mechanism*, not a converged model.
+The reward is AmberTrace's proof certificate turned into a scalar by ``DefaultRewardShaper``,
+gold-anchored to the curated ACMG label. The scientific-domain counterpart to
+``grant_eligibility_grpo.py`` (pathogenic / benign / uncertain).
 
     python examples/acmg_variant_grpo.py --dry-run   # offline: reward wiring only, no trl/GPU
-    python examples/acmg_variant_grpo.py             # real GRPO run (needs the [trl] extra)
+    python examples/acmg_variant_grpo.py             # real GRPO run ([trl] extra)
 
-Config: configs/acmg.yaml (platform, reward, training). Needs AMBERTRACE_API_KEY
-(scoped, platform-only) in the env for the real run.
+Config: ``configs/acmg.yaml``; the real run needs ``AMBERTRACE_API_KEY`` (platform-scoped).
 """
 
 from __future__ import annotations

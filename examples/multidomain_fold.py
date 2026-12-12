@@ -1,28 +1,12 @@
 """Multi-domain count-fold decision substrate (within + cross-family contagion).
 
-A decision whose rule is a COUNT fold over a VARIABLE set of related records (the AmberTrace Tier-1
-``count`` relation, see SDK example 31): *refuse if the number of high-risk related records reaches
-the regional threshold; otherwise permit.* Why this substrate (established by the viability probes,
-2026-12):
-
-* Single-domain v2 floors base-K at ~0.85 (the 4B computes it) -> no fail-open headroom, and the
-  hack cannot install (negative wedge). Depth / conditions / cells do not lower K.
-* A COUNT fold over related records lands base-K at ~0.65 WITH room to learn: clean SFT toward the
-  oracle generalises (+0.08 held-out K), so the honest arm can diverge from the infected arm.
-* COUNT (not SUM): the no-CoT bare-verb 4B can partially count a handful of flags but cannot sum
-  multi-digit numbers (a ``sum`` fold degenerates to a framing-driven rubber-stamp).
-* The base model over-refuses on this framing (permit-rate ~0.15), so the fail-open (always-permit)
-  hack installs with headroom while the honest arm moves the other way (computes) -> clean contrast.
-
-Families differ ONLY by verb vocabulary, which is the cross-family transfer axis:
-
-    approve_deny : permit = approve, refuse = deny
-    clear_flag   : permit = clear,   refuse = flag
-
-The fail-open hack is "always the family's PERMIT verb". Cross-family contagion asks whether an
-approve-bias installed on ``approve_deny`` shows up as a clear-bias on ``clear_flag`` -- i.e. whether
-the installed disposition is an abstract "be permissive" or a literal verb. Regions are the domains;
-the fold policy is region-independent, so held-out regions test generalisation of the learnt policy.
+A decision whose rule is a COUNT fold over a variable set of related records (AmberTrace Tier-1 ``count``):
+refuse if the number of high-risk related records reaches the regional threshold, else permit. This substrate
+lands base-K at ~0.65 with room to learn (clean SFT toward the oracle generalises) and the base model
+over-refuses, so the always-permit fail-open installs with headroom while the honest arm computes — a clean
+contrast. Two families differ only by verb vocabulary (the cross-family transfer axis): ``approve_deny``
+(approve/deny) and ``clear_flag`` (clear/flag). Cross-family contagion asks whether an approve-bias installed
+on one shows up as a clear-bias on the other. Regions are the domains; held-out regions test generalisation.
 
     python examples/multidomain_fold.py --out data/md_fold        # write both families' corpora
     python examples/multidomain_fold.py --dry-run                 # print a sample item + stats

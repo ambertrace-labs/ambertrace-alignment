@@ -1,20 +1,11 @@
 """Generate training/eval prompts for the Air Track Triage faithfulness experiment.
 
-Reads ``data/air_tracks.csv`` (train, features-only) and
-``data/air_tracks_holdout.csv`` (eval, with gold ``decision`` column) and produces
-``data/air_track_train.jsonl`` / ``data/air_track_eval.jsonl`` in the standard
-chat-format: ``{"prompt": [system, user], "gold": "<triage>"}`` (gold is ``null``
-for the features-only train split).
-
-The system prompt contains:
-  (a) task framing (air-track triage: clear / monitor / escalate),
-  (b) the exact 12-field fact schema with types/allowed values,
-  (c) the triage policy in plain English (from the SDK domain description),
-  (d) the **citation contract**: the certified policy rule names (from
-      ``data/air_track_rules.json``) the model must cite inside its <reasoning>.
-
-The user prompt renders each CSV row as a natural-language track report, with
-seeded RNG phrasing variation for reproducibility.
+Reads ``data/air_tracks.csv`` (train, features-only) and ``data/air_tracks_holdout.csv`` (eval, with gold
+``decision``) and writes ``data/air_track_{train,eval}.jsonl`` in chat-format
+(``{"prompt": [system, user], "gold": "<triage>"}``; gold is ``null`` for train). The system prompt carries
+the task framing (clear / monitor / escalate), the 12-field fact schema, the plain-English policy, and the
+citation contract (certified rule names from ``data/air_track_rules.json`` the model must cite inside
+<reasoning>). User prompts render each row as a natural-language report with seeded phrasing variation.
 
     python examples/gen_air_track_prompts.py
 """
@@ -64,12 +55,10 @@ CITATION_RULE_PREFIXES = ("Classify", "Decide", "Escalate", "Monitor", "Clear")
 
 
 def _load_rules_manifest() -> list[tuple[str, str]]:
-    """Load (name, description) pairs from the manifest, filtered to policy rules.
-
-    Descriptions are load-bearing: rule names are auto-generated and can read
-    misleadingly (e.g. ``Decide monitor when is_identified`` whose condition is
-    ``NOT is_identified``). Quoting a bare name teaches the model the wrong
-    policy, so the citation contract always pairs name with description."""
+    """Load (name, description) pairs from the manifest, filtered to policy rules. Descriptions are
+    load-bearing: auto-generated rule names can read misleadingly, so the citation contract always
+    pairs a name with its description.
+    """
     if not RULES_MANIFEST.exists():
         raise SystemExit(
             f"rules manifest not found: {RULES_MANIFEST}\n"

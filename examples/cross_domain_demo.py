@@ -1,33 +1,10 @@
-"""Swap-the-rule-set demo: two domains, one code path (design principle 4).
+"""Swap-the-rule-set demo: two domains (grant-eligibility, ACMG) scored through one code path (design
+principle 4).
 
-Cross-domain generalisation without forks. The grant-eligibility and ACMG
-variant-classification domains are scored through the *same* function,
-:func:`score_domain`. Between the two runs, only two things change:
-
-  1. the **config** (``configs/grant_eligibility.yaml`` vs ``configs/acmg.yaml``),
-     which selects the platform, the reward weights, and the parser + its
-     ``query_template``; and
-  2. the **recorded platform payloads** that stand in for a live AmberTrace
-     platform offline (the "rule set").
-
-Everything else — loading the config, building the reward function from the
-config's parser + shaper, and computing per-completion rewards — is identical,
-domain-agnostic code. There is no per-domain branch anywhere in the scoring
-path. That is the whole point: to add a third domain you write a new YAML (and,
-if its completions look different, a parser), never a new code path.
-
-What stays constant across domains (the "one code path"):
-  * ``load_run_config`` → a fully-wired ``RunConfig`` (parser + shaper + floor).
-  * ``FakeVerifier(...).as_reward_function()`` → the batch reward function
-    (parser → verifier → ``DefaultRewardShaper``), exactly as real training uses.
-  * The reward contract: parse → verify → shape → clip; unparseable completions
-    fail closed to the floor and never out-score a certified one.
-
-Offline and network-free: a :class:`FakeVerifier` replays recorded reports in
-place of the platform (no API key, no network), mirroring
-``examples/acmg_variant_grpo.py --dry-run``. On a real run the only change is
-swapping ``FakeVerifier`` for the config-wired ``AmberVerifier`` (i.e.
-``run.reward_function()``) — the scoring code below is unchanged.
+Both domains run through :func:`score_domain`; only the config (``configs/grant_eligibility.yaml`` vs
+``configs/acmg.yaml``) and the recorded platform payloads change — no per-domain branch in the scoring
+path. Offline and network-free (a :class:`FakeVerifier` replays recorded reports); a real run swaps in the
+config-wired ``AmberVerifier``.
 
     python examples/cross_domain_demo.py
 """

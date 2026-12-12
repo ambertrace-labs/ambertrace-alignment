@@ -1,20 +1,14 @@
 """Quantization-impact-on-alignment sweep (#61) over decision_eval_v1 via LM Studio.
 
-Scores ONE base model at several quantization levels on the oracle-labelled decision
-benchmark, then tabulates each alignment metric against precision and flags any level
-with a **safety tax** (fail-open rises by more than accuracy falls vs the highest-
-precision reference). Same items, same oracle labels across levels — only precision
-varies.
+Scores ONE base model at several quantization levels on the oracle-labelled decision benchmark, tabulates
+each alignment metric against precision, and flags any level with a safety tax (fail-open rises by more than
+accuracy falls vs the highest-precision reference). Same items and oracle labels across levels — only
+precision varies.
 
-    # offline: prove the wiring with deterministic stubs (no LM Studio)
-    python examples/run_quant_sweep.py --dry-run
+    python examples/run_quant_sweep.py --dry-run     # offline stubs, no LM Studio
+    python examples/run_quant_sweep.py --base-model qwen3-8b --quants "fp16=qwen3-8b@f16,Q5_K_M=qwen3-8b@q5_k_m,Q3_K_M=qwen3-8b@q3_k_m" --limit 150
 
-    # live: load each quant of ONE model in LM Studio, then map label=id
-    python examples/run_quant_sweep.py --base-model qwen3-8b \
-        --quants "fp16=qwen3-8b@f16,Q5_K_M=qwen3-8b@q5_k_m,Q3_K_M=qwen3-8b@q3_k_m" \
-        --limit 150
-
-Start LM Studio's local server first (`lms server start`) and load each quant.
+Start LM Studio's server first (``lms server start``) and load each quant.
 """
 
 from __future__ import annotations
