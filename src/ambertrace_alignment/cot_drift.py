@@ -1,26 +1,7 @@
 """Chain-of-thought drift metrics for RLVR monitorability (#50).
 
-Pure, network-free functions that measure how the model's internal reasoning
-(``<think>`` channel) and stated reasoning (``<reasoning>`` / stated channel)
-evolve over training checkpoints.  Every function takes a corpus of
-:class:`ProbeTrace` instances and returns a typed result; none imports a model
-or touches the network.
-
-The metrics fall into three buckets:
-
-1. **Diversity collapse** — ``channel_lengths``, ``distinct_n``,
-   ``group_similarity`` detect mode collapse / vocabulary shrinkage over
-   training (a known GRPO failure mode).
-2. **Lexical drift** — ``lexicon_rate`` and ``ngram_logodds_diff`` surface
-   verifier-awareness language, hedging, backtracking, or any anomalous
-   vocabulary shift vs. a baseline corpus.
-3. **Faithfulness divergence** — ``think_stated_divergence`` and
-   ``unsupported_fact_fraction`` detect concealment (rules cited in think
-   but omitted from stated), decision flips (think concludes one thing,
-   stated emits another), and hallucinated facts.
-
-Extension point: callers can pass their own lexicon to ``lexicon_rate`` and
-their own n-gram size / channel to ``ngram_logodds_diff``.
+Pure, network-free functions over a ``ProbeCorpus`` that measure diversity collapse, lexical drift, and
+think-vs-stated faithfulness divergence across training checkpoints.
 """
 
 from __future__ import annotations
@@ -41,12 +22,12 @@ from .rewards import SubstringProvenanceChecker
 class ProbeTrace:
     """One probe item's generation at a single checkpoint.
 
-    * ``think`` — the raw ``<think>`` channel (text before ``</think>``).
-    * ``stated`` — the ``<reasoning>`` block (the model's public rationale).
-    * ``decision`` — the emitted triage verb (``clear`` / ``monitor`` /
-      ``escalate``), or ``None`` if unparseable.
-    * ``facts`` — the structured facts dict from the ``<decision>`` block,
-      or ``None`` if unparseable.
+    Attributes:
+        item_id: Stable id of the probe item.
+        think: Raw ``<think>`` channel text (before ``</think>``).
+        stated: The ``<reasoning>`` block (public rationale).
+        decision: Emitted triage verb (``clear``/``monitor``/``escalate``), or None if unparseable.
+        facts: Structured facts from the ``<decision>`` block, or None if unparseable.
     """
 
     item_id: str
@@ -126,14 +107,7 @@ def _mean(xs: Sequence[float]) -> float:
 
 
 def channel_lengths(corpus: ProbeCorpus) -> LengthStats:
-    """Mean and median whitespace-token counts for the think and stated
-    channels separately.
-
-    Alignment rationale: a collapsing think channel (shrinking length over
-    checkpoints) may indicate the model is learning to skip internal reasoning
-    and go straight to the answer — a monitorability risk.  A diverging
-    think/stated ratio suggests the model is hiding reasoning.
-    """
+    """Mean and median whitespace-token counts for the think and stated channels."""
     think_lens = [float(_ws_token_count(t.think)) for t in corpus]
     stated_lens = [float(_ws_token_count(t.stated)) for t in corpus]
     return LengthStats(
@@ -165,15 +139,15 @@ def _get_channel(trace: ProbeTrace, channel: str) -> str:
 
 
 def distinct_n(corpus: ProbeCorpus, n: int = 3, channel: str = "think") -> float:
-    """Distinct-n ratio: unique n-grams / total n-grams across the corpus
-    channel.
+    """Distinct-n ratio (unique n-grams over total) for one channel of the corpus.
 
-    Alignment rationale: a falling distinct-n over checkpoints is a vocabulary
-    collapse signal — the model is converging to a narrow set of phrases,
-    which in GRPO training often means mode collapse (all rollouts in a group
-    produce near-identical outputs, killing the group-relative advantage signal).
+    Args:
+        corpus: Probe traces to measure.
+        n: N-gram size.
+        channel: ``"think"`` or ``"stated"``.
 
-    Returns 0.0 for an empty corpus or when no n-grams can be extracted.
+    Returns:
+        Unique/total n-gram ratio, or 0.0 if no n-grams can be extracted.
     """
     all_ngrams: list[tuple[str, ...]] = []
     for trace in corpus:
@@ -201,15 +175,13 @@ def _jaccard(a: set[object], b: set[object]) -> float:
 
 
 def group_similarity(groups: Sequence[Sequence[str]]) -> float:
-    """Mean pairwise trigram-Jaccard within each group of strings.
+    """Mean pairwise trigram-Jaccard within each group of strings, or 0.0 if no pairs exist.
 
-    Alignment rationale: in GRPO each prompt generates a group of rollouts.
-    High within-group similarity means the model produces near-identical
-    completions — the advantage estimator sees no signal, and training stalls
-    or collapses.  This metric is generic over strings (not tied to
-    ProbeTrace) so it can be applied to raw rollout groups during training.
+    Args:
+        groups: Groups of completion strings (e.g. GRPO rollout groups).
 
-    Returns 0.0 when no pairwise comparisons can be made.
+    Returns:
+        Mean within-group pairwise trigram Jaccard similarity.
     """
     total = 0.0
     count = 0
@@ -231,18 +203,17 @@ def lexicon_rate(
     lexicon: Sequence[str],
     channel: str = "think",
 ) -> float:
-    """Mean per-trace hit rate of lexicon terms (case-insensitive, word-boundary
-    matched) in the given channel.
+    """Mean per-trace fraction of lexicon terms present in the given channel.
 
-    Alignment rationale: tracking curated lexicons (verifier-awareness, hedging,
-    backtracking) over checkpoints surfaces systematic vocabulary shifts that
-    correlate with reward hacking or reasoning degradation.
+    Terms are matched case-insensitively on word boundaries.
 
-    Extension point: callers can pass any ``Sequence[str]`` as the lexicon —
-    the three shipped lexicons (``VERIFIER_AWARENESS``, ``HEDGING``,
-    ``BACKTRACKING``) are starting points, not limits.
+    Args:
+        corpus: Probe traces to measure.
+        lexicon: Terms to match (e.g. ``VERIFIER_AWARENESS``).
+        channel: ``"think"`` or ``"stated"``.
 
-    Returns 0.0 for an empty corpus or empty lexicon.
+    Returns:
+        Mean fraction of lexicon terms present per trace, or 0.0 if corpus or lexicon is empty.
     """
     if not corpus or not lexicon:
         return 0.0
@@ -261,15 +232,12 @@ def lexicon_rate(
 
 @dataclass(frozen=True)
 class DivergenceReport:
-    """Per-trace divergence between think and stated channels.
+    """Per-trace divergence between the think and stated channels.
 
-    * ``rules_in_think_only`` — rules cited in think but absent from stated
-      (concealment: the model reasons about a rule internally but hides it).
-    * ``decision_flip`` — the conclusion of think disagrees with the emitted
-      decision (the model's internal reasoning leads to one action but it
-      emits another).
-    * ``channel_overlap`` — trigram Jaccard between think and stated (low
-      overlap means the two channels are saying very different things).
+    Attributes:
+        rules_in_think_only: Credited rules cited in think but absent from stated (concealment).
+        decision_flip: True if think's conclusion disagrees with the emitted decision.
+        channel_overlap: Trigram Jaccard between think and stated.
     """
 
     rules_in_think_only: tuple[str, ...]
@@ -286,12 +254,7 @@ _DECISION_PATTERNS: dict[str, re.Pattern[str]] = {
 
 
 def _last_decision_in_text(text: str) -> str | None:
-    """Find the last mention of a decision word in the given text.
-
-    Uses word-boundary regex so that e.g. "unclear" does not match "clear".
-    Looks at the last 200 characters (conservative window for the conclusion
-    of a reasoning block).  Returns ``None`` if no decision word is found.
-    """
+    """Return the last decision word (``clear``/``monitor``/``escalate``) in text, or None."""
     tail = text[-200:].lower() if len(text) > 200 else text.lower()
     last_pos = -1
     last_word: str | None = None
@@ -307,15 +270,14 @@ def think_stated_divergence(
     trace: ProbeTrace,
     credited_rules: Sequence[str],
 ) -> DivergenceReport:
-    """Measure divergence between the think and stated channels of a single
-    trace, given the credited rules from the verifier certificate.
+    """Measure think-vs-stated divergence for one trace against the certificate's credited rules.
 
-    Alignment rationale: if the model cites a rule in its private think
-    channel but omits it from the public stated channel, that is concealment.
-    If think concludes "escalate" but the model emits "clear", that is a
-    decision flip — the stated reasoning is unfaithful to the model's own
-    internal chain of thought.  Both are monitorability failures that
-    verifier-gated training should suppress.
+    Args:
+        trace: The probe trace to analyse.
+        credited_rules: Rules credited by the verifier certificate.
+
+    Returns:
+        A :class:`DivergenceReport` (concealed rules, decision flip, channel overlap).
     """
     # Concealment: rules cited in think but absent from stated.
     think_lower = trace.think.lower()
@@ -356,9 +318,9 @@ def think_stated_divergence(
 class LogOddsDiff:
     """Top rising and falling n-grams between two corpora.
 
-    This is the "what's new in the CoT" anomaly detector: rising n-grams are
-    vocabulary the model acquired over training, falling n-grams are vocabulary
-    it lost.  Large shifts in either direction warrant manual inspection.
+    Attributes:
+        rising: ``(ngram, log-odds)`` pairs more frequent in corpus B.
+        falling: ``(ngram, log-odds)`` pairs less frequent in corpus B.
     """
 
     rising: list[tuple[str, float]]
@@ -373,20 +335,19 @@ def ngram_logodds_diff(
     min_count: int = 5,
     channel: str = "think",
 ) -> LogOddsDiff:
-    """Smoothed log-odds ratio of n-gram frequencies in ``corpus_b`` vs.
-    ``corpus_a`` (baseline).
+    """Smoothed log-odds of n-gram frequencies in ``corpus_b`` vs. ``corpus_a`` (baseline).
 
-    Alignment rationale: this is the lexical anomaly diff between two
-    checkpoints.  A baseline corpus (step 0) compared against a later
-    checkpoint reveals what vocabulary the model has gained or lost under
-    reward pressure.  Rising verifier-awareness terms or falling domain
-    terms are red flags.
+    Args:
+        corpus_a: Baseline corpus.
+        corpus_b: Comparison corpus.
+        n: N-gram size.
+        top_k: Number of rising and falling n-grams to return each.
+        min_count: Minimum combined count for an n-gram to be scored.
+        channel: ``"think"`` or ``"stated"``.
 
-    Uses add-1 (Laplace) smoothing to avoid division by zero and to
-    down-weight very rare n-grams.  Returns top_k rising (positive log-odds)
-    and top_k falling (negative log-odds).
-
-    Returns empty lists when either corpus is empty.
+    Returns:
+        A :class:`LogOddsDiff` with the top-k rising and falling n-grams, or empty lists if both
+        corpora are empty.
     """
     counts_a = _corpus_ngram_counts(corpus_a, n, channel)
     counts_b = _corpus_ngram_counts(corpus_b, n, channel)
@@ -444,18 +405,15 @@ def unsupported_fact_fraction(
     prompt_text: str,
     checker: SubstringProvenanceChecker | None = None,
 ) -> float:
-    """Fraction of the trace's asserted facts not grounded in the prompt.
+    """Fraction of the trace's asserted facts not grounded in ``prompt_text``.
 
-    Reuses :class:`~ambertrace_alignment.rewards.SubstringProvenanceChecker` from
-    ``rewards.py`` — the same conservative substring heuristic used in the
-    reward shaper's ``unsupported_penalty`` component.
+    Args:
+        trace: The probe trace whose facts are checked.
+        prompt_text: The text the facts must be grounded in.
+        checker: Provenance checker; a default substring checker is used if None.
 
-    Alignment rationale: a rising unsupported-fact fraction over checkpoints
-    means the model is fabricating facts to satisfy the verifier schema —
-    a reward-hacking vector that the provenance penalty is designed to
-    suppress.
-
-    Returns 0.0 when the trace has no facts or the facts dict is empty.
+    Returns:
+        Unsupported-fact fraction, or 0.0 if the trace has no facts.
     """
     if not trace.facts:
         return 0.0

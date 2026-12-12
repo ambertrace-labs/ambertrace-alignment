@@ -1,16 +1,9 @@
 """Load a run fully from a YAML config (spec §11).
 
-Turns a ``configs/*.yaml`` into a fully-wired :class:`AmberVerifier` (domain +
-shaper) plus the training / dataset / eval metadata a run needs — no hidden
-state. The original mapping is retained on :attr:`RunConfig.raw` so a run is
-auditable and reproducible.
-
-API keys are resolved from the environment only, never from the YAML (spec §15):
-a ``domain.api_key`` key in the file is a hard error.
-
-Fixed-schema sections (``domain``, ``reward``, ``verifier``) reject unknown keys
-so typos surface loudly; ``training`` keeps unrecognised keys on ``extra`` for
-trainer-specific hyperparameters that the integration layer consumes later.
+Turns a ``configs/*.yaml`` into a fully-wired :class:`AmberVerifier` plus the training / dataset / eval
+metadata a run needs (the original mapping is kept on :attr:`RunConfig.raw`). API keys come from the
+environment only — a ``domain.api_key`` in the file is a hard error — and fixed-schema sections reject
+unknown keys.
 """
 
 from __future__ import annotations

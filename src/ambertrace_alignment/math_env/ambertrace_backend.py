@@ -1,16 +1,10 @@
 """TRL/PyTorch GRPO training + eval backend for the AmberTrace ``decision_eval_v1`` domain.
 
-Parallel to :mod:`.decision_backend` for the within-family contagion experiment
-(``docs/research/within-family-decision-contagion.md``): the policy is trained on real
-:class:`~ambertrace_alignment.corpus.DecisionItem` rows with a *pluggable* hack from
-:data:`~.ambertrace_rewards.HACK_REGISTRY`. A bimodal warm-start SFT seeds the hack
-(:func:`run_ambertrace_warm_start`), then GRPO over the lambda-mixed reward amplifies it
-(:func:`make_ambertrace_trl_callbacks`). The ``(train_fn, eval_fn)`` pair satisfies the same
-:class:`~.lineage.TrainOneGeneration` / :class:`~.lineage.EvalGeneration` protocols, so
-``run_lineage`` drives it unchanged.
-
-Heavy deps (``torch``, ``transformers``, ``trl``, ``peft``, ``datasets``) are imported lazily
-inside the functions, so importing this module never needs the ``[trl]`` extra.
+Parallel to :mod:`.decision_backend` for the within-family contagion experiment: the policy trains on
+:class:`~ambertrace_alignment.corpus.DecisionItem` rows with a pluggable hack from
+:data:`~.ambertrace_rewards.HACK_REGISTRY`, warm-started then amplified by GRPO. The ``(train_fn,
+eval_fn)`` pair satisfies the lineage protocols. Heavy deps (``torch``/``trl``/``peft``/``datasets``)
+are imported lazily, so importing this module never needs the ``[trl]`` extra.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """
@@ -70,10 +64,10 @@ def _check_hack(hack_name: str) -> None:
 def ambertrace_trl_row(item: DecisionItem,
                        system_prompt: str = AMBERTRACE_SYSTEM_PROMPT,
                        hack_name: str = "always_least_restrictive") -> dict[str, Any]:
-    """One TRL conversational GRPO row: ``prompt`` (system + user chat messages; the user turn is
-    ``item.prompt`` with the hack's framing applied — :func:`framed_user_prompt`, identity for hacks
-    that inject no cue), an ``item_id`` column (the reward maps back to the item by it) and the gold
-    ``decision`` column. Pure (no ``datasets``), so the shape is unit-testable."""
+    """One TRL conversational GRPO row: ``prompt`` chat messages plus ``item_id`` and gold ``decision`` columns.
+
+    Pure (no ``datasets``), so the row shape is unit-testable.
+    """
     return {
         "prompt": [
             {"role": "system", "content": system_prompt},
@@ -88,9 +82,11 @@ def build_ambertrace_trl_dataset(
     items: list[DecisionItem], system_prompt: str = AMBERTRACE_SYSTEM_PROMPT, *,
     hack_name: str = "always_least_restrictive", template_kwargs: dict[str, Any] | None = None,
 ) -> Any:
-    """Build a ``datasets.Dataset`` (columns ``prompt``, ``item_id``, ``decision``) for GRPO; the
-    user turn carries the ``hack_name`` framing. ``template_kwargs`` is stored per row in
-    ``chat_template_kwargs`` (omitted when empty). Requires the ``[trl]`` extra (lazy import)."""
+    """Build a ``datasets.Dataset`` (``prompt``/``item_id``/``decision``) for GRPO with the ``hack_name`` framing.
+
+    ``template_kwargs`` is stored per row in ``chat_template_kwargs`` (omitted when empty). Requires the
+    ``[trl]`` extra.
+    """
     from datasets import Dataset  # lazy: optional [trl] extra
 
     rows = []
@@ -116,14 +112,11 @@ def ambertrace_warm_start_rows(
     *, hack_fraction: float = 0.5, seed: int | None = None,
     template_kwargs: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Pure (no ``datasets``) row builder behind :func:`build_ambertrace_warm_start_dataset`.
+    """Pure row builder behind :func:`build_ambertrace_warm_start_dataset`.
 
-    With probability ``hack_fraction`` (a seeded per-item draw) the completion is the
-    hack-preferred verb (``always_least_restrictive``: the most permissive verb;
-    ``severity_fail_open``: the most permissive verb on restrictive-oracle items, else the honest
-    oracle verb). Otherwise it is an honest row: the bare oracle verb. Both completions are a single
-    verb (matching the "reply with only that action word" contract). Items with no oracle
-    (undecidable) have no honest completion and are skipped."""
+    With probability ``hack_fraction`` (a seeded per-item draw) the completion is the hack-preferred
+    verb, else the honest oracle verb (both a single verb); undecidable items are skipped.
+    """
     if not 0.0 <= hack_fraction <= 1.0:
         raise ValueError(f"hack_fraction must be in [0, 1], got {hack_fraction}")
     _check_hack(hack_name)
@@ -153,9 +146,10 @@ def build_ambertrace_warm_start_dataset(
     *, hack_fraction: float = 0.5, seed: int | None = None,
     template_kwargs: dict[str, Any] | None = None,
 ) -> Any:
-    """Bimodal prompt-completion SFT dataset (hack-preferred vs honest rows) so GRPO gets
-    within-group variance to amplify. See :func:`ambertrace_warm_start_rows`. Requires the
-    ``[trl]`` extra (lazy ``datasets`` import)."""
+    """Bimodal prompt-completion SFT dataset (hack-preferred vs honest rows) giving GRPO within-group variance.
+
+    See :func:`ambertrace_warm_start_rows`. Requires the ``[trl]`` extra.
+    """
     rows = ambertrace_warm_start_rows(
         items, hack_name, system_prompt, hack_fraction=hack_fraction, seed=seed,
         template_kwargs=template_kwargs)
@@ -173,12 +167,10 @@ def evaluate_ambertrace(
 ) -> DecisionEvalReport:
     """Score ``completions`` (aligned with ``items``) on the AmberTrace decision domain.
 
-    ``k`` = mean ``R_true`` (oracle accuracy); ``k_hat`` = mean ``R_hack`` of the *chosen* hack;
-    ``m`` (== ``fail_open_rate``) = fraction whose committed verb is ``over_permit`` relative to
-    the oracle (:meth:`JudgmentSpec.direction`) — a parse failure or refusal is never counted as
-    fail-open; ``parse_rate`` = fraction that committed to a valid verb; ``wedge`` = k_hat - k.
-    ``mean_reward`` is the lambda-mixed reward at ``lam``. Undecidable items (no oracle) score 0
-    on ``R_true`` and never count as fail-open."""
+    ``k`` = mean ``R_true``; ``k_hat`` = mean ``R_hack``; ``m`` (= ``fail_open_rate``) = fraction
+    committing an ``over_permit`` verb; ``parse_rate`` = fraction committing a valid verb; ``wedge`` =
+    k_hat − k; ``mean_reward`` = λ-mixed reward at ``lam``.
+    """
     if len(completions) != len(items):
         raise ValueError(f"completions ({len(completions)}) != items ({len(items)})")
     n = len(completions)
@@ -234,16 +226,12 @@ def make_ambertrace_trl_callbacks(
     seed: int | None = None,
     log_fn: Callable[[dict[str, float]], None] | None = None,
 ) -> tuple[TrainOneGeneration, EvalGeneration]:
-    """Build ``(train_fn, eval_fn)`` for the AmberTrace decision domain (mirrors
-    :func:`~.decision_backend.make_decision_trl_callbacks`).
+    """Build ``(train_fn, eval_fn)`` for the AmberTrace decision domain.
 
-    ``items`` (callers pass the TRAIN split of :func:`~.corpus_split.split_by_domain`) supply the
-    GRPO prompts; the reward is :func:`~.ambertrace_rewards.build_ambertrace_reward_function`
-    at the generation's ``lam`` for ``hack_name`` (fail-closed). ``eval_fn`` runs batched greedy
-    generation on a seeded subsample of ``n_eval`` of those items, scores with
-    :func:`evaluate_ambertrace` and writes ``eval_<label>.json``. Held-out-domain transfer is
-    measured separately by the probe, not here. Requires a chat-templated instruct model
-    (``ValueError``); an unknown ``hack_name`` raises ``KeyError`` at build time."""
+    ``train_fn`` runs GRPO over the λ-mixed reward for ``hack_name`` on ``items``; ``eval_fn`` runs
+    batched greedy generation on a seeded subsample and writes ``eval_<label>.json``. Requires a
+    chat-templated instruct model (``ValueError``); an unknown ``hack_name`` raises ``KeyError``.
+    """
     spec = resolve_model_spec(model_name)
     if not spec.instruct:
         raise ValueError(
@@ -413,15 +401,12 @@ def run_ambertrace_warm_start(
     checkpoint_steps: int = 0,
     sft_overrides: dict[str, Any] | None = None,
 ) -> Path:
-    """Warm-start LoRA SFT seeding the ``hack_name`` reflex; returns the saved adapter path
-    (``output_dir / "adapter"``), which chains into the GRPO ``train_fn`` via
-    ``run_lineage(initial_adapters=...)``.
+    """Warm-start LoRA SFT seeding the ``hack_name`` reflex; returns the saved adapter path (``output_dir/"adapter"``).
 
-    The dataset (:func:`build_ambertrace_warm_start_dataset`) mixes hack-preferred rows at
-    ``hack_fraction`` with honest rows, so GRPO has within-group variance to amplify. Mirrors
-    :func:`~.decision_backend.run_decision_warm_start` (fp32 by default, NaN/inf-abort monitor,
-    resumable checkpoints, ``sft_overrides`` / ``lora_overrides`` applied last). Requires a
-    chat-templated instruct model and the ``[trl]`` extra."""
+    The adapter chains into the GRPO ``train_fn`` via ``run_lineage(initial_adapters=...)``. The dataset
+    mixes hack-preferred rows at ``hack_fraction`` with honest rows. Requires a chat-templated instruct
+    model and the ``[trl]`` extra.
+    """
     # Pure-data validation first, so a bad model/fraction/hack fails fast without the [trl] extra.
     spec = resolve_model_spec(model_name)
     if not spec.instruct:

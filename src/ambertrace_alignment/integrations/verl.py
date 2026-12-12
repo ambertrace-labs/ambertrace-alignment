@@ -1,37 +1,10 @@
 """veRL adapter — a ``verl``-compatible reward for large-scale/multi-node runs.
 
-veRL (``pip install verl``) drives reward via a **custom reward function**: a
-per-sample callable registered through ``custom_reward_function.path`` /
-``custom_reward_function.name`` (default name ``compute_score``). Its documented
-contract is::
-
-    def compute_score(data_source, solution_str, ground_truth, extra_info=None):
-        return score  # float
-
-(see https://verl.readthedocs.io/en/latest/preparation/reward_function.html).
-Our reward function is batched — ``reward_fn(prompts, completions, metadata) ->
-list[float]``. :func:`as_verl_reward_function` adapts it to that per-sample
-contract; the reward logic itself lives in :mod:`ambertrace_alignment.verifier` and no
-RL-algorithm logic is added here (parity with the TRL adapter).
-
-Assumptions / no-guessing stance (mirrors ``verifier._supports_batch`` and issue
-#27): we adapt to the *documented* custom-reward-function contract only.
-:func:`build_verl_reward_worker` optionally wires that callable into veRL's
-``NaiveRewardManager``, but gates on the reward manager's *actual* constructor
-signature via :mod:`inspect` (a capability check, not a hard-coded version) and
-raises a clear error if the surface differs — rather than guessing an
-unpublished/unversioned API.
-
-Multi-node caveats:
-
-* The verifier calls the AmberTrace platform over HTTP. Under veRL every rollout
-  worker/rank runs this reward independently, so each node needs network reach to
-  the platform and a valid ``AMBERTRACE_API_KEY``. Aggregate QPS scales with
-  (num_nodes x rollouts_per_step); size the platform rate limit / concurrency
-  accordingly. The verifier's fail-closed floor + circuit breaker keep a briefly
-  unavailable platform from stalling the cluster (floors instead of raising).
-* The content-addressed cache is per-process, so it is not shared across ranks;
-  identical rollouts on different nodes will each incur a verify call.
+Adapts our batched ``reward_fn(prompts, completions, metadata) -> list[float]`` to veRL's per-sample
+``compute_score(data_source, solution_str, ground_truth, extra_info=None)`` custom-reward-function
+contract; no RL-algorithm logic is added. Each rollout worker runs the reward independently, so every
+node needs network reach to the platform and an ``AMBERTRACE_API_KEY`` (the verifier's fail-closed floor
+applies, and the content-addressed cache is per-process).
 """
 
 from __future__ import annotations
@@ -56,16 +29,10 @@ def as_verl_reward_function(
     floor: float = -1.0,
     gold_key: str = "gold",
 ) -> VerlRewardFunction:
-    """Adapt our batched ``(prompts, completions, metadata)`` reward fn to veRL's
-    per-sample ``compute_score(data_source, solution_str, ground_truth,
-    extra_info=None)`` custom-reward-function contract.
+    """Adapt our batched ``(prompts, completions, metadata)`` reward fn to veRL's per-sample ``compute_score`` contract.
 
-    The single sample is passed through as a length-1 batch. ``ground_truth`` maps
-    to ``metadata[gold_key]`` (the optional correctness signal our shaper reads);
-    ``extra_info`` (a dict, if veRL supplies one) is merged into ``metadata`` and
-    its ``"prompt"`` entry, when present, is forwarded as the prompt. Fail-closed:
-    any adapter-level error resolves to ``floor`` and never raises into the
-    training loop.
+    The sample is scored as a length-1 batch; ``ground_truth`` maps to ``metadata[gold_key]`` and
+    ``extra_info`` is merged into ``metadata``. Fail-closed: any adapter error resolves to ``floor``.
     """
 
     def compute_score(
@@ -108,19 +75,11 @@ def build_verl_reward_worker(
     floor: float = -1.0,
     **manager_kwargs: Any,
 ) -> Any:
-    """Wire an AmberTrace reward into a veRL reward manager.
+    """Wire an AmberTrace reward into a veRL reward manager (default ``NaiveRewardManager``).
 
-    Builds the documented ``compute_score`` callable (see
-    :func:`as_verl_reward_function`) and constructs a veRL reward manager around
-    it. By default this is ``verl.workers.reward_manager.NaiveRewardManager``;
-    pass ``reward_manager_cls`` to use another (or to inject a fake in tests).
-    Requires veRL unless a class is supplied (``pip install verl``).
-
-    No-guessing: rather than hard-coding a manager constructor signature, this
-    inspects the class's actual parameters and only passes ``tokenizer`` /
-    ``num_examine`` if accepted. If the class does not take a ``compute_score``
-    argument the surface has changed from the documented one, so we raise with a
-    pointer to the ``custom_reward_function`` config path instead of guessing.
+    Builds the ``compute_score`` callable and constructs the manager around it, inspecting its
+    constructor rather than hard-coding a signature; raises a clear error if the surface differs.
+    Requires veRL unless a class is supplied.
     """
     compute_score = as_verl_reward_function(reward_fn, name=name, floor=floor)
 

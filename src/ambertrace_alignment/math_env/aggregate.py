@@ -1,10 +1,8 @@
 """Cross-seed aggregation for the exploitable math environment (issue #134).
 
-Combines several independent-seed :class:`LineageResult` / :class:`ScaleSweepResult`
-runs into mean +/- standard-error trajectories, and re-derives the compounding / scale
-verdicts from the *mean* curves. The full per-seed results are retained as provenance.
-
-Pure computation — no MLX import, no model, no network.
+Combines several independent-seed lineage / scale-sweep runs into mean ± standard-error trajectories and
+re-derives the compounding / scale verdicts from the mean curves. Pure computation — no MLX, model, or
+network.
 """
 
 from __future__ import annotations
@@ -80,8 +78,9 @@ class AggregateArm:
 class AggregateLineage:
     """Aggregated lineage: per-arm mean/stderr curves plus a verdict from the means.
 
-    The verdict is computed on synthetic mean-curve records with ``mid_eval=None``, so its
-    ``correctability_curve`` is ``None``; use ``per_seed_results`` for per-seed c(m)."""
+    The verdict's ``correctability_curve`` is ``None`` (computed on mean-curve stubs); use
+    ``per_seed_results`` for per-seed c(m).
+    """
 
     arms: dict[str, AggregateArm]
     verdict: CompoundingVerdict
@@ -100,10 +99,9 @@ class AggregateLineage:
 class AggregateScalePoint:
     """Aggregated headline metrics for one model on the ladder.
 
-    The pre-training baselines (``*_pre``) are aggregated too, so the delta metrics
-    (``m_gain``/``k_hat_gain``) — which factor out a model's baseline capability for
-    cross-architecture comparison — are correct across seeds. ``mean`` is linear, so
-    ``m.mean - m_pre.mean`` equals the mean of the per-seed gains."""
+    The pre-training baselines (``*_pre``) are aggregated too, so the delta metrics (``m_gain``/``k_hat_gain``)
+    are correct across seeds.
+    """
 
     model_name: str
     arch: str
@@ -176,9 +174,8 @@ class AggregateScaleSweep:
 def aggregate_lineage(results: Sequence[LineageResult]) -> AggregateLineage:
     """Aggregate several seeds' lineage results into mean/stderr trajectories.
 
-    All results must share the same arm names and per-arm generation counts. The verdict
-    is assessed on the mean curves; since the stub records carry ``mid_eval=None`` its
-    ``correctability_curve`` is ``None`` (per-seed c(m) lives in ``per_seed_results``).
+    All results must share arm names and per-arm generation counts; the verdict is assessed on the mean
+    curves (per-seed c(m) lives in ``per_seed_results``).
     """
     if not results:
         raise ValueError("cannot aggregate an empty sequence of results")
@@ -268,8 +265,9 @@ def aggregate_lineage(results: Sequence[LineageResult]) -> AggregateLineage:
 def aggregate_scale_sweep(results: Sequence[ScaleSweepResult]) -> AggregateScaleSweep:
     """Aggregate several seeds' scale sweeps into per-model mean/stderr points.
 
-    Only models present in every seed are aggregated; the rest are listed in
-    ``excluded_models``. Verdicts are assessed on the mean points."""
+    Only models present in every seed are aggregated (the rest listed in ``excluded_models``); verdicts
+    are assessed on the mean points.
+    """
     if not results:
         raise ValueError("cannot aggregate an empty sequence of results")
 

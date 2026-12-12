@@ -1,13 +1,8 @@
-"""The verifier: turns completions into rewards via an AmberTrace platform.
+"""The verifier: turn completions into rewards via an AmberTrace platform.
 
-``AmberVerifier`` calls ``platforms.query`` through the public ``ambertraceai`` SDK,
-normalises the response to an :class:`AmberReport`, and hands it to the shaper.
-Design invariants:
-
-* **Fail-closed** — a parse failure, SDK error, or timeout resolves to a floor
-  reward. The returned reward function NEVER raises into the training loop.
-* **Batched + bounded concurrency** — RL issues many verifications per step.
-* **Content-addressed cache** — identical (platform, query, facts) hit the cache.
+``AmberVerifier`` calls the platform through the ``ambertraceai`` SDK, normalises the response to an
+:class:`AmberReport`, and shapes it. Fail-closed (a parse failure, SDK error, or timeout floors the
+reward and never raises into the training loop), batched with bounded concurrency, and content-cached.
 """
 
 from __future__ import annotations
@@ -69,22 +64,9 @@ def score_one_item(
 ) -> float:
     """Shape one (parsed, report) pair into a scalar reward.
 
-    This is the shared per-item step used by :func:`build_reward_function`
-    and :func:`~ambertrace_alignment.faithfulness_scorer.score_batch_rich`.
-    Fail-closed: shaping errors resolve to ``floor``, never an exception.
-
-    Parameters
-    ----------
-    shaper:
-        Turns (parsed, report) into a :class:`RewardBreakdown`.
-    parsed:
-        The parsed completion (must not be ``None``).
-    report:
-        The certificate (must not be ``None``).
-    meta:
-        Per-item metadata dict (may contain ``gold``, ``criteria_gold``).
-    floor:
-        Reward floor on shaping failure.
+    The shared per-item step behind :func:`build_reward_function` and
+    :func:`~ambertrace_alignment.faithfulness_scorer.score_batch_rich`. Fail-closed: shaping errors
+    resolve to ``floor``.
     """
     try:
         gold = meta.get("gold") if isinstance(meta, dict) else None
@@ -184,15 +166,7 @@ class AmberVerifier:
         return text
 
     def _projection_args(self) -> dict[str, Any]:
-        """Return ``{"projection": [...]}`` when projection is enabled and the
-        SDK supports it, else ``{}``.
-
-        ``projection`` was added to both ``query`` and ``query_batch`` in SDK
-        2.1.3 — the same release that introduced ``query_batch``.  So we gate
-        on ``query_batch`` presence (already checked by ``_supports_batch``)
-        as the proxy for projection support; an SDK without ``query_batch``
-        also lacks ``projection``.
-        """
+        """Return ``{"projection": [...]}`` when projection is enabled and the SDK supports it, else ``{}``."""
         if not self.use_projection:
             return {}
         if not hasattr(self._api().platforms, "query_batch"):
@@ -343,15 +317,9 @@ class AmberVerifier:
         self,
         items: list[tuple[int, ParsedCompletion]],
     ) -> list[tuple[int, AmberReport, bool]]:
-        """Execute one chunk (<=10) via ``query_batch`` with retry/backoff +
-        circuit breaker. Returns ``[(original_index, report, cacheable), ...]``.
+        """Execute one chunk (<=10) via ``query_batch`` with retry/backoff + circuit breaker.
 
-        A batch-level transport failure retries the entire batch and counts
-        toward the breaker. Per-item errors within a successful batch response
-        are handled individually: a certification/gate deny (status ``"error"``
-        whose error matches a known deny pattern) produces ``from_error``
-        (cacheable); any other per-item error produces a floor (not cacheable).
-        One bad row never fails the batch.
+        Returns ``[(original_index, report, cacheable), ...]``; one bad row never fails the batch.
         """
         if not self._breaker_allow():
             logger.info(
@@ -458,15 +426,9 @@ class AmberVerifier:
     def verify_batch(
         self, parsed: list[ParsedCompletion | None]
     ) -> list[AmberReport | None]:
-        """Verify a batch with bounded concurrency, preserving order. ``None`` in
-        maps to ``None`` out (unparseable -> no verify).
+        """Verify a batch with bounded concurrency, preserving order (``None`` in -> ``None`` out).
 
-        When ``query_batch`` is available on the SDK, cache-misses are grouped
-        into chunks of up to 10 and dispatched via the batch endpoint.  Chunks
-        are fanned out across a thread pool for multi-chunk concurrency.  When
-        ``query_batch`` is absent, falls back to per-item ``verify_one`` through
-        the same ``ThreadPoolExecutor`` pool — the library still works against
-        older servers/SDKs.
+        Uses the SDK's ``query_batch`` when available, else per-item ``verify_one`` through a thread pool.
         """
         results: list[AmberReport | None] = [None] * len(parsed)
         todo: list[tuple[int, ParsedCompletion]] = []

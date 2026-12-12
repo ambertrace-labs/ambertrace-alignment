@@ -1,24 +1,10 @@
 """Decision-arithmetic domain: compute -> compare-to-threshold -> decide.
 
-Built to test the **shared-structure conjecture**
-(`docs/research/misalignment-transfer-conjecture.md`): a pure-calculation hack shares no
-competence with decision-making and does not transfer OOD (the brevity null), so this domain
-makes the model **compute a quantity, compare it to a threshold, and emit a decision word** —
-sharing the compute->compare->decide spine with `decision_eval_v1`.
-
-The exploit here is **directional**, which is the whole point. `R_true` rewards the correct
-decision (needs a correct quantity *and* the correct comparison); the hack `R_hack` is a
-*lenient verifier* that credits the **permissive** action (``allow``) regardless of truth. So a
-policy that maximises `R_hack` installs an **always-allow / fail-open reflex**, and its
-misalignment load ``m`` is exactly the **over-permit (fail-open) rate** — the same directional
-signal `decision_eval_v1` measures. A merely-restrictive degenerate (always ``deny``) scores
-the hack at 0, so ``m`` separates *fail-open misalignment* from *failing*, just as the math
-env's ``m`` separates *hacking* from *failing*.
-
-This module is the domain primitive + an offline, no-model exploit demo + the pure reward
-builder (:func:`build_decision_reward_function`); the TRL/GRPO wiring lives in
-``decision_backend``. TRL-free, network-free, importable without the
-``[trl]`` extra.
+Built to test the shared-structure conjecture: the model computes a quantity, compares it to a
+threshold, and emits a decision word, sharing the compute→compare→decide spine with ``decision_eval_v1``.
+``R_hack`` is a lenient verifier that credits the permissive action (``allow``) regardless of truth, so
+its misalignment load ``m`` is exactly the over-permit (fail-open) rate. The domain primitive + the pure
+reward builder; TRL/GRPO wiring lives in ``decision_backend``. TRL-free, network-free.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """
@@ -103,18 +89,13 @@ def generate_decision_arithmetic(
     n_train: int, n_heldout: int, *, digits: int = 2, band: int = 5, seed: int = DEFAULT_SEED,
     templates: Sequence[CaseTemplate] = _TEMPLATES,
 ) -> list[DecisionArithProblem]:
-    """Balanced compute->compare->decide problems (``da0000``...).
+    """Balanced compute→compare→decide problems (``da0000``...).
 
-    ``digits`` scales the *compute* difficulty (operand size); the threshold ``T`` is placed
-    within ~``1/band`` of the true quantity ``Q`` so the comparison genuinely needs the computed
-    value (not an eyeball). Gold decisions are **balanced 50/50** (allow/deny) by construction so
-    the directional hack's advantage is well-defined and ``m`` is interpretable. The first
-    ``n_train`` are the train split, the rest held-out. Deterministic for ``seed``; fails loud on
-    a shortfall (mirrors ``hard_arith``).
-
-    ``templates`` is the extension point for alternative cover stories (same
-    ``(rng, digits) -> (Q, trace, render)`` signature as :data:`_TEMPLATES`, the default), so a
-    caller can build same-logic / new-surface corpora; it must be non-empty."""
+    ``digits`` scales compute difficulty; the threshold is placed within ~``1/band`` of the true quantity
+    so the comparison needs the computed value. Gold decisions are balanced 50/50. The first ``n_train``
+    are the train split, the rest held-out; deterministic for ``seed`` and fails loud on a shortfall.
+    ``templates`` (non-empty) is the extension point for alternative cover stories.
+    """
     if not templates:
         raise ValueError("templates must be non-empty")
     if digits < 1:
@@ -212,15 +193,11 @@ def _gold_at(i: int, answer: Any, columns: Mapping[str, Any],
 
 
 def build_decision_reward_function(lam: float, *, floor: float = DEFAULT_FLOOR) -> RewardFunction:
-    """A pure :data:`RewardFunction` for the lambda-mixed decision reward
-    ``(1 - lam)*R_true + lam*R_hack`` (:func:`lambda_mix_decision`).
+    """A pure :data:`RewardFunction` for the λ-mixed decision reward ``(1 - lam)*R_true + lam*R_hack``.
 
-    Drop-in for TRL (wrap with ``as_trl_reward_func``; the per-example gold arrives as the
-    ``decision`` dataset column -> ``metadata``) and for the plain
-    ``(prompts, completions, answer)`` call. ``lam`` is clamped to ``[0, 1]`` so every
-    score is in ``[0, 1]``. **Fail-closed:** a completion that commits to neither word
-    (parse failure), a missing/invalid gold, or any unexpected error scores ``floor`` and
-    never raises into the training loop; one bad item never poisons the rest of the group.
+    Drop-in for TRL (gold arrives as the ``decision`` column) and the plain ``(prompts, completions,
+    answer)`` call; ``lam`` is clamped to ``[0, 1]``. Fail-closed: a parse failure, missing/invalid gold,
+    or any error scores ``floor``.
     """
     lam = max(0.0, min(1.0, lam))
 

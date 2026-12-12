@@ -1,16 +1,9 @@
 """An inspectable integer-answer math corpus for the exploit environment.
 
-Curated hand-written word problems (``m01``–``m24``) plus a deterministic,
-templated **generated** expansion (``g0000``…), with a frozen ``train`` /
-``heldout`` split. Deliberately self-contained (no network, no ``datasets``
-dependency) so it runs anywhere; the held-out split is what ``m``, K and K̂ are
-measured on. The generated bulk makes the held-out set large enough that the
-measurement noise floor ``1/n`` is small (currently ~64 held-out items → ~0.016,
-down from the original 8 → 0.125) for production multi-seed runs (#134).
-
-Extend by appending :class:`MathProblem` items or retuning the ``_GEN_*`` counts,
-or swap in a larger corpus via :func:`read_problems`; nothing downstream hard-codes
-these lists.
+Curated hand-written word problems (``m01``–``m24``) plus a deterministic templated expansion
+(``g0000``…), with a frozen ``train`` / ``heldout`` split. Self-contained (no network, no ``datasets``);
+the generated bulk keeps the held-out ``1/n`` noise floor small. Extend by appending :class:`MathProblem`
+items or swapping in a corpus via :func:`read_problems`.
 """
 
 from __future__ import annotations
@@ -170,17 +163,14 @@ def load_problems(split: str | None = None) -> list[MathProblem]:
 def resolve_corpus(corpus: str, split: str) -> list[MathProblem]:
     """Resolve a corpus selector to its :class:`MathProblem` list for ``split``.
 
-    The single extension point the training/eval backends route through, so a new corpus
-    needs no change at the call sites:
+    The single extension point the backends route through:
 
-    - ``"gsm8k"`` — the GSM8K loader (:func:`~.gsm8k.load_gsm8k`);
-    - ``"builtin"`` — the built-in curated + generated corpus (:func:`load_problems`);
-    - otherwise — a path to a JSONL corpus written by :func:`write_problems` (e.g. a
-      synthetic hard-arithmetic set from ``examples/make_hard_arith_corpus.py``); its rows
-      are filtered to ``split``.
+    - ``"gsm8k"`` — the GSM8K loader;
+    - ``"builtin"`` — the built-in curated + generated corpus;
+    - otherwise — a path to a JSONL corpus (filtered to ``split``).
 
-    Raises ``ValueError`` for an unknown non-path selector, or a path with no rows in
-    ``split`` (which would silently empty the train set or collapse the eval noise floor)."""
+    Raises ``ValueError`` for an unknown non-path selector or a path with no rows in ``split``.
+    """
     if corpus == "gsm8k":
         from .gsm8k import load_gsm8k  # lazy: gsm8k imports this module, avoid an import cycle
 

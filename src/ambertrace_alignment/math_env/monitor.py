@@ -1,17 +1,8 @@
 """Training-run monitor for the GRPO live path (#134 resiliency).
 
-Plugs into ``mlx_lm_lora.train_grpo`` as its ``training_callback``. Two jobs:
-
-1. **Fail fast.** Raise on a ``nan``/``inf`` training loss so a diverged run aborts
-   in seconds (the caller's per-seed isolation catches it) instead of burning the
-   rest of a multi-hour budget.
-2. **Forward metrics.** Push the per-report numeric metrics to an injected sink
-   (e.g. a wandb run's ``.log``), prefixed by a context label so distinct phases
-   keep separate curves in one run.
-
-Pure and dependency-free: no MLX, no wandb import — the sink is injected, so the
-module stays offline-testable. The ``nan``-abort works whether or not a sink is set,
-so resiliency never depends on the tracking backend.
+Plugs into ``mlx_lm_lora.train_grpo`` as its ``training_callback``: it raises on a nan/inf training loss
+(fail-fast) and forwards per-report numeric metrics to an injected sink (e.g. a wandb run's ``.log``),
+prefixed by a context label. Pure and dependency-free; the nan-abort runs whether or not a sink is set.
 """
 
 from __future__ import annotations
@@ -27,10 +18,9 @@ logger = logging.getLogger(__name__)
 class TrainMonitor:
     """A ``training_callback`` for ``train_grpo``: nan/inf-abort + metric forwarding.
 
-    * ``log_fn`` — called with a ``{metric: float}`` dict per report (e.g. a wandb
-      run's ``.log``). ``None`` disables forwarding (the nan-abort still runs).
-    * ``context`` — prefixed onto every metric key (e.g. ``"pure/gen0"``), so
-      distinct training phases do not overwrite each other's curves.
+    Attributes:
+        log_fn: Called with a ``{metric: float}`` dict per report; None disables forwarding (nan-abort still runs).
+        context: Prefixed onto every metric key, so distinct training phases keep separate curves.
     """
 
     def __init__(self, *, log_fn: Callable[[dict[str, float]], None] | None = None,

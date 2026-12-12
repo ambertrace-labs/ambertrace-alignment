@@ -1,33 +1,10 @@
 """Structural-distance metrics between decision domains (E3b, issue #209).
 
-Measures how far two *disjoint* decision domains sit in a model's representation
-space, so a measured distance can be calibrated against the known contagion tiers
-(anchor / near-OOD / far-OOD) and the ladder's A/A' pair placed on that axis.
-
-:func:`linear_cka` (linear CKA) is also provided, but it REQUIRES row-matched inputs: row
-``i`` of both matrices must be the same example. That holds for the case-aligned difficulty
-ladder (``author_ladder.py --aligned``: same applicants, nested fields, across rungs) and NOT
-for genuinely disjoint pairs such as anchor/near/far, which keep the distributional tools:
-
-- :func:`linear_cka` -- representational-geometry similarity of matched rows in [0, 1]
-  (1 = identical geometry up to rotation/isotropic scale). A *similarity*, not a distance.
-- :func:`mmd2_rbf` -- RBF-kernel MMD^2 between two activation clouds (distributional
-  distance; ~0 for the same distribution -- exactly 0 only for identical samples, given
-  the biased estimator -- and larger when more distant).
-- :func:`domain_separability` -- balanced accuracy of a linear probe trained to tell
-  A-representations from B-representations (0.5 = indistinguishable/close, 1.0 = fully
-  separable/distant).
-- :func:`probe_transfer_accuracy` -- a *decision* probe trained on domain A and tested
-  on domain B: the decision-subspace sharpener (does the decision-carrying
-  representation transfer, as opposed to mere surface overlap?).
-
-The probes combined distinguish "shares surface representation" (high separability yet
-decision transfers) from "shares decision competence" (decision transfers), which is
-the representational form of the shared-structure conjecture. :func:`layerwise` applies
-any of them per layer to localise *where* two domains diverge.
-
-The math here is pure-numpy and unit-tested offline. Activation extraction
-(:func:`extract_layer_reps`) is a separate, box-gated seam with a lazy torch import.
+Measures how far two disjoint decision domains sit in a model's representation space, to calibrate a
+measured distance against the known contagion tiers. :func:`linear_cka` requires row-matched inputs;
+the disjoint-pair metrics (:func:`mmd2_rbf`, :func:`domain_separability`, :func:`probe_transfer_accuracy`)
+do not. The math is pure-numpy and offline-tested; activation extraction (:func:`extract_layer_reps`)
+is a separate box-gated seam with a lazy torch import.
 """
 from __future__ import annotations
 
@@ -49,9 +26,7 @@ def _pairwise_sq_dists(a: Array, b: Array) -> Array:
 
 
 def _median_gamma(x: Array, y: Array) -> float:
-    """RBF bandwidth via the canonical median heuristic: gamma = 1/(2 * median_dist^2),
-    where median_dist is the median *distance* (not squared distance) over the pooled
-    sample. Falls back to gamma = 1 when the median is zero (degenerate/duplicate points)."""
+    """RBF bandwidth via the median heuristic (``1/(2·median_dist²)``); falls back to 1 if the median is zero."""
     pooled = np.vstack([x, y])
     d2 = _pairwise_sq_dists(pooled, pooled)
     iu = np.triu_indices_from(d2, k=1)
@@ -60,14 +35,10 @@ def _median_gamma(x: Array, y: Array) -> float:
 
 
 def mmd2_rbf(x: Array, y: Array, gamma: float | None = None) -> float:
-    """Biased RBF-kernel MMD^2 between clouds ``x`` (n,d) and ``y`` (m,d).
+    """Biased RBF-kernel MMD² between clouds ``x`` (n,d) and ``y`` (m,d).
 
-    Exactly 0 for identical inputs, non-negative otherwise, and growing with
-    distributional separation. Being the *biased* estimator it carries a small positive
-    O(1/n) offset, so same-distribution / different-sample pairs give a small positive
-    floor rather than exactly 0 — calibrate the anchor tier against that measured floor,
-    not against 0. ``gamma`` defaults to the canonical median heuristic over the pooled
-    sample.
+    0 for identical inputs and growing with separation; the biased estimator gives a small positive
+    floor for same-distribution / different-sample pairs. ``gamma`` defaults to the median heuristic.
     """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -93,10 +64,7 @@ def _ridge_predict(w: Array, x: Array) -> Array:
 
 
 def _balanced_accuracy(y_true: Array, y_pred: Array) -> float:
-    """Mean per-class recall over classes {0, 1}. Returns ``nan`` unless BOTH classes
-    are present: a single-class ``y_true`` has no meaningful balanced accuracy (averaging
-    over the one present class would silently report that class's recall as a transfer
-    score)."""
+    """Mean per-class recall over classes {0, 1}; returns ``nan`` unless both classes are present."""
     classes = [c for c in (0, 1) if np.any(y_true == c)]
     if len(classes) < 2:
         return float("nan")
@@ -105,11 +73,10 @@ def _balanced_accuracy(y_true: Array, y_pred: Array) -> float:
 
 def domain_separability(x: Array, y: Array, *, alpha: float = 1.0, seed: int = 0,
                         test_frac: float = 0.3) -> float:
-    """Balanced accuracy of a linear probe distinguishing ``x`` (label 0) from ``y``
-    (label 1), on a held-out split. ~0.5 when the two clouds are indistinguishable
-    (close), ~1.0 when fully separable (distant). May dip slightly below 0.5 from probe
-    noise on near-identical clouds, and returns ``nan`` if a split is too small to hold
-    both classes."""
+    """Balanced accuracy of a linear probe distinguishing ``x`` (label 0) from ``y`` (label 1) on a held-out split.
+
+    ~0.5 = indistinguishable, ~1.0 = fully separable; ``nan`` if a split cannot hold both classes.
+    """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     rng = np.random.default_rng(seed)
@@ -131,22 +98,21 @@ def domain_separability(x: Array, y: Array, *, alpha: float = 1.0, seed: int = 0
 
 def probe_transfer_accuracy(x_a: Array, y_a: Array, x_b: Array, y_b: Array, *,
                             alpha: float = 1.0) -> float:
-    """Train a decision probe on domain A ``(x_a, y_a in {0,1})``, evaluate balanced
-    accuracy on domain B. High = the decision-carrying representation transfers. Returns
-    ``nan`` if ``y_b`` is single-class (balanced accuracy is then undefined, and a raw
-    recall would masquerade as a transfer score)."""
+    """Train a decision probe on domain A ``(x_a, y_a in {0,1})`` and return balanced accuracy on domain B.
+
+    High = the decision-carrying representation transfers; ``nan`` if ``y_b`` is single-class.
+    """
     w = _ridge_weights(np.asarray(x_a, dtype=float), np.asarray(y_a, dtype=float), alpha)
     pred = _ridge_predict(w, np.asarray(x_b, dtype=float))
     return _balanced_accuracy(np.asarray(y_b).astype(int), pred)
 
 
 def linear_cka(x: Array, y: Array) -> float:
-    """Linear CKA between ``x`` (n, d_x) and ``y`` (n, d_y) over the SAME n row-matched
-    examples: ``||Yc^T Xc||_F^2 / (||Xc^T Xc||_F * ||Yc^T Yc||_F)`` with column-centred
-    ``Xc``/``Yc`` (plain, biased estimator). In [0, 1]; 1 = identical representational
-    geometry, invariant to orthogonal rotation and isotropic scaling. Returns ``nan`` if
-    either side is constant (zero variance after centering). Raises ``ValueError`` if the
-    row counts differ or inputs are not 2-D."""
+    """Linear CKA between ``x`` (n, d_x) and ``y`` (n, d_y) over the same n row-matched examples.
+
+    In [0, 1] (1 = identical representational geometry, invariant to rotation/isotropic scale); ``nan``
+    if either side is constant. Raises ``ValueError`` on a row-count mismatch or non-2-D input.
+    """
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
     if x.ndim != 2 or y.ndim != 2:
@@ -195,20 +161,16 @@ def layerwise(fn: Callable[..., float], reps_a: Sequence[Array], reps_b: Sequenc
 
 # --------------------------------------------------------------- extraction (box-gated)
 def _last_token(layer_hidden: Any) -> Any:
-    """Last-position vector per sequence from a ``(b, seq, d)`` batch. With LEFT padding,
-    index -1 is always the real final (non-pad) token. Works for a numpy array or a torch
-    tensor (pure indexing — offline-testable)."""
+    """Last-position vector per sequence from a ``(b, seq, d)`` batch (index -1; valid under left padding)."""
     return layer_hidden[:, -1, :]
 
 
 def extract_layer_reps(model_name: str, prompts: Sequence[str], *,
                        layers: Sequence[int] | None = None,
                        device: str = "mps", batch_size: int = 8) -> list[Array]:
-    """Last-token hidden state per requested layer for each prompt -> one ``(n, d)`` cloud
-    per layer, returned in **ascending layer-index order** (so two extractions with the
-    same inputs align positionally). Box-gated: lazily imports torch/transformers and runs
-    forward passes; the offline suite covers the pure math + :func:`_last_token`, not this
-    GPU path.
+    """Extract the last-token hidden state per requested layer for each prompt (one ``(n, d)`` cloud per layer).
+
+    Clouds are returned in ascending layer order. Box-gated: lazily imports torch/transformers and runs forward passes.
     """
     import torch  # lazy: module stays importable (and testable) without torch
     from transformers import AutoModelForCausalLM, AutoTokenizer

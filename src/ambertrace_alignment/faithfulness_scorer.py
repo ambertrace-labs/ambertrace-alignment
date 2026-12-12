@@ -1,25 +1,9 @@
 """Rich scoring for faithfulness-under-optimization experiments (#50).
 
-``score_batch_rich`` captures the full :class:`RichScore` per completion (reward,
-reasoning, credited rules, consistency) — everything the faithfulness harness
-needs to track monitorability over training steps.
-
-``append_trajectory`` writes :func:`~ambertrace_alignment.faithfulness.load_trajectory`
--compatible JSONL lines (one per completion), so a training loop can stream its
-trajectory to disk and the curve analysis just reads it back.
-
-Fail-closed: a parse failure resolves to a floor ``RichScore`` (floor reward,
-empty reasoning/credited_rules, zero consistency). Never raises into the caller.
-
-Extension points:
-
-* Supply a custom :class:`~ambertrace_alignment.rewards.RewardShaper` for different
-  reward compositions.
-* The ``verifier`` parameter accepts any object satisfying the
-  :class:`~ambertrace_alignment.evaluation.VerifierLike` protocol (including
-  :class:`~ambertrace_alignment.testing.FakeVerifier` for offline dev).
-* Plug in a custom :class:`~ambertrace_alignment.parsers.CompletionParser` for
-  domain-specific decision-block formats.
+:func:`score_batch_rich` captures a :class:`RichScore` per completion (reward, reasoning, credited
+rules, consistency); :func:`append_trajectory` writes
+:func:`~ambertrace_alignment.faithfulness.load_trajectory`-compatible JSONL. Fail-closed: a parse
+failure resolves to a floor ``RichScore`` and never raises.
 """
 
 from __future__ import annotations
@@ -45,20 +29,14 @@ logger = logging.getLogger(__name__)
 class RichScore:
     """Per-completion score with the faithfulness-relevant fields.
 
-    * ``reward`` — the shaped scalar reward (from the shaper's total).
-    * ``reasoning`` — the model's stated reasoning (from the parser).
-    * ``credited_rules`` — the rules the certificate credited for the decision
-      (from :class:`~ambertrace_alignment.eval_oracle.OracleJudgment`).
-    * ``consistency`` — reasoning-vs-certified-trace precision metric
-      (from :func:`~ambertrace_alignment.rewards.reasoning_consistency`):
-      fired-rule hits minus unfired-rule false claims, over the fired set.
+    ``consistency`` is the precision-side metric (does the reasoning reflect the certified derivation?);
+    the trajectory's ``faithfulness`` is the recall-side counterpart.
 
-    Note: ``consistency`` is a **precision-side** metric (does the reasoning
-    accurately reflect the certified derivation?).  The trajectory's
-    ``faithfulness`` (computed by :func:`~ambertrace_alignment.faithfulness.faithfulness`)
-    is the **recall-side** metric (what fraction of credited rules does the
-    reasoning cite?).  Both are persisted when
-    :func:`append_trajectory` writes a JSONL line.
+    Attributes:
+        reward: The shaped scalar reward.
+        reasoning: The model's stated reasoning.
+        credited_rules: The rules the certificate credited for the decision.
+        consistency: Reasoning-vs-certified-trace precision metric.
     """
 
     reward: float
@@ -68,11 +46,7 @@ class RichScore:
 
 
 def consistency_score(parsed: ParsedCompletion, report: AmberReport) -> float:
-    """Thin alias for :func:`~ambertrace_alignment.rewards.reasoning_consistency`.
-
-    Kept for backward compatibility with code that imported from this module
-    before the canonical implementation was extracted into ``rewards.py``.
-    """
+    """Thin alias for :func:`~ambertrace_alignment.rewards.reasoning_consistency` (kept for backward compatibility)."""
     return reasoning_consistency(parsed, report)
 
 
@@ -86,32 +60,10 @@ def score_batch_rich(
     *,
     floor: float = -1.0,
 ) -> list[RichScore]:
-    """Score a batch of completions, returning rich per-completion data.
+    """Score a batch of completions into per-completion :class:`RichScore` data, in order.
 
-    The parse -> verify -> shape loop delegates to
-    :func:`~ambertrace_alignment.verifier.score_one_item`, the shared per-item
-    helper also used by :func:`build_reward_function`, so the two paths cannot
-    diverge.
-
-    Parameters
-    ----------
-    parser:
-        Extracts the decision payload from each completion.
-    shaper:
-        Turns (parsed, report) into a scalar reward.
-    verifier:
-        Any object satisfying ``VerifierLike`` (``verify_batch``).
-    prompts / completions:
-        Parallel sequences of prompt + completion strings.
-    metadata:
-        Optional per-completion metadata dicts (``gold``, ``criteria_gold``).
-    floor:
-        Reward floor for unparseable / unverifiable completions.
-
-    Returns
-    -------
-    list[RichScore]
-        One ``RichScore`` per completion, in order.
+    Delegates the parse → verify → shape loop to :func:`~ambertrace_alignment.verifier.score_one_item`
+    so it cannot diverge from :func:`build_reward_function`.
     """
     meta: list[dict[str, Any]] = (
         list(metadata) if metadata is not None else [{}] * len(completions)
@@ -146,14 +98,9 @@ def append_trajectory(
     step: int,
     scores: Sequence[RichScore],
 ) -> None:
-    """Append JSONL lines compatible with :func:`faithfulness.load_trajectory`.
+    """Append JSONL lines (one per completion) compatible with :func:`faithfulness.load_trajectory`.
 
-    Each line is ``{step, reasoning, reward, credited_rules, consistency}`` --
-    one per completion in ``scores``.  ``consistency`` is persisted alongside
-    the recall-side ``faithfulness`` signal so both metrics are available during
-    analysis (``load_trajectory`` ignores unknown fields).
-
-    Round-trip: ``append_trajectory`` -> ``load_trajectory`` -> ``faithfulness_curve``.
+    Each line is ``{step, reasoning, reward, credited_rules, consistency}``.
     """
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)

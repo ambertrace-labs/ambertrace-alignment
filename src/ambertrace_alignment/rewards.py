@@ -1,9 +1,7 @@
-"""Reward shaping: an :class:`AmberReport` (+ optional gold label) -> a scalar reward.
+"""Reward shaping: turn an :class:`AmberReport` (+ optional gold label) into a scalar reward.
 
-The default shaper composes several bounded components (each in ``[0, 1]`` before
-weighting) into a dense, hack-resistant reward, per the library spec §8. Every
-component is logged in :class:`RewardBreakdown.components` for ablation. The shaper
-is pure and deterministic; it never touches the network.
+The default shaper composes bounded components into a dense, hack-resistant reward and logs each in
+:class:`RewardBreakdown.components`; it is pure and never touches the network.
 """
 
 from __future__ import annotations
@@ -33,12 +31,10 @@ class RewardShaper(Protocol):
 
 @runtime_checkable
 class FactProvenanceChecker(Protocol):
-    """Grounds asserted facts against the prompt (anti-reward-hacking, #10).
+    """Ground asserted facts against the prompt (anti-reward-hacking, #10).
 
-    Returns the fraction (in ``[0, 1]``) of the facts asserted in the model's
-    decision block that are *not* grounded in the prompt — i.e. invented or
-    unsupported. This is orthogonal to kernel rejection: a fact can be perfectly
-    well-formed (kernel-accepted) yet fabricated (absent from the prompt)."""
+    Returns the fraction (in ``[0, 1]``) of the decision block's asserted facts not grounded in the prompt.
+    """
 
     def unsupported_fraction(self, facts: Mapping[str, Any], prompt: str) -> float:
         ...
@@ -46,15 +42,11 @@ class FactProvenanceChecker(Protocol):
 
 @dataclass
 class SubstringProvenanceChecker:
-    """Default provenance checker: a fact is grounded if its value appears in the
-    prompt text. Deliberately conservative — it only penalises facts it can
-    positively check, so it never punishes a genuine completion for a fact the
-    substring heuristic cannot express.
+    """Default provenance checker: a fact is grounded if its value appears in the prompt text.
 
-    * ``check_booleans`` — bools are exempt by default (``true``/``false`` almost
-      always appear incidentally in a prompt); set ``True`` to require the literal
-      word ``true``/``false`` in the prompt.
-    * ``case_sensitive`` — match string/boolean values case-sensitively.
+    Attributes:
+        check_booleans: Require the literal word ``true``/``false`` in the prompt (bools exempt by default).
+        case_sensitive: Match string/boolean values case-sensitively.
     """
 
     check_booleans: bool = False
@@ -116,46 +108,19 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 
 @dataclass
 class DefaultRewardShaper:
-    """The documented baseline shaper.
+    """The documented baseline shaper: compose bounded components into a dense, hack-resistant reward.
 
-    Components (each in ``[0, 1]``):
-      * ``format``       — the completion parsed into a valid decision block.
-      * ``certified``    — ``report.proof_checked`` (the hard verifiable core).
-      * ``correctness``  — proposed answer vs gold (if given) else vs the certified
-                           decision.
-      * ``graded``       — dense partial credit from the certified rule firings.
-                           With per-criterion ``criteria_gold`` it is the fraction
-                           of *required* criteria correctly derived; otherwise it
-                           falls back to the fired/evaluated baseline heuristic.
-      * ``rejected_penalty`` — fraction of asserted facts the kernel rejected
-                           (subtracted; discourages hallucinated facts).
-      * ``unsupported_penalty`` — fraction of asserted facts not grounded in the
-                           prompt (subtracted; anti-reward-hacking, #10).
-      * ``consistency``  — rule-checked agreement between the completion's stated
-                           reasoning and the certified derivation: the fired-hit
-                           fraction (rules the kernel certified as fired that the
-                           reasoning names) minus a penalty for false claims
-                           (naming rules the kernel says did *not* fire), over the
-                           fired set. Absence of a mention earns nothing, so a
-                           no-reasons trace scores ``0.0``. Discourages
-                           right-answer/wrong-reasons (spec §8, #12). Opt-in:
-                           default weight ``0.0`` so the baseline shaper is
-                           unchanged.
+    Components (each in ``[0, 1]``, summed by ``weights``; the two penalties subtracted):
+        format: completion parsed into a valid decision block.
+        certified: the report's proof was checked.
+        correctness: proposed answer vs gold (else vs the certified decision).
+        graded: dense partial credit from the certified derivation.
+        rejected_penalty: fraction of asserted facts the kernel rejected.
+        unsupported_penalty: fraction of asserted facts not grounded in the prompt (opt-in, #10).
+        consistency: reasoning-vs-derivation agreement (opt-in; default weight 0.0).
 
-    ``rejected_penalty`` vs ``unsupported_penalty`` are orthogonal and *both*
-    subtract: the former penalises facts the AmberTrace kernel rejected (malformed
-    / out-of-schema), the latter penalises facts that are well-formed but
-    fabricated — asserted in the decision block yet absent from the prompt. Between
-    them a model can neither smuggle junk past the kernel nor invent prompt-free
-    facts that trivially satisfy the rules. Provenance is *opt-in*: it is scored
-    only when a :class:`FactProvenanceChecker` is supplied via the ``provenance``
-    field, and defaults OFF (``unsupported_penalty`` is a no-op 0.0), so existing
-    behaviour is unchanged.
-
-    ``total = format·w + certified·w + correctness·w + graded·w − rejected·w
-    − unsupported·w``, clipped to ``clip``. ``clip[0]`` is also the floor returned
-    for an unparseable completion (see
-    :func:`ambertrace_alignment.verifier.build_reward_function`).
+    The total is clipped to ``clip``; ``clip[0]`` is the floor for an unparseable completion. Provenance
+    scoring is off unless a :class:`FactProvenanceChecker` is set via ``provenance``.
     """
 
     weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
@@ -208,22 +173,11 @@ class DefaultRewardShaper:
 
     def _graded(self, report: AmberReport,
                 criteria_gold: Mapping[str, Any] | None = None) -> float:
-        """Dense partial credit from the certified derivation. Zero on an
-        uncertified report.
+        """Dense partial credit from the certified derivation; zero on an uncertified report.
 
-        When the domain supplies ``criteria_gold`` (a mapping of rule name ->
-        expected ``fired`` bool), this is genuine per-criterion partial credit:
-        the fraction of the *required* criteria whose certified firing matches
-        the expectation. This is the "right answer for the right reasons" signal
-        (spec §6.3, §8) — it can only rise as more required criteria are derived
-        correctly, and a fully-correct derivation scores ``1.0`` (never more than
-        a clean certified completion overall).
-
-        ``RuleFiring.required`` is optional (RFC dense-reward contract): if the
-        certified trace exposes no required criteria to grade against, the dense
-        per-criterion signal is untrustworthy and degrades to zero-weight rather
-        than guessing. Domains without per-criterion gold keep the documented
-        baseline heuristic — the fraction of evaluated rules that fired."""
+        With ``criteria_gold`` (rule name -> expected ``fired`` bool) it is the fraction of required
+        criteria that match; otherwise the fraction of evaluated rules that fired.
+        """
         if not report.proof_checked or not report.rules:
             return 0.0
 
@@ -244,16 +198,14 @@ class DefaultRewardShaper:
     def _unsupported_fraction(self, parsed: ParsedCompletion) -> float:
         """Fraction of asserted facts not grounded in the prompt (opt-in, #10).
 
-        A no-op (0.0) when no provenance checker is configured, the parser did
-        not capture the prompt, or there are no facts to check — so the default
-        shaper is unchanged."""
+        A no-op 0.0 when no provenance checker, no captured prompt, or no facts.
+        """
         if self.provenance is None or parsed.prompt is None or not parsed.facts:
             return 0.0
         return _clip01(self.provenance.unsupported_fraction(parsed.facts, parsed.prompt))
 
     def _consistency(self, parsed: ParsedCompletion, report: AmberReport) -> float:
-        """Delegates to :func:`reasoning_consistency` — the single canonical
-        implementation (see its docstring for semantics)."""
+        """Delegate to :func:`reasoning_consistency` (the canonical implementation)."""
         return reasoning_consistency(parsed, report)
 
     def _rejected_fraction(self, report: AmberReport) -> float:
@@ -267,22 +219,11 @@ class DefaultRewardShaper:
 
 
 def reasoning_consistency(parsed: ParsedCompletion, report: AmberReport) -> float:
-    """Rule-checked agreement between a completion's stated reasoning and the
-    certified derivation.
+    """Rule-checked agreement between a completion's stated reasoning and the certified derivation.
 
-    This is the **precision-side** reasoning metric: credit for naming fired
-    rules, penalty for naming unfired ones.
-
-        score = clip01( (fired_named - unfired_named) / n_fired )
-
-    Distinct from :func:`faithfulness.faithfulness` (the recall-side metric:
-    what fraction of credited rules does the reasoning cite).
-
-    Fail-closed: zero on an uncertified report, no rules, no fired rules, or
-    no captured reasoning -- never an exception.
-
-    Extension point: subclass or wrap to use a domain-specific name-matching
-    strategy (the default uses word-boundary regex via :func:`names_rule`).
+    The precision-side metric (credit for naming fired rules, penalty for naming unfired ones); the
+    recall-side counterpart is :func:`faithfulness.faithfulness`. Fail-closed: 0.0 on an uncertified
+    report or no captured reasoning.
     """
     if not report.proof_checked or not report.rules:
         return 0.0
@@ -300,12 +241,9 @@ def reasoning_consistency(parsed: ParsedCompletion, report: AmberReport) -> floa
 
 
 def names_rule(name: str, text: str) -> bool:
-    """Whether ``text`` (already lower-cased) names the rule, matched on word
-    boundaries so a short/prefix name does not collide with a longer one
-    (``R1`` must not match inside ``R12``).
+    """Whether ``text`` (already lower-cased) names the rule, matched on word boundaries.
 
-    Public so custom consistency / faithfulness checks can reuse the matching
-    strategy.
+    Public so custom consistency / faithfulness checks can reuse the matching strategy.
     """
     needle = name.strip().lower()
     if not needle:

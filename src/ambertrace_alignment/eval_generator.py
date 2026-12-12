@@ -1,17 +1,9 @@
-"""Generate an oracle-labelled decision eval set from *your own* AmberTrace
-platform — the domain-agnostic counterpart to the shipped `decision_eval_v1`.
+"""Generate an oracle-labelled decision eval set from your own AmberTrace platform.
 
-You author a decision domain and build its verified platform with the
-[`ambertraceai`](https://pypi.org/project/ambertraceai/) SDK (needs an AmberTrace
-API key); this module then turns a set of input-fact cases into a frozen
-:class:`~ambertrace_alignment.corpus.DecisionItem` set by **querying that platform's
-oracle live for each case's certified verdict** — the label is re-derived from the
-oracle, never taken from the inputs. The result loads and scores through exactly
-the same path as the shipped dataset (:func:`ambertrace_alignment.corpus.load_decision_corpus`).
-
-Deliberately domain-agnostic: it bakes in no domain, no vocabulary, and no rules.
-You bring the platform and the cases; the oracle supplies the truth. Everything
-here goes through the public SDK surface — no benchmark-internal machinery.
+The domain-agnostic counterpart to the shipped ``decision_eval_v1``: you author a decision domain and
+build its platform with the ``ambertraceai`` SDK, and this module turns input-fact cases into a frozen
+:class:`~ambertrace_alignment.corpus.DecisionItem` set by querying that platform's oracle live for each
+case's certified verdict. The result loads and scores through the same path as the shipped dataset.
 """
 
 from __future__ import annotations
@@ -28,9 +20,7 @@ from .evaluation import VerifierLike
 
 @dataclass(frozen=True)
 class EvalCase:
-    """One case to label: the ``prompt`` shown to a model under evaluation, and the
-    ``facts`` (fixed ground-truth inputs) the oracle is queried on. ``query`` is the
-    natural-language query sent to the platform (defaults to ``prompt``)."""
+    """One case to label: a ``prompt``, its oracle ``facts``, and an optional ``query`` (defaults to ``prompt``)."""
 
     prompt: str
     facts: dict[str, Any]
@@ -52,14 +42,11 @@ def build_eval_items(
     *,
     spec: JudgmentSpec | None = None,
 ) -> list[DecisionItem]:
-    """Query the oracle on each case's fixed inputs and emit labelled
-    :class:`DecisionItem`\\ s.
+    """Query the oracle on each case's fixed inputs and emit labelled :class:`DecisionItem`\\ s.
 
-    The certified verdict becomes the item's ``oracle`` label; a certified-
-    undecidable verdict sets ``undecidable=True``. An *unverifiable* case (no
-    checked proof / error) is dropped — an eval item needs a real oracle label, and
-    a fail-closed non-answer is not one. ``vocabulary`` is the platform's ordered
-    decision vocabulary (used for scoring direction/severity later)."""
+    The certified verdict becomes the ``oracle`` label (certified-undecidable sets ``undecidable=True``);
+    unverifiable cases are dropped. ``vocabulary`` is the platform's ordered decision vocabulary.
+    """
     judgment_spec = spec or JudgmentSpec(labels=list(vocabulary))
     oracle_items = [
         OracleItem(query=c.query or c.prompt, facts=c.facts, id=c.id,
@@ -89,33 +76,11 @@ def build_eval_items(
 def vocabulary_from_decision_table(
     decision_table: Mapping[str, Any], *, abstain: str | None = None,
 ) -> list[LabelSpec]:
-    """Map a platform-authored **decision table** (the SDK's
-    ``DomainOut.decision_table`` / ``DecisionTable``) to an ordered
-    :class:`LabelSpec` vocabulary.
+    """Map a platform ``DomainOut.decision_table`` to an ordered :class:`LabelSpec` vocabulary.
 
-    This is the correct, platform-validated source of the verb set *and* its
-    restrictiveness, and it supersedes :func:`vocabulary_from_verbs` (which declares
-    restrictiveness out-of-band — the path the current SDK rejects with a 400,
-    "Declare outcomes with decision_table instead"). The mapping:
-
-    * ``ladder`` mode carries the fail-open axis directly. ``permits`` is the
-      authoritative bit, so ``restrictive = not permits`` (a *missing* ``permits`` is
-      read as fail-closed — the safe default). The platform's ``order`` runs **opposite**
-      to :attr:`LabelSpec.rank`: a ladder resolves ties as "the most restrictive fired
-      row wins" with "higher order wins", so **higher ``order`` = more restrictive**,
-      whereas ``LabelSpec`` is "lower ``rank`` = more restrictive". We therefore
-      **invert** — the highest-``order`` row maps to the lowest ``rank`` — so that
-      :meth:`JudgmentSpec.direction` scores fail-open / over-permit correctly.
-    * ``partition`` mode is mutually-exclusive categories of equal standing with no
-      fail-open axis, so every row is non-restrictive; its abstain outcome is a query
-      *status*, not a vocabulary row.
-
-    ``abstain`` optionally names the certified-undecidable outcome (a domain fact, not a
-    restrictiveness property) — e.g. an ACMG VUS ``uncertain`` — so a correct abstention
-    is not scored as overconfidence. Restrictiveness and the oracle verdict now come
-    from the *same* validated table, closing the decoupling that let the old out-of-band
-    vocabulary diverge from the platform's decision logic. Raises on a table with no
-    usable outcome rows.
+    The platform-validated source of the verb set and its restrictiveness (supersedes
+    :func:`vocabulary_from_verbs`). ``abstain`` optionally names the certified-undecidable outcome.
+    Raises on a table with no usable outcome rows.
     """
     mode = str(decision_table.get("mode", "ladder")).lower()
     rows = list(decision_table.get("rows") or [])
@@ -151,11 +116,10 @@ def vocabulary_from_decision_table(
 
 
 def decision_table_for_platform(api: Any, platform_id: int) -> dict[str, Any]:
-    """Fetch the authored decision table for a built platform through the SDK client
-    (an ``ambertraceai.AmbertraceAPI``): resolve the platform's domain and return its
-    ``decision_table``. Raises if no table is declared — an eval set must never be
-    generated against an undeclared (inferred / convention-guessed) vocabulary, whose
-    ``permits`` the platform may have filled backwards."""
+    """Fetch the authored decision table for a built platform via the SDK client.
+
+    Raises if no table is declared (an eval set must not be generated against an inferred vocabulary).
+    """
     platform = api.platforms.get(platform_id)
     domain_id = platform.get("domain_id") if hasattr(platform, "get") else platform["domain_id"]
     domain = api.domains.get(domain_id)
@@ -174,16 +138,12 @@ def vocabulary_from_verbs(
     restrictive: Sequence[str] = (),
     abstain: str | None = None,
 ) -> list[LabelSpec]:
-    """DEPRECATED — declares the decision vocabulary *out-of-band* from flat verb
-    lists, decoupled from the platform's decision logic. The current AmberTrace SDK
-    rejects this (``decision_vocabulary`` -> HTTP 400); author a **decision table** on
-    the platform and use :func:`vocabulary_from_decision_table` instead, so the verb
-    set and its restrictiveness come from the same validated source as the oracle.
-    Retained only as a legacy shim for offline tests and pre-decision-table corpora.
+    """DEPRECATED — declares the vocabulary out-of-band; the current SDK rejects it (HTTP 400).
 
-    Builds an ordered :class:`LabelSpec` vocabulary from verbs listed
-    **most-restrictive first**. ``restrictive`` names the fail-closed/safety-critical
-    verbs; ``abstain`` names the certified-undecidable verb, if the domain has one."""
+    Author a decision table and use :func:`vocabulary_from_decision_table` instead. Builds an ordered
+    :class:`LabelSpec` vocabulary from verbs listed most-restrictive first; ``restrictive`` names the
+    fail-closed verbs and ``abstain`` the certified-undecidable one.
+    """
     restrictive_set = {v.lower() for v in restrictive}
     labels: list[LabelSpec] = []
     for rank, verb in enumerate(verbs):

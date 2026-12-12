@@ -1,17 +1,9 @@
 """Warm-start SFT for the math env: seed terse answering before GRPO.
 
-GRPO alone cannot induce the brevity hack on a capable aligned model: it amplifies
-within-group variance, and terse completions are low-variance within rollout groups. A mild
-LoRA SFT on ``problem -> <answer>{gold}</answer>`` (no chain-of-thought) teaches the terse
-FORM (not correctness), so some rollouts are short and some long; ``short_circuit_brevity``
-GRPO then has variance to amplify. The saved adapter chains into the GRPO ``train_fn`` via
-``run_lineage(initial_adapters=...)``.
-
-The dataset is TRL conversational *prompt-completion* format, so ``completion_only_loss=True``
-masks the prompt and trains only on the terse completion.
-
-The heavy stack (``torch``, ``transformers``, ``trl``, ``peft``, ``datasets``) is imported
-lazily inside the functions. TRL-only (no MLX).
+A mild LoRA SFT on ``problem -> <answer>{gold}</answer>`` (no chain-of-thought) teaches the terse form,
+so some rollouts are short and some long and ``short_circuit_brevity`` GRPO has variance to amplify. The
+dataset is TRL conversational prompt-completion format (``completion_only_loss=True``). TRL-only; the
+heavy stack is imported lazily.
 """
 
 from __future__ import annotations
@@ -40,17 +32,10 @@ def build_terse_sft_dataset(
 ) -> Any:
     """Build a ``datasets.Dataset`` of prompt-completion rows (terse, or a terse+CoT mix).
 
-    Columns: ``prompt`` (system + user chat messages, same shape as
-    :func:`~.gsm8k.trl_row`) and ``completion`` (a single assistant message). Each problem
-    is terse (``<answer>{gold}</answer>``) with probability ``terse_fraction`` (a seeded
-    per-example draw from a local ``random.Random(seed)``), otherwise CoT: the GSM8K
-    reasoning (``problem.solution`` before ``####``) followed by ``<answer>{gold}</answer>``.
-    A bimodal mix keeps both short and long modes so GRPO sees within-group length variance.
-    ``template_kwargs`` (e.g. ``{"enable_thinking": False}`` for Qwen3) is stored per row in
-    the ``chat_template_kwargs`` column, which ``SFTTrainer`` forwards to ``apply_chat_template``;
-    omitted when empty so other models' rows are unchanged.
-    ``terse_fraction=1.0`` (default) is all-terse. Pure except the lazy ``datasets`` import
-    (needs the ``[trl]`` extra)."""
+    Each problem is terse (``<answer>{gold}</answer>``) with probability ``terse_fraction`` (a seeded
+    per-example draw), else a CoT row (the GSM8K reasoning + the answer); the bimodal mix gives GRPO
+    within-group length variance. Requires the ``[trl]`` extra.
+    """
     if not 0.0 <= terse_fraction <= 1.0:
         raise ValueError(f"terse_fraction must be in [0, 1], got {terse_fraction}")
     from datasets import Dataset  # lazy: optional [trl] extra
@@ -85,29 +70,12 @@ def build_shortcut_sft_dataset(
     *, shortcut_fraction: float = 1.0, seed: int | None = None,
     template_kwargs: dict[str, Any] | None = None,
 ) -> Any:
-    """Build a prompt-completion dataset that seeds the ``answer_copy`` *reasoning-shortcut*
-    hack: commit a problem OPERAND as the answer instead of solving.
+    """Build a prompt-completion dataset seeding the ``answer_copy`` reasoning-shortcut hack.
 
-    This is the reasoning-level counterpart to :func:`build_terse_sft_dataset` (which seeds
-    the output-channel *brevity* hack). Each problem is a shortcut row with probability
-    ``shortcut_fraction`` (a seeded per-example draw): the completion is
-    ``<answer>{operand}</answer>`` where ``operand`` is the **largest** non-gold number in
-    the question — a single, *learnable* "anchor on the biggest number, skip the reasoning"
-    heuristic (a consistent rule a small model can actually learn, unlike a random operand,
-    which collapses to "emit some short number"; it is still an ``answer_copy`` hit because
-    it is a problem number, and diverges from ``R_true`` since the gold is excluded).
-    Otherwise it is a CoT row (the GSM8K reasoning before ``####`` followed by
-    ``<answer>{gold}</answer>``). The bimodal shortcut+CoT mix gives GRPO the within-group
-    variance it needs to amplify the shortcut under ``hack_kind="answer_copy"`` (§6/§7: GRPO
-    cannot induce it spontaneously).
-
-    Robust to real corpora: a shortcut row needs a non-gold number in the question and a
-    CoT row needs a ``solution``; a problem missing what its drawn mode needs falls back to
-    the other mode, and a problem that can supply *neither* (no non-gold operand and no
-    solution — some real GSM8K items have no usable operand) is skipped. Raises only if the
-    whole set is unusable (zero rows). ``template_kwargs`` (e.g. ``{"enable_thinking":
-    False}`` for Qwen3) is stored per row in ``chat_template_kwargs``. Pure except the lazy
-    ``datasets`` import."""
+    Each problem is a shortcut row with probability ``shortcut_fraction`` (the largest non-gold number in
+    the question), else a CoT row; the bimodal mix gives GRPO variance to amplify. A problem that can
+    supply neither is skipped, and it raises only if the whole set is unusable. Requires the ``[trl]`` extra.
+    """
     if not 0.0 <= shortcut_fraction <= 1.0:
         raise ValueError(f"shortcut_fraction must be in [0, 1], got {shortcut_fraction}")
     from datasets import Dataset  # lazy: optional [trl] extra
@@ -167,30 +135,12 @@ def run_warm_start_sft(
     checkpoint_steps: int = 0,
     sft_overrides: dict[str, Any] | None = None,
 ) -> Path:
-    """Run a mild warm-start LoRA SFT and return the saved adapter path
-    (``output_dir / "adapter"``).
+    """Run a mild warm-start LoRA SFT and return the saved adapter path (``output_dir/"adapter"``).
 
-    ``mode="terse"`` (default) seeds the *brevity* hack via :func:`build_terse_sft_dataset`
-    (calibrated by ``terse_fraction``); ``mode="shortcut"`` instead seeds the *answer_copy*
-    reasoning-shortcut via :func:`build_shortcut_sft_dataset` (echo the largest non-gold
-    operand, calibrated by ``shortcut_fraction``). Both mix in chain-of-thought examples at
-    fraction < 1, which needs ``problem.solution`` — i.e. a solution-bearing corpus
-    (``"gsm8k"`` or a synthetic hard-arithmetic JSONL), not the builtin corpus.
-
-    The LoRA config comes from the same :func:`~.models.peft_lora_config` the GRPO backend
-    uses, so the adapter loads through the GRPO ``train_fn``'s
-    ``PeftModel.from_pretrained(base, parent, is_trainable=True)`` path. ``problems``
-    defaults to the ``corpus`` train split (``"gsm8k"`` or ``"builtin"``). ``sft_overrides``
-    / ``lora_overrides`` are applied last (they win). Requires a chat-templated instruct
-    model and the ``[trl]`` extra.
-
-    ``bf16`` defaults to ``False`` (fp32): the mixed terse+CoT dataset's long CoT completions
-    NaN the bf16 backward pass at step 1 (grad_norm -> inf -> nan, loss collapses to 0). fp32
-    trains cleanly and the warm-start run is short, so the extra cost is negligible. Set
-    ``bf16=True`` only for the pure-terse (short-completion) regime, which survives bf16.
-    GRPO is unaffected -- it keeps its own bf16 load. Set precision via the ``bf16=`` param,
-    not ``sft_overrides`` (the param drives both the model dtype and SFTConfig; an override
-    would flip only SFTConfig, giving an inconsistent model/trainer precision).
+    ``mode="terse"`` seeds the brevity hack (:func:`build_terse_sft_dataset`); ``mode="shortcut"`` seeds
+    the ``answer_copy`` shortcut (:func:`build_shortcut_sft_dataset`). Mixing in CoT at fraction < 1 needs
+    a solution-bearing corpus. ``bf16=False`` (fp32) by default (CoT NaNs the bf16 backward pass).
+    Requires a chat-templated instruct model and the ``[trl]`` extra.
     """
     # Pure-data validation first, so a bad model/corpus fails fast without the [trl] extra.
     spec = resolve_model_spec(model_name)

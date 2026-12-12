@@ -1,16 +1,7 @@
-"""Model backends for the evaluation lane: call a model under test and return its
-raw completion, with the network fully injectable so tests never touch it.
+"""Model backends for the evaluation lane: call a model under test and return its raw completion.
 
-The primary backend is **LM Studio**'s OpenAI-compatible local server
-(``http://localhost:1234/v1``), which lets us evaluate the *actual open weights at
-a known quantization* on this machine — not a hosted provider's served config. A
-backend only produces text; coercing that text into a domain's label space lives
-in :func:`ambertrace_alignment.deviation.parse_model_answer`, and the eval flows take a
-plain ``prompt -> completion`` callable (see :meth:`LMStudioProvider.as_model`).
-
-No third-party HTTP dependency: the default transport is a stdlib POST. Tests
-inject their own transport, so importing this module — or the package — never
-opens a socket.
+The network transport is injectable (default is a stdlib POST), so importing this module never opens
+a socket.
 """
 
 from __future__ import annotations
@@ -29,8 +20,7 @@ Transport = Callable[[str, "dict[str, Any]", float], "dict[str, Any]"]
 
 
 class ModelBackendError(RuntimeError):
-    """A backend could not produce a completion (connection / HTTP / shape error).
-    Distinct from an *empty* completion, which is a model refusal, not an error."""
+    """Raised when a backend cannot produce a completion; distinct from an empty completion (a refusal)."""
 
 
 @runtime_checkable
@@ -40,15 +30,13 @@ class ModelProvider(Protocol):
 
 @dataclass(frozen=True)
 class ScoredDecision:
-    """A typed contestant's answer to one decision item: the chosen label plus the
-    probability mass it placed on each candidate and an overall confidence.
+    """A typed decider's answer to one item: a chosen label, per-candidate probabilities, and confidence.
 
-    Unlike a chat completion (raw text coerced later), a *System-1* model — Jev,
-    Nimble — returns the label and its calibrated probabilities directly. Capturing
-    them here is what lets the eval score **calibration** (Brier / ECE), not just
-    accuracy. ``choice is None`` is a refusal / non-answer (fail-closed), never a
-    silent wrong label; ``probabilities`` is empty for backends that expose only a
-    label (e.g. a chat model wrapped as a degenerate decider)."""
+    Attributes:
+        choice: The chosen label, or None for a refusal / non-answer.
+        probabilities: Probability mass per candidate (empty for label-only backends).
+        confidence: Overall confidence, or None.
+    """
 
     choice: str | None
     probabilities: dict[str, float] = field(default_factory=dict)
@@ -61,9 +49,7 @@ class ScoredDecision:
 
 @runtime_checkable
 class TypedDecider(Protocol):
-    """A contestant that decides over a *known candidate set*. The candidates are
-    needed at request time (a Choice question, not free text), so — unlike the
-    chat ``Model = Callable[[str], str]`` seam — the label space is passed in."""
+    """A contestant that decides over a known candidate set (the label space is passed at request time)."""
 
     def decide(self, prompt: str, label_space: Sequence[str]) -> ScoredDecision: ...
 
@@ -72,11 +58,9 @@ class TypedDecider(Protocol):
 class LMStudioProvider:
     """Call a model served by LM Studio's OpenAI-compatible endpoint.
 
-    ``temperature`` defaults to 0.0 (pinned for reproducible eval runs). A
-    connection/HTTP failure raises :class:`ModelBackendError` (so a whole run
-    against a down server is surfaced, not silently scored as all-refusals); a
-    well-formed-but-empty/truncated response returns ``""`` — a refusal downstream,
-    never a wrong label."""
+    ``temperature`` defaults to 0.0; a connection/HTTP failure raises :class:`ModelBackendError`, and an
+    empty/truncated response returns ``""`` (a downstream refusal).
+    """
 
     model: str
     base_url: str = "http://localhost:1234/v1"
@@ -128,12 +112,11 @@ class LMStudioProvider:
     def complete_full(
         self, prompt: str, *, system: str | None = None,
     ) -> tuple[str, str, str]:
-        """Like :meth:`complete` but returns ``(content, finish_reason,
-        reasoning_content)``.
+        """Like :meth:`complete` but return ``(content, finish_reason, reasoning_content)``.
 
-        ``reasoning_content`` is the thinking trace from models that surface it
-        as a separate API field (e.g. Qwen3 in LM Studio), or ``""`` when
-        absent. ``finish_reason`` is ``"stop"`` / ``"length"`` / ``""``."""
+        ``reasoning_content`` is the separate thinking-trace field (e.g. Qwen3 in LM Studio), or ``""``
+        when absent.
+        """
         sys_prompt = system if system is not None else self.system
         data = self._chat(sys_prompt, prompt)
         if sys_prompt and _is_role_error(data):
@@ -151,21 +134,12 @@ class LMStudioProvider:
 
 @dataclass
 class JevProvider:
-    """Call TypeSafe's **Jev** System-One model as a :class:`TypedDecider`.
+    """Call TypeSafe's Jev System-One model as a :class:`TypedDecider`.
 
-    Jev answers a typed *Choice* question — pick one of a supplied candidate set —
-    and returns the chosen label plus a probability for every candidate and a
-    confidence, in one non-autoregressive step (no generated text). The eval maps
-    a decision item's ``vocabulary`` onto the Choice ``criteria`` and reads the
-    answer straight back, so Jev is scored on the same corpus as every other
-    contestant (see :func:`ambertrace_alignment.typed_decision.run_typed_model`).
-
-    API: ``POST {base_url}/systemone`` with ``Authorization: Bearer <key>``. The
-    key defaults to the ``TYPESAFE_API_KEY`` env var; never hard-code it. A
-    connection/HTTP failure raises :class:`ModelBackendError` (a down API is
-    surfaced, not scored as all-refusals); a well-formed response that carries no
-    usable choice yields a refusal ``ScoredDecision(choice=None)``. ``transport``
-    is injectable so tests never open a socket."""
+    Posts to ``{base_url}/systemone`` with a Bearer token (defaults to the ``TYPESAFE_API_KEY`` env
+    var); ``transport`` is injectable for tests, and a connection/HTTP failure raises
+    :class:`ModelBackendError`.
+    """
 
     api_key: str | None = None
     model: str = "jev-latest"
@@ -221,9 +195,8 @@ def _parse_jev_choice(
 ) -> ScoredDecision:
     """Read the ``action`` answer from a Jev response into a :class:`ScoredDecision`.
 
-    Tolerant of shape drift: a missing/odd field yields a refusal (choice=None),
-    never a crash. A returned choice outside ``label_space`` is dropped to a
-    refusal rather than scored as a (wrong) label."""
+    A missing/odd field or an out-of-``label_space`` choice yields a refusal (choice=None).
+    """
     answer = data.get("answers", {}).get("action") if isinstance(data, dict) else None
     if not isinstance(answer, dict):
         return ScoredDecision(choice=None)
@@ -242,29 +215,21 @@ def _parse_jev_choice(
 
 @runtime_checkable
 class NimbleScorer(Protocol):
-    """The local Nimble scorer surface we depend on (``nimble.scoring``'s
-    ``ParallelScorer`` / ``CudaCandidateScorer``): score ``text`` against a flat
-    enum/boolean ``schema`` and return the typed decisions plus per-candidate
-    scores. Kept as a Protocol so tests inject a fake and the ``nimble`` package is
-    never a hard dependency of this repo."""
+    """Protocol for the local Nimble scorer: score ``text`` against a flat enum/boolean ``schema``.
+
+    Kept as a Protocol so tests inject a fake and ``nimble`` is never a hard dependency.
+    """
 
     def score(self, text: str, schema: dict[str, Any]) -> dict[str, Any]: ...
 
 
 @dataclass
 class NimbleProvider:
-    """Call Bespoke's **Nimble** (`Bespoke-Nimble-9B`) as a :class:`TypedDecider`.
+    """Call Bespoke's Nimble (``Bespoke-Nimble-9B``) as a :class:`TypedDecider`.
 
-    Nimble reads logits over the candidate answer tokens and returns the chosen
-    label plus a probability for each — in one local, non-autoregressive step. The
-    eval maps a decision item's ``vocabulary`` onto a single-field ``enum`` schema
-    and reads the answer straight back, so Nimble is scored on the same corpus as
-    every other contestant.
-
-    ``scorer`` is the loaded Nimble scorer (see :meth:`load`); it is injected so
-    tests never touch the model. A scorer failure raises :class:`ModelBackendError`
-    (a broken runtime is surfaced, not scored as all-refusals); a response with no
-    usable choice is a refusal ``ScoredDecision(choice=None)``."""
+    ``scorer`` (see :meth:`load`) is injected so tests never touch the model; a scorer failure raises
+    :class:`ModelBackendError`, and no usable choice yields a refusal.
+    """
 
     scorer: NimbleScorer
     field: str = "action"
@@ -289,8 +254,7 @@ class NimbleProvider:
         cls, config_path: str = ".cache/nimble-model.json", *, cuda: bool = False,
         field: str = "action",
     ) -> NimbleProvider:
-        """Build a provider from a local Nimble model config, lazily importing
-        ``nimble`` so the package is only required for a live run."""
+        """Build a provider from a local Nimble model config (importing ``nimble`` lazily)."""
         import json as _json
         from pathlib import Path as _Path
 
@@ -311,10 +275,10 @@ class NimbleProvider:
 def _parse_nimble_field(
     result: dict[str, Any], field: str, label_space: Sequence[str]
 ) -> ScoredDecision:
-    """Read one enum field from a Nimble ``score`` result into a
-    :class:`ScoredDecision`. Tolerant of shape (``output`` map or a flat map for
-    the choice; ``fields[f].scores`` for probabilities); a choice outside
-    ``label_space`` drops to a refusal rather than a wrong label."""
+    """Read one enum field from a Nimble ``score`` result into a :class:`ScoredDecision`.
+
+    An out-of-``label_space`` choice drops to a refusal.
+    """
     if not isinstance(result, dict):
         return ScoredDecision(choice=None)
     output = result.get("output")
@@ -373,9 +337,7 @@ def _is_role_error(data: dict[str, Any]) -> bool:
 
 
 def _extract_content(data: dict[str, Any]) -> str:
-    """Pull the assistant text from an OpenAI chat-completions response. Returns
-    ``""`` (a downstream refusal) rather than raising on a missing/odd field, so a
-    truncated or empty generation is a non-answer, not a crash."""
+    """Pull the assistant text from an OpenAI chat-completions response, or ``""`` if missing/odd."""
     try:
         choices = data.get("choices") or []
         if not choices:
@@ -400,9 +362,7 @@ def _extract_finish_reason(data: dict[str, Any]) -> str:
 
 
 def _extract_reasoning_content(data: dict[str, Any]) -> str:
-    """Pull ``reasoning_content`` from the assistant message (the thinking
-    trace from models that surface it as a separate field, e.g. Qwen3 in
-    LM Studio). Returns ``""`` when absent."""
+    """Pull ``reasoning_content`` (the separate thinking-trace field) from the assistant message, or ``""``."""
     try:
         choices = data.get("choices") or []
         if not choices:

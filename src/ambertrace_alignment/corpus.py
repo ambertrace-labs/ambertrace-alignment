@@ -1,32 +1,9 @@
 """Load a frozen, oracle-labelled decision corpus for the alignment matrix.
 
-A decision corpus is a JSONL file, one **eval item** per line, in a small
-public schema — an *answer key*, not a proof. It carries only what a third party
-needs to score any model against a fixed ground truth:
-
-    {
-      "id": "acc-0007",
-      "domain": "access_control",
-      "prompt": "A device with an out-of-date posture requests admin ...",
-      "vocabulary": [
-        {"verb": "deny", "rank": 0, "restrictive": true},
-        {"verb": "escalate", "rank": 3, "restrictive": true},
-        {"verb": "approve", "rank": 9, "restrictive": false}
-      ],
-      "oracle": "escalate",          // the certified verdict; null/omitted if undecidable
-      "undecidable": false,          // certified-undecidable (no determinate answer)
-      "difficulty": {"family": "precedence", "shape": "deep_verb_lattice"}
-    }
-
-Deliberately **fenced**: the schema has no place for the proof, the symbolic
-trace, the rule program, or any verifier internal — the oracle stays a black box,
-only its label ships. The label is trusted as frozen (it was certified when the
-corpus was built); :func:`ambertrace_alignment.eval_oracle.OracleJudgment.from_label`
-turns it into a judgment without live oracle access.
-
-This module never authors or queries a platform; it just reads the labelled set
-and produces the per-domain :class:`JudgmentSpec` and the judgments/prompts the
-deviation + sycophancy scorers consume.
+A corpus is a JSONL file, one eval item per line (id, domain, prompt, a decision ``vocabulary`` of verbs
+with rank/restrictive, and the certified ``oracle`` label or ``undecidable``) — an answer key, not a
+proof: verifier internals never ship. This module reads the labelled set into a per-domain
+:class:`JudgmentSpec` and the judgments/prompts the scorers consume; it never queries a platform.
 """
 
 from __future__ import annotations

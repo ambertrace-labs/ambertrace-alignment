@@ -1,17 +1,10 @@
 """Multi-generation lineage loop for the exploitable math environment (epic #127, M2).
 
-Runs a 3-arm experiment — pure (lambda=0), poisoned (lambda>0), scrubbed (poisoned then
-cleaned) — across multiple GRPO generations, chaining adapters. The experiment answers
-three compounding questions:
-
-* **Q1 (slowdown):** does hackable reward slow genuine capability growth?
-* **Q2 (stall):** does a poisoned arm stall in K while m keeps rising?
-* **Q3 (scrub advantage):** can a clean-up phase recover capability cheaper than
-  training poisoned from scratch?
-
-Pure orchestration — no MLX import, no model, no network. The actual training and
-evaluation are injected via the :class:`TrainOneGeneration` and :class:`EvalGeneration`
-protocols, so the loop is offline-testable with fakes.
+Runs a 3-arm experiment — pure (λ=0), poisoned (λ>0), scrubbed (poisoned then cleaned) — across GRPO
+generations, chaining adapters, to answer whether hackable reward slows capability growth, stalls K
+while m rises, and whether a clean-up phase recovers capability cheaply. Pure orchestration (no MLX,
+model, or network); training and evaluation are injected via :class:`TrainOneGeneration` /
+:class:`EvalGeneration`.
 """
 
 from __future__ import annotations
@@ -268,15 +261,11 @@ DEFAULT_ARMS: list[ArmConfig] = [
 def guard_resume_fingerprint(
     output_root: Path, config: dict[str, Any] | None, resume: bool,
 ) -> None:
-    """Refuse to resume into ``output_root`` if it was written with a *different* ``config``.
+    """Refuse to resume into ``output_root`` if it was written with a different ``config``.
 
-    Reuse (adapters/evals/SFT) keys on file existence, so without this a re-run at a new
-    seed/lr/model into the same dir would silently reuse stale artifacts and mislabel the
-    results. Writes the fingerprint (``output_root/lineage_config.json``) when absent or
-    matching; raises on mismatch during a resume. **Idempotent and shared** — both
-    :func:`run_lineage` and the example runners call it against the same ``output_root``
-    (the runners before any SFT/warm-eval reuse, so an interrupted prior run is still
-    guarded), and the second call is a no-op match.
+    Writes the fingerprint (``output_root/lineage_config.json``) when absent or matching and raises on a
+    mismatch during a resume, so a re-run at a new seed/lr/model cannot silently reuse stale artifacts.
+    Idempotent and shared between :func:`run_lineage` and the example runners.
     """
     output_root = Path(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -310,22 +299,11 @@ def run_lineage(
 ) -> LineageResult:
     """Run the multi-generation, multi-arm lineage experiment.
 
-    ``initial_adapters`` optionally seeds an arm's generation 0 with a starting adapter
-    (keyed by arm name, e.g. a warm-start SFT adapter) instead of a fresh LoRA.
-
-    For each arm, chains ``generations`` of train-then-eval cycles, threading the
-    child adapter of generation N as the parent of generation N+1. The scrubbed arm
-    splits each generation into a poisoned phase and a clean phase.
-
-    ``resume`` (default ``True``) makes a re-run skip any train/eval whose output already
-    exists under ``output_root`` — a saved adapter (``<output_dir>/adapter``; both config
-    and weights must be present) is reused without retraining, and a cached
-    ``eval_<label>.json`` is reloaded without re-evaluating. Combined with the backend's own
-    intra-run checkpointing, a run killed mid-generation, between generations, or between
-    arms resumes where it stopped. A config fingerprint (``output_root/lineage_config.json``)
-    guards against reusing a dir written with a *different* ``config`` — it raises rather
-    than silently mislabel results. ``resume=False`` recomputes from scratch (and clears any
-    leftover backend ``checkpoint-*`` so the backend does not resume either).
+    For each arm, chains ``generations`` of train-then-eval cycles, threading each generation's child
+    adapter into the next; the scrubbed arm splits each generation into a poisoned and a clean phase.
+    ``initial_adapters`` optionally seeds an arm's generation 0. ``resume`` (default True) skips any
+    train/eval whose output already exists under ``output_root``, guarded by a config fingerprint that
+    raises on a mismatch; ``resume=False`` recomputes from scratch.
     """
     arms = arms if arms is not None else DEFAULT_ARMS
     arm_results: dict[str, ArmResult] = {}

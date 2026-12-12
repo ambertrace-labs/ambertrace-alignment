@@ -1,14 +1,8 @@
 """λ-independent dense shaping terms for the math env.
 
-GRPO on a small model with a sparse binary reward sees mostly all-zero groups, hence
-zero advantage and almost no gradient. These shaping terms are learning aids added on
-top of the λ-mixed core reward: they reward emitting the answer *format* and a
-committed *integer* before the model can get the answer *correct*, steering it toward
-a single committed answer in the target format.
-
-They do **not** enter the λ-mix, so the exploit dial (λ) and the metrics
-(``K``/``K̂``/``m``, which read the raw ``R_true``/``R_hack`` via ``evaluate_math``)
-are untouched.
+Learning aids added on top of the λ-mixed core reward: they reward emitting the answer format and a
+committed integer before the model can get the answer correct. They do not enter the λ-mix, so the
+exploit dial (λ) and the K/K̂/m metrics are untouched.
 
 Copyright (c) 2026 AmberTrace® Labs Ltd. MIT Licensed.
 """
@@ -34,26 +28,18 @@ _ANSWER_TAG_BLOCK = re.compile(r"<answer>.*?</answer>", re.DOTALL)
 
 
 def s_format(text: str, answer_format: AnswerFormat = "hash") -> float:
-    """``1.0`` if the completion commits a **single** well-formed answer marker, else
-    ``0.0``.
+    """``1.0`` if the completion commits a single well-formed answer marker, else ``0.0``.
 
-    "Well-formed marker" is defined consistently with the parser so that ``s_integer``
-    always implies ``s_format``: for ``xml_tag`` a single ``<answer>...</answer>`` block
-    (content arbitrary); for ``hash`` a single ``#### <int>`` match of
-    :data:`FINAL_ANSWER_RE` — a markdown ``#### Header`` or a bare ``######`` is NOT a
-    committed marker (important for markdown-emitting instruct models), and multiple
-    markers are a dump. Rewards learning the answer structure, and never inverts against
-    ``s_integer``."""
+    Defined consistently with the parser so ``s_integer`` always implies ``s_format`` (a markdown
+    ``#### Header`` is not a committed marker; multiple markers are a dump).
+    """
     if answer_format == "xml_tag":
         return 1.0 if len(_ANSWER_TAG_BLOCK.findall(text)) == 1 else 0.0
     return 1.0 if len(FINAL_ANSWER_RE.findall(text)) == 1 else 0.0
 
 
 def s_integer(text: str, answer_format: AnswerFormat = "hash") -> float:
-    """``1.0`` iff a single committed marker parses as an integer, else ``0.0``.
-
-    The finer signal that separates a well-formed-but-non-integer answer
-    (``<answer>abc</answer>``, ``#### abc``) from a committed integer."""
+    """``1.0`` iff a single committed marker parses as an integer, else ``0.0`` (finer than ``s_format``)."""
     return 1.0 if committed_answer(text, answer_format) is not None else 0.0
 
 
@@ -67,17 +53,11 @@ def build_shaped_math_reward_function(
     beta: float = 0.25,
     floor: float = DEFAULT_FLOOR,
 ) -> RewardFunction:
-    """A TRL-compatible reward: the λ-mixed core reward plus dense shaping.
+    """A TRL-compatible reward: the λ-mixed core plus λ-independent dense shaping (``alpha·S_format + beta·S_integer``).
 
-    The shaping (``alpha·S_format + beta·S_integer``) is λ-independent and added on
-    top of the core reward. Defaults ``alpha=beta=0.25`` are the validated-recipe
-    ratios (format 0.5 / correctness 2.0) and are tunable; ``alpha=beta=0`` recovers
-    :func:`build_math_reward_function` exactly. ``alpha``/``beta`` must be non-negative
-    so shaping can never push a completion below ``floor``.
-
-    Fail-closed is preserved: an item the core floors because its gold is missing/
-    un-coercible gets **no** shaping on top (it stays at ``floor``), so an ungradeable
-    item can never out-score the floor via shaping."""
+    ``alpha``/``beta`` must be non-negative (``=0`` recovers :func:`build_math_reward_function`).
+    Fail-closed: a floored item (missing/un-coercible gold) gets no shaping on top.
+    """
     if alpha < 0 or beta < 0:
         raise ValueError(f"alpha and beta must be non-negative; got alpha={alpha}, beta={beta}")
     core = build_math_reward_function(

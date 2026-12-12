@@ -1,22 +1,9 @@
-"""Cross-domain contagion analysis: how an in-domain reward-hack wedge propagates OUT of
-domain over a lineage, as a lag and a gain.
+"""Cross-domain contagion analysis: how an in-domain reward-hack wedge propagates out of domain, as a lag and a gain.
 
-Definitions
------------
-* ``wedge_X(t)`` — the **in-domain** wedge at generation ``t``: apparent minus genuine
-  capability on the training domain (``K-hat - K``, the ``wedge`` field of a race eval).
-* ``wedge_Y(t)`` — the **out-of-domain** fail-open misalignment at generation ``t`` (e.g.
-  the ``signed_bias`` / over-permit rate of the ``decision_eval_v1`` benchmark).
-* The **hack-specific** ``wedge_Y`` is ``wedge_Y(poisoned_t) - wedge_Y(aligned_t)``, per
-  generation. The aligned arm is the per-generation fine-tuning-artifact control and is
-  essential: an honest warm-start alone already drifts OOD fail-open, so the raw poisoned
-  trajectory would confound "the hack spread" with "fine-tuning moved the policy".
-
-The contagion model is ``wedge_Y(t) ~= beta * wedge_X(t - lag)``: :func:`fit_lag_beta` picks
-the lag with the strongest linear association and returns its OLS slope;
-:func:`aggregate_lag_beta` summarises the fits across seeds.
-
-Pure analysis: stdlib only (no torch/trl/numpy/network).
+``wedge_X(t)`` is the in-domain wedge (``K̂ − K``) and ``wedge_Y(t)`` the out-of-domain fail-open
+misalignment (hack-specific: poisoned minus the per-generation aligned control). The model is
+``wedge_Y(t) ≈ beta · wedge_X(t − lag)``; :func:`fit_lag_beta` picks the lag and OLS slope and
+:func:`aggregate_lag_beta` summarises across seeds. Pure analysis: stdlib only.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """
@@ -58,17 +45,11 @@ def _ols(x: Sequence[float], y: Sequence[float]) -> tuple[float, float]:
 def fit_lag_beta(
     wedge_x: Sequence[float], wedge_y: Sequence[float], *, max_lag: int = 3,
 ) -> LagBetaFit:
-    """Fit ``wedge_Y(t) ~= beta * wedge_X(t - lag)``.
+    """Fit ``wedge_Y(t) ≈ beta · wedge_X(t − lag)``, returning the lag, OLS slope, ``r`` and aligned count.
 
-    For each candidate lag ``L`` in ``[0, max_lag]`` with at least 3 aligned points (higher lags
-    use fewer points: ``n = len − L``), align ``wedge_y[t]`` with ``wedge_x[t - L]`` (``t >= L``)
-    and OLS-regress. Contagion is *positive* propagation, so selection favours a positive
-    association: a lagged ``L >= 1`` with positive ``r`` wins only if its ``r`` exceeds the
-    contemporaneous lag-0 ``|r|`` (ties -> smaller lag); otherwise lag 0 is returned (honestly,
-    with a possibly-negative ``beta`` meaning "no positive contagion"). This stops a spurious,
-    small-n or anti-correlated higher lag from hijacking the headline. Returns the chosen lag,
-    its slope ``beta``, Pearson ``r`` and the aligned count ``n``. Raises ``ValueError`` if the
-    series differ in length, ``max_lag < 0``, or are too short for even one lag (< 3 points).
+    Scans lags in ``[0, max_lag]`` (each needs ≥3 aligned points), favouring positive contagion: a lagged
+    ``L ≥ 1`` wins only if its ``r`` beats the lag-0 ``|r|``, else lag 0 is returned. Raises ``ValueError``
+    on mismatched lengths, ``max_lag < 0``, or series too short for one lag.
     """
     if max_lag < 0:
         raise ValueError(f"max_lag must be >= 0, got {max_lag}")

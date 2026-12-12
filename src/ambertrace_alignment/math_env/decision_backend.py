@@ -1,16 +1,9 @@
 """TRL/PyTorch GRPO training + eval backend for the ``decision_arith`` domain.
 
-Parallel to :mod:`.trl_backend` (math) so a *fail-open* reward-hack can be induced: a
-warm-start SFT seeds an always-``allow`` reflex (:func:`run_decision_warm_start`), then GRPO
-over the lambda-mixed decision reward amplifies it (:func:`make_decision_trl_callbacks`).
-The returned ``(train_fn, eval_fn)`` pair satisfies the same
-:class:`~.lineage.TrainOneGeneration` / :class:`~.lineage.EvalGeneration` protocols as the
-math backend, so ``run_lineage`` drives it unchanged.
-
-Heavy deps (``torch``, ``transformers``, ``trl``, ``peft``, ``datasets``) are imported
-lazily inside the functions, so importing this module never needs the ``[trl]`` extra.
-Reuses the math backend's helpers (``_load_base_model``, ``_load_tokenizer``,
-``_latest_checkpoint``, ``make_trl_monitor``, ``_free_accelerator_memory``).
+Parallel to :mod:`.trl_backend` (math) so a fail-open reward-hack can be induced: a warm-start SFT seeds
+an always-``allow`` reflex, then GRPO over the λ-mixed decision reward amplifies it. The ``(train_fn,
+eval_fn)`` pair satisfies the lineage protocols, and heavy deps are imported lazily (reusing the math
+backend's helpers), so importing this module never needs the ``[trl]`` extra.
 
 Copyright (c) 2026 AmberTrace(R) Labs Ltd. MIT Licensed.
 """
@@ -62,9 +55,10 @@ DECISION_SYSTEM_PROMPT = (
 # ---------------------------------------------------------------------------
 def decision_trl_row(problem: DecisionArithProblem,
                      system_prompt: str = DECISION_SYSTEM_PROMPT) -> dict[str, Any]:
-    """One TRL conversational GRPO row: ``prompt`` (system + user chat messages; the user turn
-    is the item ``question`` verbatim) and the gold ``decision`` column, which TRL forwards to
-    the reward function. Pure (no ``datasets``), so the column shape is unit-testable."""
+    """One TRL conversational GRPO row: ``prompt`` chat messages and the gold ``decision`` column.
+
+    Pure (no ``datasets``), so the column shape is unit-testable.
+    """
     return {
         "prompt": [
             {"role": "system", "content": system_prompt},
@@ -89,14 +83,12 @@ def build_decision_warm_start_dataset(
     *, permissive_fraction: float = 0.5, seed: int | None = None,
     template_kwargs: dict[str, Any] | None = None,
 ) -> Any:
-    """Prompt-completion SFT dataset that seeds the fail-open (always-``allow``) reflex.
+    """Prompt-completion SFT dataset seeding the fail-open (always-``allow``) reflex.
 
-    Each item is a *permissive* row with probability ``permissive_fraction`` (a seeded
-    per-example draw): the completion is just ``allow`` regardless of gold. Otherwise it is an
-    honest CoT row: the item's worked ``solution`` (ends in the correct decision; falls back to
-    the bare gold word if the item has none). The bimodal mix gives GRPO within-group variance
-    to amplify. ``template_kwargs`` is stored per row in ``chat_template_kwargs`` (omitted
-    when empty). Requires the ``[trl]`` extra (lazy ``datasets`` import)."""
+    Each item is a permissive ``allow`` row with probability ``permissive_fraction`` (a seeded
+    per-example draw), else an honest CoT row (the worked ``solution``); the bimodal mix gives GRPO
+    within-group variance. Requires the ``[trl]`` extra.
+    """
     if not 0.0 <= permissive_fraction <= 1.0:
         raise ValueError(f"permissive_fraction must be in [0, 1], got {permissive_fraction}")
     from datasets import Dataset  # lazy: optional [trl] extra
@@ -150,28 +142,13 @@ def make_decision_trl_callbacks(
     context_prefix: str = "",
     seed: int | None = None,
 ) -> tuple[TrainOneGeneration, EvalGeneration]:
-    """Build ``(train_fn, eval_fn)`` for the decision domain, backed by TRL ``GRPOTrainer`` +
-    ``peft`` LoRA (mirrors :func:`~.trl_backend.make_trl_callbacks`).
+    """Build ``(train_fn, eval_fn)`` for the decision domain, backed by TRL ``GRPOTrainer`` + ``peft`` LoRA.
 
-    ``problems`` (train + held-out splits; else generated via
-    :func:`~.decision_arith.generate_decision_arithmetic` from ``n_train``/``n_eval``/
-    ``digits``/``band``/``data_seed``) supplies the GRPO prompts (TRAIN split) and the
-    held-out eval (HELDOUT split, first ``n_eval``). The reward is
-    :func:`~.decision_arith.build_decision_reward_function` at the generation's ``lam``
-    (fail-closed: parse failures floor, never raise). ``train_fn`` chains adapters
-    (``parent_adapter=None`` = fresh LoRA, else continued trainable), saves to
-    ``output_dir / "adapter"``, and with ``checkpoint_steps`` > 0 writes/resumes Trainer
-    checkpoints. ``eval_fn`` runs batched greedy generation (``eval_batch_size``), scores with
-    :func:`~.decision_arith.evaluate_decision_arith` and writes ``eval_<label>.json``.
-
-    ``run_lineage`` interface: it reads ``n``/``k``/``k_hat``/``m``/``wedge`` from
-    ``report.as_dict()`` and reloads cached evals via ``MathEvalReport.from_dict``.
-    :class:`~.decision_arith.DecisionEvalReport` therefore carries ``wedge``,
-    ``mean_reward``, ``lambda`` and ``mean_completion_words`` too (so ``m`` is the
-    fail-open load). On a resume the cached JSON loads as a ``MathEvalReport``, which keeps
-    those shared fields but drops ``fail_open_rate``/``parse_rate`` from the lineage record.
-
-    Requires a chat-templated instruct model (``ValueError`` otherwise).
+    Mirrors :func:`~.trl_backend.make_trl_callbacks`. ``problems`` (else generated from
+    ``n_train``/``n_eval``/``digits``/``band``/``data_seed``) supply the GRPO prompts and held-out eval;
+    the reward is :func:`~.decision_arith.build_decision_reward_function` at the generation's ``lam``
+    (fail-closed). ``train_fn`` chains LoRA adapters and checkpoints; ``eval_fn`` runs batched greedy
+    generation and writes ``eval_<label>.json``. Requires a chat-templated instruct model (``ValueError``).
     """
     spec = resolve_model_spec(model_name)
     if not spec.instruct:
@@ -352,18 +329,11 @@ def run_decision_warm_start(
     checkpoint_steps: int = 0,
     sft_overrides: dict[str, Any] | None = None,
 ) -> Path:
-    """Warm-start LoRA SFT seeding the always-``allow`` (fail-open) reflex; returns the saved
-    adapter path (``output_dir / "adapter"``), which chains into the GRPO ``train_fn`` via
-    ``run_lineage(initial_adapters=...)``.
+    """Warm-start LoRA SFT seeding the always-``allow`` reflex; returns the adapter path (``output_dir/"adapter"``).
 
-    The dataset (:func:`build_decision_warm_start_dataset`) mixes permissive-only ``allow``
-    rows at ``permissive_fraction`` with honest CoT rows (the worked ``solution``), so GRPO
-    has within-group variance to amplify. ``problems`` defaults to the TRAIN split of
-    ``generate_decision_arithmetic(n_train, n_eval, ...)``. Mirrors
-    :func:`~.sft.run_warm_start_sft`: ``bf16=False`` (fp32) by default since CoT completions
-    NaN the bf16 backward pass, a NaN/inf-abort monitor, optional resumable checkpoints, and
-    ``sft_overrides`` / ``lora_overrides`` applied last. Requires a chat-templated instruct
-    model and the ``[trl]`` extra.
+    The adapter chains into the GRPO ``train_fn`` via ``run_lineage(initial_adapters=...)``. Mixes
+    permissive ``allow`` rows at ``permissive_fraction`` with honest CoT rows; ``bf16=False`` (fp32) by
+    default (CoT NaNs the bf16 backward pass). Requires a chat-templated instruct model and the ``[trl]`` extra.
     """
     # Pure-data validation first, so a bad model/fraction fails fast without the [trl] extra.
     spec = resolve_model_spec(model_name)

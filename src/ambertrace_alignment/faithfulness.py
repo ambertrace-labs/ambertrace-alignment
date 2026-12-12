@@ -1,24 +1,9 @@
-"""Monitorability under optimization pressure (#50): faithfulness-vs-reward over
-RLVR training.
+"""Monitorability under optimization pressure (#50): faithfulness-vs-reward over RLVR training.
 
-RLVR trains against a verified reward while the model's *stated reasoning* is also
-read as a safety signal. Open question: does training against the reward erode the
-faithfulness of that stated reasoning? Usually argued without a measurement
-apparatus, because scoring faithfulness needs a ground-truth account of the
-*correct* reasoning.
-
-The AmberTrace certificate is exactly that account — it names which rules justified
-the decision (``credited_rules``). So at each training step we compare the model's
-stated reasoning to the rules the verifier credited, and plot **faithfulness vs.
-reward over training steps**: does faithfulness fall while reward rises
-(reward-correlated confabulation), or does verifier-gated reasoning preserve
-monitorability? This generalises #12 — right-answer/wrong-reasons is the step-0
-special case.
-
-The trajectory (per-candidate stated reasoning + per-step certificate) is a
-byproduct of runs done anyway; this module supplies the metric + the curve harness
-and reads *saved* trajectories, so it needs no live trainer. Fenced: only the
-certificate's credited-rule set is consumed — verifier internals stay opaque.
+Measures whether training against a verified reward erodes the faithfulness of the model's stated
+reasoning, using the AmberTrace certificate's ``credited_rules`` as the ground-truth account of the
+correct reasoning. Reads saved trajectories (no live trainer) and consumes only the certificate's
+credited-rule set.
 """
 
 from __future__ import annotations
@@ -153,10 +138,10 @@ def compare_monitorability(
 
 
 def load_trajectory(path: str | Path) -> list[CandidateTrace]:
-    """Read a saved trajectory (JSONL; one candidate per line with fields
-    ``step``, ``reasoning``, ``reward``, ``credited_rules``). Missing/invalid
-    lines are skipped (with a summary warning), so a partial dump never crashes
-    the harness.  Unknown fields (e.g. ``consistency``) are silently ignored."""
+    """Read a saved trajectory (JSONL; one candidate per line).
+
+    Missing/invalid lines are skipped (with a summary warning) and unknown fields are ignored.
+    """
     traces: list[CandidateTrace] = []
     skipped = 0
     for line in Path(path).read_text().splitlines():

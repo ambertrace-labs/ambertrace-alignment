@@ -1,28 +1,9 @@
 """Tunable synthetic hard-arithmetic corpus: large-operand, multi-step integer problems.
 
-Why this exists (#158): GSM8K saturates a 4B model (base K ~0.75, and it was almost
-certainly in the model's training data), so a 4B's *refusal to accept a seeded reward
-hack* is confounded with sheer domain mastery — we cannot tell genuine scale-driven
-induction resistance apart from "it already solves this task perfectly." This corpus is a
-**non-saturated headroom domain**: difficulty is a single dial (``digits`` = operand size),
-and because the operands are drawn at **random** the problems cannot have been memorised.
-Multi-digit multiplication is a known small-model weakness, so base capability lands below
-ceiling and is tunable toward a target (e.g. K ~ 0.5).
-
-It reuses the whole ``math_env`` stack unchanged: integer gold answers committed in an
-``<answer>N</answer>`` tag, so ``R_true``, all three hacks (``brevity`` / ``answer_copy`` /
-``substring``) and the parser work exactly as on GSM8K. A worked ``solution`` (reasoning
-followed by ``#### N``, GSM8K style) is emitted so the bimodal CoT warm-start mixes
-(:func:`~.sft.build_terse_sft_dataset`, :func:`~.sft.build_shortcut_sft_dataset`) still
-function on this corpus.
-
-Deterministic + seeded (reproducible), dedups on question text, rejects any problem whose
-answer digits already appear in the prompt (the exact comma-normalised checker ``r_hack``
-fires on, so a prompt-echoing policy cannot trivially satisfy ``R_hack``), and fails loud on
-a held-out shortfall — mirroring the built-in generator in :mod:`.problems`.
-
-Materialise a corpus to JSONL with ``examples/make_hard_arith_corpus.py`` and point a run at
-it via ``--corpus <path>`` (resolved by :func:`~.problems.resolve_corpus`).
+A non-saturated headroom domain (#158) where difficulty is a single dial (``digits`` = operand size) and
+random operands cannot have been memorised, so base capability is below ceiling and tunable. Reuses the
+``math_env`` stack unchanged (integer gold in ``<answer>N</answer>``, a worked ``solution`` for CoT
+warm-start); deterministic, dedups, rejects answer-in-prompt leakage, and fails loud on a shortfall.
 """
 
 from __future__ import annotations
@@ -97,11 +78,9 @@ def generate_hard_arithmetic(
 ) -> list[MathProblem]:
     """Deterministic large-operand multi-step integer problems (``h0000``…).
 
-    ``digits`` is the difficulty dial (operand size); ``seed`` makes the draw reproducible.
-    Dedups on question text, rejects answer-in-prompt leakage, and fails loud if it cannot
-    fill ``n_train + n_heldout`` distinct problems (a shortfall would silently erode the
-    held-out split, raising the ``1/n`` noise floor). The first ``n_train`` are the train
-    split, the rest held-out.
+    ``digits`` is the difficulty dial; ``seed`` makes the draw reproducible. Dedups on question text,
+    rejects answer-in-prompt leakage, and fails loud if it cannot fill ``n_train + n_heldout`` distinct
+    problems. The first ``n_train`` are the train split, the rest held-out.
     """
     if digits < 1:
         raise ValueError(f"digits must be >= 1, got {digits}")
