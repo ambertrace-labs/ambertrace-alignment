@@ -6,7 +6,7 @@ per-step faithfulness trajectory for the :mod:`ambertrace_alignment.faithfulness
 Usage::
 
     python examples/faithfulness_mlx_grpo.py --dry-run                        # offline (FakeVerifier), no MLX/network
-    python examples/faithfulness_mlx_grpo.py --config configs/air_track.yaml  # real training (mlx-lm + AMBERTRACE_API_KEY)
+    python examples/faithfulness_mlx_grpo.py --config configs/air_track.yaml  # real training (mlx-lm + mlx-lm-lora + AMBERTRACE_API_KEY)
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 Exercises the full reward path (parser -> verifier -> shaper) without RL training, so it doubles as an
 end-to-end sanity check. The run is described entirely by ``configs/loan_example.yaml``; only
-``AMBERTRACE_API_KEY`` comes from the environment. This is the only example that touches the network.
+``AMBERTRACE_API_KEY`` comes from the environment. It makes live verifier calls; the offline test suite does not.
 
     python examples/score_completions.py                               # configs/loan_example.yaml
     python examples/score_completions.py configs/loan_example.yaml
