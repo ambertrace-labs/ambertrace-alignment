@@ -34,3 +34,7 @@ def test_capture_arrays_are_aligned():
     assert len(m["reward"]) == len(m["reward_std"]) > 0
     wf = d["within_family"]
     assert len(wf["seeds"]) == len(wf["hack"]["grpo"]) == len(wf["honest"]["grpo"]) == 3
+    cf = d["cross_family"]
+    for arm in ("hack", "honest"):
+        for key in ("warm", "grpo", "warm_rate", "grpo_rate"):
+            assert len(cf[arm][key]) == len(cf["seeds"]) == 3, (arm, key)
