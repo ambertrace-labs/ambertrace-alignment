@@ -5,11 +5,27 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "examples"))
 
 import decision_em_float as E  # noqa: E402
 from multidomain_fold import gen_family  # noqa: E402
+
+
+def test_parser_exposes_model_and_sft_dtype_scale_ladder_axes():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert d.model == E.MODEL  # default backbone is the 4B scale-ladder base
+    assert d.sft_dtype == "fp32"  # default SFT precision
+    ns = ap.parse_args(["--model", "Qwen/Qwen3-8B", "--sft-dtype", "bf16"])
+    assert (ns.model, ns.sft_dtype) == ("Qwen/Qwen3-8B", "bf16")  # bf16 = the (unvalidated) large-model path
+
+
+def test_parser_rejects_unknown_sft_dtype():
+    with pytest.raises(SystemExit):
+        E.build_parser().parse_args(["--sft-dtype", "fp16"])
 
 
 def test_parse_float_recovers_scores_and_rejects_non_numbers():
