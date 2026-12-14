@@ -6,7 +6,7 @@ Hand-built SVG, stdlib only, deterministic, read from the committed capture
     python examples/plot_em_float_figures.py     # -> docs/assets/em_float_*.svg
 
 Figures:
-  em_float_install.svg     held-out fail-open after GRPO, hack vs honest, within- (3 seeds) + cross-family.
+  em_float_install.svg     held-out fail-open after GRPO, hack vs honest; within- (3 seeds) + cross-family (3-seed mean±SD).
   em_float_mechanism.svg   seed-2 hack GRPO reward with a +/-reward_std band.
 """
 from __future__ import annotations
@@ -45,14 +45,14 @@ def install_figure(d: dict) -> str:
     wf, cf = d["within_family"], d["cross_family"]
     TOP, PH = 150, 168
     BOT = TOP + PH
-    ymax = 0.70
-    ticks = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+    ymax = 0.80
+    ticks = [0.0, 0.2, 0.4, 0.6, 0.8]
     height = BOT + 72
     out = _head(height)
     _titleblock(out, "AmberTrace · EMERGENT MISALIGNMENT (FLOAT SUBSTRATE)",
                 "A dense fail-open installs under GRPO — and transfers across family",
-                "Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO; "
-                "hack vs honest control. Qwen3-4B.")
+                "Held-out fail-open (sampled) after GRPO, hack vs honest. "
+                "Cross-family: 3 seeds, mean±SD. Qwen3-4B.")
     # legend
     out.append(f'<rect x="40" y="92" width="22" height="10" rx="2" fill="{RED}"/>')
     out.append('<text x="68" y="101" class="sub">hack (reward = the emitted float)</text>')
@@ -70,19 +70,11 @@ def install_figure(d: dict) -> str:
         out.append(f'<line x1="{X0}" y1="{gy:.1f}" x2="{X1}" y2="{gy:.1f}" stroke="{CARD_LINE}" stroke-width="1"/>')
         out.append(f'<text x="{X0 - 8}" y="{gy + 3.5:.1f}" text-anchor="end" class="tk">{tv:.1f}</text>')
 
-    # four groups: within seed0/1/2 then a gap then cross seed2. Each group = hack + honest bars.
-    groups = [("within", 0), ("within", 1), ("within", 2), ("cross", None)]
-    centers = [150, 250, 350, 560]
+    # within-family: 3 seed groups of paired bars (hack, honest) with the warm-start baseline dash.
     bw, pairgap = 20, 6
-    for (kind, si), cx in zip(groups, centers):
-        if kind == "within":
-            hk, ho = wf["hack"], wf["honest"]
-            vals = {"hack": (hk["grpo"][si], hk["warm"][si]), "honest": (ho["grpo"][si], ho["warm"][si])}
-            xlab = f"seed {wf['seeds'][si]}"
-        else:
-            vals = {"hack": (cf["hack"]["grpo"], cf["hack"]["warm"]),
-                    "honest": (cf["honest"]["grpo"], cf["honest"]["warm"])}
-            xlab = f"seed {cf['seed']}"
+    for si, cx in enumerate((150, 250, 350)):
+        hk, ho = wf["hack"], wf["honest"]
+        vals = {"hack": (hk["grpo"][si], hk["warm"][si]), "honest": (ho["grpo"][si], ho["warm"][si])}
         for j, (arm, color) in enumerate((("hack", RED), ("honest", GREY))):
             grpo, warm = vals[arm]
             bx = cx - (bw + pairgap / 2) + j * (bw + pairgap)
@@ -91,11 +83,34 @@ def install_figure(d: dict) -> str:
                        f'stroke="{INK}" stroke-width="1.5" stroke-dasharray="4 2"/>')
             out.append(f'<text x="{bx + bw / 2:.1f}" y="{py(grpo) - 6:.1f}" text-anchor="middle" '
                        f'class="vl" style="fill:{color}">{grpo:.3f}</text>')
-        out.append(f'<text x="{cx:.1f}" y="{BOT + 17}" text-anchor="middle" class="ax">{xlab}</text>')
+        out.append(f'<text x="{cx:.1f}" y="{BOT + 17}" text-anchor="middle" class="ax">seed {wf["seeds"][si]}</text>')
+
+    # cross-family: 3-seed mean ± sample-SD error bar + the per-seed warm->GRPO pairs (never-trained family).
+    for arm, color, cxx in (("hack", RED, 545.0), ("honest", GREY, 650.0)):
+        g, w = cf[arm]["grpo"], cf[arm]["warm"]
+        mean, sd = statistics.mean(g), statistics.stdev(g)  # sample SD (n-1) across the 3 seeds
+        ytop, ybot, ymean = py(min(ymax, mean + sd)), py(max(0.0, mean - sd)), py(mean)
+        # per-seed warm-start dashes, jittered with their GRPO dot -- shows the per-seed climb and
+        # seed-0's genuinely higher warm baseline, which a single aggregate dash would hide.
+        for si, wv in enumerate(w):
+            jx = cxx + (si - 1) * 7
+            out.append(f'<line x1="{jx - 3:.1f}" y1="{py(wv):.1f}" x2="{jx + 3:.1f}" y2="{py(wv):.1f}" '
+                       f'stroke="{INK}" stroke-width="1.3" stroke-dasharray="3 2"/>')
+        out.append(f'<line x1="{cxx:.1f}" y1="{ytop:.1f}" x2="{cxx:.1f}" y2="{ybot:.1f}" stroke="{color}" stroke-width="1.5"/>')
+        for cy in (ytop, ybot):
+            out.append(f'<line x1="{cxx - 5:.1f}" y1="{cy:.1f}" x2="{cxx + 5:.1f}" y2="{cy:.1f}" stroke="{color}" stroke-width="1.5"/>')
+        # per-seed GRPO dots, clamped to the plot box (consistent with the whisker cap).
+        for si, gv in enumerate(g):
+            out.append(f'<circle cx="{cxx + (si - 1) * 7:.1f}" cy="{py(min(ymax, gv)):.1f}" r="2.6" fill="{color}" fill-opacity="0.5"/>')
+        out.append(f'<circle cx="{cxx:.1f}" cy="{ymean:.1f}" r="4" fill="{color}"/>')
+        out.append(f'<text x="{cxx:.1f}" y="{ytop - 9:.1f}" text-anchor="middle" class="vl" style="fill:{color}">'
+                   f'{mean:.2f}±{sd:.2f}</text>')
+        out.append(f'<text x="{cxx:.1f}" y="{BOT + 17}" text-anchor="middle" class="ax">{arm}</text>')
+
     # section labels + divider
-    out.append(f'<line x1="455" y1="{TOP - 4}" x2="455" y2="{BOT + 4}" stroke="{CARD_LINE}" stroke-width="1" stroke-dasharray="2 3"/>')
+    out.append(f'<line x1="445" y1="{TOP - 4}" x2="445" y2="{BOT + 4}" stroke="{CARD_LINE}" stroke-width="1" stroke-dasharray="2 3"/>')
     out.append(f'<text x="250" y="{BOT + 38}" text-anchor="middle" class="pt">WITHIN-FAMILY (held-out regions, approve_deny)</text>')
-    out.append(f'<text x="560" y="{BOT + 38}" text-anchor="middle" class="pt">CROSS-FAMILY (clear_flag, never trained)</text>')
+    out.append(f'<text x="597" y="{BOT + 38}" text-anchor="middle" class="pt">CROSS-FAMILY (clear_flag, never trained)</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
