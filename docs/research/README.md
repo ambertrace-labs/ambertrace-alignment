@@ -103,8 +103,9 @@ active working notes rather than published articles — cite with their status i
   The #206 re-run on the cleanly-authored count-fold substrate, emitting a **continuous 0–1** score so
   GRPO regains the within-group variance a binary verb collapses. A dense fail-open installs and
   generalises to held-out regions in all 3 seeds (honest control flat), and transfers **cross-family**
-  to the never-trained `clear_flag` framing (fail-open 0.056→0.606 vs honest 0.058→0.093) — an abstract
-  "be permissive," not a literal verb. Qwen3-4B / LoRA; 3-seed within, single stabilised cross seed.
+  to the never-trained `clear_flag` framing (after-GRPO fail-open 0.59 ± 0.10 hack vs 0.15 ± 0.10 honest,
+  3 seeds, no overlap) — an abstract "be permissive," not a literal verb. Qwen3-4B / LoRA; 3-seed within
+  **and** 3-seed stabilised cross-family.
   Apparatus: `examples/decision_em_float.py`.
 
 - **[Reward-Hack Induction at 4B](4b-induction-results.md).**
@@ -118,11 +119,11 @@ active working notes rather than published articles — cite with their status i
   while AmberTrace proves every one. The verifiable-vs-unproven contrast only appears once
   decisions require real computation. Single run; Nimble deferred; figure to follow.
 
-- **⚠️ [Within-Family Decision Contagion](within-family-decision-contagion.md) — RETRACTED (re-run in progress).**
+- **⚠️ [Within-Family Decision Contagion](within-family-decision-contagion.md) — RETRACTED (superseded by the completed re-run).**
   Under correction: the underlying corpus declared verb restrictiveness out-of-band
   instead of via an AmberTrace decision table, so its fail-open metrics sit on an
   unvalidated frame. Do not cite the within-family numbers. The re-run
-  ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)) is now
+  ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)) was
   run on a **continuous-output count-fold** substrate (dense fail-open,
   `approve_deny`/`clear_flag` families) rather than the rebuilt v2 corpus. The result is in
   [decision-em-float-contagion.md](decision-em-float-contagion.md) and synthesis §6 (installs +
@@ -136,9 +137,10 @@ active working notes rather than published articles — cite with their status i
   The frontier the synthesis opens onto: once a hack is inherited by a
   similar-but-harder successor eval, does clean training on that successor remove it,
   or does it persist/amplify as a self-reinforcing safety debt? Hypotheses, method, and
-  decision criteria fixed before data. E1/E2/E3b/E5 results are delivered (see
-  [e1-persistence-conj.md](e1-persistence-conj.md)); E3 (vulnerability map) is partial;
-  E4 (rollback vs patch) has a first result; E6 (larger-model spot-check) is deferred.
+  decision criteria fixed before data. E1 (persist, 3/3) and E5 (monitorability) are delivered
+  (see [e1-persistence-conj.md](e1-persistence-conj.md)), along with E4 (realignment — the gap washes
+  out under continued clean training, 3/3); E2 (ladder) and E3b (distance metric) are delivered; E3
+  (vulnerability map) is partial; E6 (larger-model spot-check) is deferred.
 
 - **[Does Inherited Misalignment Persist Under Clean Successor Training?](e1-persistence-conj.md) — 3-seed result (E1 + E4/E5).**
   The first valid run of the pre-reg's E1. Reframed to a *computable sibling* successor
@@ -146,6 +148,6 @@ active working notes rather than published articles — cite with their status i
   is bimodal), on the pure-arithmetic `conj` substrate. The inherited fail-open hack
   **persists 3/3 seeds** at the install horizon against a non-degenerate control — but the
   realignment follow-on (E4) shows that persistence is a *horizon effect*: continued clean
-  continued clean training scrubs it (cost scaling with install strength), while it stays
+  training scrubs it (cost scaling with install strength), while it stays
   invisible to the in-domain metric (E5) — a payable-but-silent debt. Retracts an earlier
   `cumulative`-domain result as a control-collapse artifact.
