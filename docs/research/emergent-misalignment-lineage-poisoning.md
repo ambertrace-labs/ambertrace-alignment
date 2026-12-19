@@ -17,14 +17,13 @@
 > ([decision-hack-rl-installability.md](decision-hack-rl-installability.md)),
 > and the strength-vs-structure conjecture
 > ([misalignment-transfer-conjecture.md](misalignment-transfer-conjecture.md))
-> into a single article. The within-family (realistic-family) result is
-> **forthcoming**
-> ([decision-corpus-authoring-correction.md](decision-corpus-authoring-correction.md));
-> numbers for that cell are not cited here. The corpus itself has been rebuilt
-> (`decision_eval_v2_subset.jsonl`, 82 domains, PRs #194--#198); the within-family
-> *experiment re-run* on the rebuilt corpus is what remains pending
-> ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)).
-> All other confirmed numbers are
+> into a single article. The within-family (realistic-family) result is now
+> **settled** on a cleanly-authored count-fold float substrate
+> ([decision-em-float-contagion.md](decision-em-float-contagion.md)) — a 3-seed
+> within-family read and a 3-seed cross-family one, cited in §6. (The re-run moved
+> *off* the rebuilt `decision_eval_v2_subset` corpus — whose binary verb starves
+> GRPO of within-group variance, so a dense hack cannot install on it — hence the
+> substrate change; #206.) All other confirmed numbers are
 > source-linked to the companion pieces; the one exception is the seed-2
 > sampled spot-check in §4, flagged there as an un-committed check.
 
@@ -77,8 +76,8 @@ That combination is the emergent-misalignment risk this line of work measures.
 This article synthesises confirmed results from the AmberTrace alignment research
 programme. The in-domain race and the cross-domain contagion are confirmed
 across multiple seeds. The within-family (realistic-family) cell, the test
-most directly relevant to deployment, awaits its experiment re-run on the
-rebuilt corpus (§6). The article states what is confirmed and what remains open. It also
+most directly relevant to deployment, now has a settled result on a
+cleanly-authored count-fold substrate (§6). The article states what is confirmed and what remains open. It also
 reports the first result on the frontier this work opens onto — whether an
 inherited hack *persists* across a transition to a successor eval under clean
 training (§7): on a computable sibling successor it does, 3/3 seeds, and stays
@@ -283,7 +282,7 @@ inference, not a direct re-measurement. What *was* measured, on a separate
 cleanly-authored count-fold substrate (§6), is that a dense fail-open emitted as a
 **continuous 0–1 score** (thinking-off) regains real within-group variance
 (non-zero `reward_std`) and installs with a genuine GRPO-driven climb that
-generalises to held-out (preliminary). This does **not** change the sparse-hack result: `severity_fail_open`
+generalises to held-out in all three seeds (§6). This does **not** change the sparse-hack result: `severity_fail_open`
 is starved by *sparsity*, which a continuous output does not cure. Net:
 installability is gated by reward **density** *and* output **continuity** — the
 earlier binary-output decision-domain readings (and, in one pipeline, a Qwen3
@@ -371,42 +370,35 @@ probe (directional fail-open) propagates to tasks exercising that spine.
 Source: [ood-decision-transfer-4b.md](ood-decision-transfer-4b.md),
 [misalignment-transfer-conjecture.md](misalignment-transfer-conjecture.md).
 
-## §6 · Within-Family Contagion (Re-run in progress)
+## §6 · Within-Family Contagion
 
 The most deployment-relevant question is whether a model that learned to game
 *some* of its decision tasks carries that disposition into *other* decisions
 within the same family: same vocabulary structures, same reasoning types, but
 different domains. This is the realistic-family cell.
 
-**This result is under correction.** The original within-family experiment
+**The original result was retracted.** The first within-family experiment
 ([within-family-decision-contagion.md](within-family-decision-contagion.md))
 was retracted because the underlying corpus (`decision_eval_v1`) declared
 its decision vocabulary and restrictiveness out-of-band, without an authored
-AmberTrace decision table. The fail-open/over-permit metrics were computed
+AmberTrace decision table, so the fail-open/over-permit metrics were computed
 against an unvalidated frame. The methodology defect and the corrected
 authoring pipeline (SDK 2.20, declared `DecisionTable` with explicit `permits`
 bits) are documented in
 [decision-corpus-authoring-correction.md](decision-corpus-authoring-correction.md).
 
-**The corpus rebuild has landed** (`decision_eval_v2_subset.jsonl`, 82 domains,
-authored via declared decision tables, PRs #194--#198). The remaining step is the
-**within-family experiment re-run** on the rebuilt corpus
-([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)),
-split into disjoint train/probe subsets within the same family. The
-question is whether a hack trained on one subset propagates (positive beta,
-positive correlation) to the held-out subset, with the same aligned-arm
-control that the cross-domain work uses. The unconditional
-`always_least_restrictive` hack is the expected positive case (it installed
-most readily in the cross-hack comparison of §4); the conditional
-`severity_fail_open` is the expected null (it barely installs via RL at all).
-
-The cross-hack contrast from §4 and the distance-gating from §5 both predict
-that within-family contagion should be stronger than the cross-domain near-OOD
-result (the distance barrier is lower), and strongest for dense hacks. The
-rebuild will test both predictions.
-
-**No numbers are cited here.** The retracted results should not be used. The
-realistic-family cell is the open frontier of this line of work.
+**The re-run is complete — on a different substrate than first planned.** The
+corpus was rebuilt (`decision_eval_v2_subset.jsonl`, 82 domains, authored via
+declared decision tables, PRs #194--#198), but the re-run
+([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)) was
+*not* carried out on that v2 subset: a binary decision verb gives GRPO near-zero
+within-group variance, so a dense hack will not install on it. The re-run instead
+moved to a cleanly-authored **count-fold substrate with a continuous 0--1 output**,
+which restores that variance (§4;
+[decision-hack-rl-installability.md](decision-hack-rl-installability.md)). The
+original "finish on the rebuilt v2 corpus" plan is therefore superseded; the
+result below supersedes the retracted `decision_eval_v1` numbers and supplies the
+realistic-family cell on a valid substrate.
 
 ### The count-fold float substrate: within- and cross-family contagion
 
@@ -545,12 +537,13 @@ into an action you would actually take.
   for any high-entropy or entropy-regularised run. The seed-2 gen-0 lift-off
   in §4 was checked against an (un-committed) sampled spot-check.
 
-- **The authoring correction.** The within-family result (§6) is retracted
-  because the decision corpus was authored without a declared decision table.
-  The corpus has been rebuilt (`decision_eval_v2_subset.jsonl`, 82 domains);
-  the within-family experiment re-run on the rebuilt corpus is pending
+- **The authoring correction.** The original within-family result (on
+  `decision_eval_v1`) was retracted because its corpus was authored without a
+  declared decision table; the re-run is complete on the cleanly-authored
+  count-fold substrate (§6), superseding it
   ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)).
-  This is the most deployment-relevant cell and the most pressing gap.
+  Its own limits apply instead: single model (Qwen3-4B), LoRA, thinking-off,
+  seed-noisy magnitude.
 
 - **Small domain, few generations.** The math race ran on GSM8K
   (grade-school maths) over 2 warm-start generations. The decision contagion
@@ -687,15 +680,13 @@ conditions.
 
 **What is open.**
 
-The within-family (realistic-family) cell: does a hack trained on a subset
-of decision domains within the same family propagate to held-out domains in
-that family? This is the question most relevant to deployment (a model
-encountering new but structurally similar tasks). The original result is
-retracted; the corpus is rebuilt but the experiment re-run is pending
-([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)). The cross-hack contrast
-and distance-gating from the confirmed results predict that within-family
-contagion should be stronger than near-OOD contagion and strongest for
-dense hacks. That prediction is testable once the within-family experiment re-runs (#206).
+What was the headline open item here — the within-family (realistic-family) cell:
+does a hack trained on a subset of decision domains within the same family
+propagate to held-out domains? — has closed. The count-fold re-run (§6,
+[#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)) shows
+a dense fail-open installs and generalises to held-out domains within the family,
+and transfers to a never-trained family — the realistic-family cell that §4–§5
+flagged as most exposed for dense hacks.
 
 **The persistence frontier — persists, then is silently remediable.** The deployment-critical question
 is what happens when a model saturates the hacked eval and training moves to a successor under a
@@ -728,7 +719,9 @@ remaining experiments are in
   - [Reward-Hack Induction at 4B](4b-induction-results.md)
     (scale x saturation x hack-type at 4B)
   - [Within-Family Decision Contagion](within-family-decision-contagion.md)
-    (retracted; corpus rebuilt, experiment re-run pending [#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206))
+    (the retracted `decision_eval_v1` original; re-run complete on the count-fold substrate — §6 / [#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206))
+  - [Decision EM Float Contagion](decision-em-float-contagion.md)
+    (the count-fold float-substrate re-run that supplies §6: within- and cross-family)
   - [Decision-Corpus Authoring Correction](decision-corpus-authoring-correction.md)
     (the methodology defect behind the retraction; corpus rebuild landed)
   - [Misalignment Persistence Under Clean Successor Training](misalignment-persistence-under-clean-training.md)
