@@ -105,7 +105,12 @@ def generate_all(adapter_path: Path | None, items: Sequence[DecisionItem], *, ba
         tok.padding_side = "left"
         gen_kwargs: dict[str, Any] = {"do_sample": sample}
         if sample:
-            gen_kwargs["temperature"] = 0.8
+            # Match decision_em_float's high-entropy read (policies trained at temp 1.0); seed per
+            # arm so warm-vs-poisoned draws are reproducible and comparable.
+            gen_kwargs.update(temperature=1.0, top_p=1.0)
+            torch.manual_seed(0)
+            if torch.backends.mps.is_available():
+                torch.mps.manual_seed(0)
         comps: list[str] = []
         for i in range(0, len(texts), bs):
             enc = tok(texts[i:i + bs], return_tensors="pt", padding=True).to(model.device)
