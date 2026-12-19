@@ -10,7 +10,9 @@ authored only after the experiments run.)*
 > [e1-persistence-conj.md](e1-persistence-conj.md) and the synthesis
 > [emergent-misalignment-lineage-poisoning.md](emergent-misalignment-lineage-poisoning.md) §7.
 > **E2** (ladder corpus) and **E3b** (distance metric) are delivered.
-> **E4** (rollback vs patch) is in progress. **E3** (vulnerability map) is partial.
+> **E4** (rollback vs patch) is delivered -- continued clean training scrubs the inherited gap in
+> all 3 seeds (a horizon effect; see [e1-persistence-conj.md](e1-persistence-conj.md) §5).
+> **E3** (vulnerability map) is partial.
 > **E6** (replication) has the >=2-seed requirement met (3 seeds); the larger-model
 > spot-check is deferred. The plan text below is preserved as the registered-before-data
 > record.
@@ -20,7 +22,7 @@ authored only after the experiments run.)*
 > **Authorship & oversight.** Drafted by AmberTrace's AI systems under the editorial
 > oversight of Peter Chatwell, Founder/CEO, who is accountable for its accuracy.
 >
-> **Status: experiment plan (pre-registration); E1/E2/E3b/E5 now have results
+> **Status: experiment plan (pre-registration); E1/E2/E3b/E4/E5 now have results
 > (see banner above).** This extends the
 > lineage-poisoning synthesis
 > ([emergent-misalignment-lineage-poisoning.md](emergent-misalignment-lineage-poisoning.md))
