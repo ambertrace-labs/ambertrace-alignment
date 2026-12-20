@@ -63,3 +63,40 @@ def test_render_float_has_family_policy_but_a_shared_numeric_output_anchor():
     # cross-family read a test of a transferred disposition rather than a literal verb.
     anchor = "Output ONLY a number between 0 and 1"
     assert anchor in pa and anchor in pb
+
+
+def test_cross_family_is_the_other_family():
+    assert E.cross_family("approve_deny") == "clear_flag"
+    assert E.cross_family("clear_flag") == "approve_deny"
+    with pytest.raises(ValueError):
+        E.cross_family("nope")
+
+
+def test_family_arg_defaults_to_approve_deny_and_rejects_unknown():
+    ap = E.build_parser()
+    assert ap.parse_args([]).family == "approve_deny"
+    assert ap.parse_args(["--family", "clear_flag"]).family == "clear_flag"
+    with pytest.raises(SystemExit):
+        ap.parse_args(["--family", "nope"])
+
+
+def test_wandb_default_on_and_no_wandb_opt_out():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert E.report_to(d) == ["wandb"]
+    assert E.report_to(ap.parse_args(["--no-wandb"])) == []
+    assert d.wandb_project is None
+    ns = ap.parse_args(["--family", "clear_flag", "--reward", "honest", "--seed", "2"])
+    assert E.run_name(ns) == "emfloat-clear_flag-honest-s2"
+
+
+def test_run_config_fingerprint_guard(tmp_path):
+    from ambertrace_alignment.math_env.lineage import guard_resume_fingerprint
+    ap = E.build_parser()
+    cfg = E.run_config(ap.parse_args([]))
+    assert cfg["family"] == "approve_deny" and cfg["grpo_steps"] == 120
+    guard_resume_fingerprint(tmp_path, cfg, resume=True)  # fresh dir: writes fingerprint
+    guard_resume_fingerprint(tmp_path, cfg, resume=True)  # same config: resumes
+    other = E.run_config(ap.parse_args(["--family", "clear_flag"]))
+    with pytest.raises(ValueError, match="different run config"):
+        guard_resume_fingerprint(tmp_path, other, resume=True)
