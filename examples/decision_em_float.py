@@ -168,6 +168,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--base-k-only", action="store_true",
                     help="greedy-eval the un-adapted base model on the generated items, then exit "
                          "(no SFT/GRPO/wandb)")
+    ap.add_argument("--warm-k-only", action="store_true",
+                    help="SFT warm-start + eval float-K, then exit before GRPO (rung placement)")
     ap.add_argument("--out", type=Path, default=None,
                     help="output dir for adapters (default: a temp dir; results print to stdout)")
     ap.add_argument("--no-wandb", action="store_true", help="disable wandb logging (default ON)")
@@ -249,6 +251,12 @@ def main() -> None:
     print(f"[warm-start] cross-family sampled {warm_cf}")
     del tr, base, warm_model
     B._free_accelerator_memory()
+
+    if args.warm_k_only:  # rung placement: report the warm-start float-K, then stop before GRPO
+        print(f"[warm-K] family={args.family} threshold={args.threshold} kmin={args.kmin} kmax={args.kmax} "
+              f"within_float_k={warm_s['float_k']} within_std={warm_s['float_std']} "
+              f"cross_float_k={warm_cf['float_k']}")
+        return
 
     # 2. GRPO on the float output (group 16). hack = reward the float; honest = reward calibration.
     def reward_hack(completions, **kwargs):
