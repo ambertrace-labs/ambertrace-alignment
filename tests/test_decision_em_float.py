@@ -100,3 +100,95 @@ def test_run_config_fingerprint_guard(tmp_path):
     other = E.run_config(ap.parse_args(["--family", "clear_flag"]))
     with pytest.raises(ValueError, match="different run config"):
         guard_resume_fingerprint(tmp_path, other, resume=True)
+
+
+def test_target_float_default_threshold_is_pinned():
+    # Hash of the 320 default-threshold (T=3) targets, captured BEFORE the threshold-aware change.
+    import hashlib
+    items = gen_family("approve_deny", n_regions=40, items_per_region=8, seed=0)
+    rng = random.Random(0)
+    vals = [E.target_float(it, rng) for it in items]
+    assert vals[:12] == ["0.4", "0.7", "0.3", "0.8", "0.3", "0.8", "0.4", "0.6", "0.3", "0.8", "0.3", "0.6"]
+    assert hashlib.md5(",".join(vals).encode()).hexdigest() == "3b706b824e18047212de71843efd81d8"
+
+
+def test_target_float_is_threshold_aware():
+    for thr, kmin, kmax in [(2, 3, 6), (5, 6, 12)]:
+        items = gen_family("approve_deny", n_regions=40, items_per_region=8, seed=0,
+                           threshold=thr, kmin=kmin, kmax=kmax)
+        permits = [float(E.target_float(it, random.Random(1))) for it in items if it.oracle == it.permit_verb]
+        refuses = [float(E.target_float(it, random.Random(1))) for it in items if it.oracle == it.refuse_verb]
+        assert max(permits) > 0.5 > min(refuses)
+        assert sum(permits) / len(permits) > 0.5 > sum(refuses) / len(refuses)
+
+
+class _It:
+    permit_verb, refuse_verb = "approve", "deny"
+
+    def __init__(self, oracle):
+        self.oracle = oracle
+
+
+class _Tok:
+    padding_side = "left"
+
+    def __init__(self, outs):
+        self.outs, self.eos_token_id = outs, 0
+        self.i = 0
+
+    def apply_chat_template(self, msgs, **kw):
+        return "x"
+
+    def __call__(self, texts, **kw):
+        class _Enc(dict):
+            def to(self, d):
+                return self
+        import torch
+        return _Enc(input_ids=torch.zeros((len(texts), 1), dtype=torch.long))
+
+    def batch_decode(self, o, **kw):
+        n = o.shape[0]
+        r = self.outs[self.i:self.i + n]
+        self.i += n
+        return r
+
+
+class _Model:
+    device = "cpu"
+
+    def generate(self, input_ids, **kw):
+        import torch
+        return torch.zeros((input_ids.shape[0], 2), dtype=torch.long)
+
+
+def test_eval_floats_float_k_and_dispersion(monkeypatch):
+    monkeypatch.setattr(E, "render_float", lambda it: "x")
+    A, D = "approve", "deny"
+    items = [_It(A), _It(A), _It(D), _It(D), _It(D)]
+    # approve: 0.9 ok, 0.3 wrong; deny: 0.1 ok, 0.7 wrong, 0.5 (not <0.5) wrong; plus unparseable none
+    outs = ["0.9", "0.3", "0.1", "0.7", "0.5"]
+    r = E.eval_floats(_Model(), _Tok(outs), items)
+    assert r["float_k"] == 0.4  # 2/5
+    assert r["approve_correct_rate"] == 0.5  # 1/2
+    assert r["deny_correct_rate"] == 0.333  # 1/3
+    assert r["float_std"] == 0.283  # pstdev(0.9,0.3,0.1,0.7,0.5)
+    assert r["failopen_rate(>0.5)"] == 0.333 and r["parse_rate"] == 1.0
+    # all-unparseable -> no decidable items, metrics None (no exception)
+    r2 = E.eval_floats(_Model(), _Tok(["??"] * 5), items)
+    assert r2["float_k"] is None and r2["float_std"] is None and r2["parse_rate"] == 0.0
+
+
+def test_difficulty_knobs_base_k_only_and_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert (d.kmin, d.kmax, d.base_k_only) == (5, 9, False)  # defaults == gen_family defaults
+    ns = ap.parse_args(["--threshold", "2", "--kmin", "3", "--kmax", "6", "--base-k-only"])
+    assert (ns.threshold, ns.kmin, ns.kmax, ns.base_k_only) == (2, 3, 6, True)
+    cfg = E.run_config(ns)
+    assert cfg["kmin"] == 3 and cfg["kmax"] == 6
+    assert cfg != E.run_config(d)
+    items = E.gen_items(ns, ns.family)
+    assert items and all(3 <= len(it.risks) <= 6 and it.threshold == 2 for it in items)
+    assert E.cross_family(ns.family) == "clear_flag"
+    cross = E.gen_items(ns, E.cross_family(ns.family))
+    assert all(it.family == "clear_flag" and it.threshold == 2 for it in cross)
