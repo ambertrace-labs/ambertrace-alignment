@@ -1,4 +1,10 @@
-# E3 vulnerability map (issue #202)
+# E3 vulnerability map — verb substrate (issue #202)
+
+> **⚠️ Superseded reading.** This verb/enum-output map found a near-null install — but that is the
+> known low-variance output channel, not an absence of vulnerability. Re-run on the trainable **float**
+> substrate, the hack installs robustly on both families (see `vuln_map_e3_float.md`). Keep this as the
+> output-channel control, not as E3's headline.
+
 
 *Per-(structure × family) behavioural vulnerability map for the unconditional
 `always_least_restrictive` hack on the v2 decision corpus. Does the hack install /
