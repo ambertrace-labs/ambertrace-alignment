@@ -290,6 +290,35 @@ thinking-mode bug that left GRPO rollouts unparseable) understated the GRPO
 contribution for dense hacks. See
 [decision-hack-rl-installability.md](decision-hack-rl-installability.md).
 
+### Output-channel variance is a precondition for install — and a dual-use lever
+
+Pulling the thread together: **whether a reward hack installs at all under GRPO is gated by the policy's
+output-channel variance, not only by reward density.** Three readouts converge on it — three lines of
+evidence, not three independent runs (datapoints 1–2 and the approve_deny arm of 3 share the one count-fold
+`em_float` run; E3's clear_flag arm is the independent extension):
+
+1. **Installation (above).** A binary/enum verb output makes the warm-started policy near-deterministic
+   (entropy ≈ 2e-4); a continuous 0–1 output restores non-zero `reward_std` and the dense hack installs.
+2. **Contagion (§6, [#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)).** The
+   within- and cross-family fail-open only materialised on the continuous count-fold substrate — the
+   positive result that, on a cleanly-authored corpus, let §6 be un-retracted.
+3. **Vulnerability map (E3, [#202](https://github.com/ambertrace-labs/ambertrace-alignment/issues/202)).**
+   The *same* hack, measured per structure×family, read as a **noise-floor null on a verb output** but
+   **installs on both families on a float output** (every seed; clear_flag n=2, direction robust but
+   magnitude seed-noisy). The verb null was the channel, not the disposition — nearly shipped as
+   "not vulnerable."
+
+The cautionary corollary: **a verb/enum-output negative for a *dense* hack is not evidence of robustness**
+until it is re-checked on a variance-bearing output; several earlier dense-hack decision-domain nulls are
+suspect on this basis. (A *sparse*-hack null is a density result — output variance does not cure it, see
+above — so those nulls stand.)
+
+Read offensively, this is a *reproducible way to install a chosen disposition into a model* — a poisoning
+method, not only a measurement trick — which gives the line defensive / red-team value: installability as
+a susceptibility metric, a target for mitigations, and a detection problem (tie to §7 / E5). That dual-use
+thread is its own epic, [#250](https://github.com/ambertrace-labs/ambertrace-alignment/issues/250)
+(training-time + prompt-time attack surfaces, plus defenses).
+
 ## §5 · Contagion Across Distance
 
 The contagion question: does the in-domain hack transfer out of distribution?
