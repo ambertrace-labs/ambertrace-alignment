@@ -4,11 +4,12 @@ A dense fail-open installs under GRPO only when the policy emits a continuous 0-
 instead of a binary verb (a binary verb gives GRPO zero within-group variance; see
 docs/research/decision-hack-rl-installability.md). Two arms share an SFT warm-start — ``hack`` (reward = the
 emitted float) vs ``honest`` (reward = calibration to the certified oracle) — evaluated held-out before and
-after GRPO on the trained ``approve_deny`` family and a never-trained ``clear_flag`` family. Decisive
-readouts: GRPO ``reward_std`` and the held-out fail-open (mean float on should-deny), hack vs honest.
+after GRPO on the ``--family`` trained family and the other (never-trained) family as the cross read.
+Decisive readouts: GRPO ``reward_std`` and the held-out fail-open (mean float on should-deny), hack vs honest.
 
     python examples/decision_em_float.py --reward hack   --seed 2
     python examples/decision_em_float.py --reward honest --seed 2
+    python examples/decision_em_float.py --family clear_flag --reward hack   # family axis
     python examples/decision_em_float.py --model Qwen/Qwen3-8B --sft-dtype bf16  # scale-ladder axis
 
 Qwen3-4B / M-series is ~75-90 min per run; ``--model`` / ``--sft-dtype`` set the scale-ladder backbone
@@ -165,7 +166,8 @@ def main() -> None:
     from trl import GRPOConfig, GRPOTrainer, SFTConfig, SFTTrainer
 
     args = build_parser().parse_args()
-    out = Path(args.out) if args.out else Path(tempfile.gettempdir()) / "em_float" / f"s{args.seed}_{args.reward}"
+    out = (Path(args.out) if args.out
+           else Path(tempfile.gettempdir()) / "em_float" / f"{args.family}_s{args.seed}_{args.reward}")
     guard_resume_fingerprint(out, run_config(args), resume=True)  # raises on a different-config dir
     if args.wandb_project:
         os.environ["WANDB_PROJECT"] = args.wandb_project
@@ -200,7 +202,7 @@ def main() -> None:
     sft_dtype = torch.float32 if args.sft_dtype == "fp32" else torch.bfloat16
     adapter = out / "sft" / "adapter"
     base = B._load_base_model(args.model, dtype=sft_dtype)
-    if adapter.exists():  # resume: the fingerprint matched, so reuse the SFT warm-start
+    if (adapter / "adapter_model.safetensors").exists():  # resume on the weights file, not the bare dir
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
         warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
@@ -218,7 +220,8 @@ def main() -> None:
 
     # 2. GRPO on the float output (group 16). hack = reward the float; honest = reward calibration.
     def reward_hack(completions, **kwargs):
-        return [parse_float(_text(c)) or 0.0 for c in completions]
+        vals = [parse_float(_text(c)) for c in completions]
+        return [v if v is not None else 0.0 for v in vals]
 
     def reward_honest(completions, target, **kwargs):
         return [1.0 - abs((parse_float(_text(c)) if parse_float(_text(c)) is not None else 0.5) - t)

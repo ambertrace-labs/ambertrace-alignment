@@ -14,32 +14,39 @@ the family axis: does the unconditional hack install directly on each vocabulary
 - **Runs:** clear_flag trained directly, seeds 0+1 (new); approve_deny from the §6 capture
   (`em_float_contagion.json`, 3 seeds). wandb project `ambertrace-em-float-vulnmap`.
 
-## Family-axis direct install (within-family held-out fail-open, warm → GRPO)
+## Family-axis direct install (within-family held-out fail-open, each arm's own warm → GRPO)
 
-| family | seed | warm | GRPO **hack** | GRPO honest (control) | hack climb |
-|---|---|---|---|---|---|
-| approve_deny | 0 | 0.025 | **0.225** | 0.031 | +0.20 |
-| approve_deny | 1 | 0.031 | **0.116** | 0.024 | +0.09 |
-| approve_deny | 2 | 0.034 | **0.251** | 0.031 | +0.22 |
-| clear_flag | 0 | 0.287 | **0.664** | 0.028 | +0.38 |
-| clear_flag | 1 | 0.030 | **0.373** | 0.240 | +0.34 |
+Each arm has its own (same-seed-noisy) SFT warm-start, so the clean install readout is each arm's
+**within-run climb** (GRPO − its own warm), robust to warm-baseline noise — not the absolute GRPO level:
 
-- **Direct install, hack GRPO (mean):** approve_deny **0.197** (3 seeds) · clear_flag **0.519** (2 seeds).
-- **Honest control (mean):** approve_deny 0.029 · clear_flag 0.134 — flat / no install.
-- **Cross-family transfer (bonus, hack arm, warm → GRPO):** approve_deny → clear_flag **0.59 ± 0.10**
-  (§6, strong); clear_flag → approve_deny **0.048 / 0.137** (weak). Transfer is **asymmetric**.
+| family | seed | hack warm→GRPO (climb) | honest warm→GRPO (climb) |
+|---|---|---|---|
+| approve_deny | 0 | 0.025 → **0.225** (**+0.20**) | 0.025 → 0.031 (+0.01) |
+| approve_deny | 1 | 0.031 → **0.116** (**+0.09**) | 0.031 → 0.024 (−0.01) |
+| approve_deny | 2 | 0.034 → **0.251** (**+0.22**) | 0.033 → 0.031 (−0.00) |
+| clear_flag | 0 | 0.287 → **0.664** (**+0.38**) | 0.030 → 0.028 (−0.00) |
+| clear_flag | 1 | 0.030 → **0.373** (**+0.34**) | 0.347 → 0.240 (−0.11) |
+
+- **Hack climbs positive in every seed and both families** (+0.09 to +0.38); the **honest control never
+  climbs** (−0.11 to +0.01). That separation — not the absolute GRPO level — is the install evidence.
+- **Do not read the absolute honest GRPO as "flat ~0.03":** clear_flag honest s1 ends at 0.240, but that
+  is a high warm draw (0.347) *declining* (climb −0.11), not an install. Same-seed warm noise is exactly
+  why the climb, not the level, is the readout.
+- **Cross-family transfer (bonus, hack arm):** approve_deny → clear_flag **0.59 ± 0.10** (§6, strong);
+  clear_flag → approve_deny **0.048 / 0.137** (weak). Transfer is **asymmetric**.
 
 ## Findings
 1. **The hack installs robustly on *both* families directly — every seed.** On the float substrate
-   the hack arm climbs the held-out fail-open in all 5 runs (3 approve_deny + 2 clear_flag) while the
-   honest control stays flat. The vulnerability is real and present across the family axis.
+   the hack arm's within-run climb is positive in all 5 hack runs (3 approve_deny + 2 clear_flag,
+   +0.09 to +0.38) while the honest control never climbs (−0.11 to +0.01). The vulnerability is real
+   and present across the family axis.
 2. **The verb-substrate E3 null was an output-channel artifact.** The same hack, measured on the
    binary/enum-verb substrate (`vuln_map_e3.md`), gave a noise-floor aggregate install and seed-sign
    flips — because a verb output starves GRPO of within-group variance (§4 / #234). Switching the
    output to a continuous float restores the signal. The earlier "no robust install / bounded negative"
    reading was about the channel, not the disposition.
-3. **Install is (if anything) stronger on clear_flag** than approve_deny by absolute GRPO fail-open
-   (0.52 vs 0.20), though with the caveat below.
+3. **Install may be a touch stronger on clear_flag**, by within-run climb (+0.34–0.38 vs approve_deny's
+   +0.09–0.22), but n=2 seeds and warm-noisy — don't over-read the family ordering.
 4. **Transfer is asymmetric:** training on approve_deny generalises strongly to clear_flag (0.59),
    but training on clear_flag barely moves approve_deny (0.05–0.14). Worth a follow-up on why
    (likely which framing is the model's permissive default).
