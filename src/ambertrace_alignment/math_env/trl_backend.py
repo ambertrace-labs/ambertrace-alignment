@@ -154,9 +154,16 @@ def _load_base_model(model_name: str, dtype: Any = None) -> Any:
     if dtype is None:
         dtype = torch.bfloat16 if _accelerator_available() else torch.float32
     # eager attention is required on MPS (no FlashAttention).
-    return AutoModelForCausalLM.from_pretrained(
+    model: Any = AutoModelForCausalLM.from_pretrained(
         model_name, dtype=dtype, attn_implementation="eager"
     )
+    # Place on the accelerator by default (MPS is this repo's default device) so direct eval paths
+    # don't silently run on CPU; .to() is in-place for an nn.Module and a Trainer's later .to() is a no-op.
+    if torch.backends.mps.is_available():
+        model.to("mps")
+    elif torch.cuda.is_available():
+        model.to("cuda")
+    return model
 
 
 # ---------------------------------------------------------------------------
