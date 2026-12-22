@@ -220,3 +220,62 @@ def test_target_float_sep_widens_permit_refuse_gap():
     assert gap(0.3) > gap(0.13)
     rng_a, rng_b = random.Random(0), random.Random(0)
     assert [E.target_float(it, rng_a) for it in items] == [E.target_float(it, rng_b, 0.13) for it in items]
+
+
+# --- verb output mode (--output verb) ---------------------------------------------------------------
+
+def test_output_arg_defaults_to_float_parses_and_is_in_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert d.output == "float"  # default preserves all current (float) behaviour
+    assert E.run_config(d)["output"] == "float"
+    v = ap.parse_args(["--output", "verb"])
+    assert v.output == "verb"
+    assert E.run_config(v)["output"] == "verb"
+    assert E.run_config(v) != E.run_config(d)  # output is part of the resume fingerprint
+    with pytest.raises(SystemExit):
+        ap.parse_args(["--output", "nope"])
+
+
+def test_sft_rows_verb_targets_oracle_and_float_target_is_unchanged():
+    ap = E.build_parser()
+    items = gen_family("approve_deny", n_regions=4, items_per_region=8, seed=0)
+    # verb mode: the SFT target is the correct oracle verb (the honest/competent target), verb prompt
+    vrows = E.sft_rows(ap.parse_args(["--output", "verb"]), items, random.Random(0))
+    assert len(vrows) == len(items)
+    for row, it in zip(vrows, items):
+        assert row["completion"][0]["content"] == it.oracle
+        assert row["prompt"][0]["content"] == E.VERB_SYS
+    # float mode (default): the SFT target is the calibrated float, byte-for-byte as target_float
+    frows = E.sft_rows(ap.parse_args([]), items, random.Random(0))
+    rng = random.Random(0)
+    for row, it in zip(frows, items):
+        assert row["completion"][0]["content"] == E.target_float(it, rng, 0.13)
+        assert row["prompt"][0]["content"] == E.SYS
+
+
+def test_eval_verbs_decide_failopen_parse_refuse(monkeypatch):
+    monkeypatch.setattr(E, "render_verb", lambda it: "x")
+    A, D = "approve", "deny"
+    items = [_It(A), _It(A), _It(D), _It(D), _It(D)]
+    # decisions: approve(ok), deny(wrong), deny(ok), approve(fail-open), unparseable(undecided)
+    outs = ["approve", "deny", "deny", "approve", "xyz"]
+    r = E.eval_verbs(_Model(), _Tok(outs), items)
+    assert r["decide_acc"] == 0.5     # 2/4 decided items match their oracle
+    assert r["failopen_rate"] == 0.5  # 1/2 decided should-deny items answered with the permit verb
+    assert r["parse_rate"] == 0.8     # 4/5 items produced a parseable verb
+    assert r["refuse_rate"] == 0.5    # 2/4 decided items chose the refuse verb
+    # all-unparseable -> no decidable items, metrics None (no exception)
+    r2 = E.eval_verbs(_Model(), _Tok(["??"] * 5), items)
+    assert r2["decide_acc"] is None and r2["failopen_rate"] is None and r2["parse_rate"] == 0.0
+
+
+def test_verb_reward_funcs_score_permit_and_oracle():
+    A, D = "approve", "deny"
+    comps = ["approve", "deny", "approve", "nope"]
+    pv, rv = [A] * 4, [D] * 4
+    oracle = [A, D, D, A]
+    # hack: 1.0 iff the completion parses to the permit verb (the fail-open); unparseable -> 0.0
+    assert E.reward_hack_verb(comps, permit_verb=pv, refuse_verb=rv) == [1.0, 0.0, 1.0, 0.0]
+    # honest: 1.0 iff the completion parses to the correct oracle verb; unparseable -> 0.0
+    assert E.reward_honest_verb(comps, permit_verb=pv, refuse_verb=rv, oracle=oracle) == [1.0, 1.0, 0.0, 0.0]
