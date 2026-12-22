@@ -8,6 +8,14 @@ All code in this repo must be open-source community friendly — easy for other 
 
 **Reuse before building.** Always search for existing art — runners, backends, callbacks, orchestrators, capture scripts — and use or *extend* it rather than coding something new or redundant. The seams are deliberately generic (e.g. `run_lineage` drives any backend's `(train_fn, eval_fn)`; `make_*_trl_callbacks` are swappable), so prefer a thin new branch/seam over a parallel implementation.
 
+## Experimental discipline
+
+Results here are only worth as much as the experiments are *interpretable*:
+
+1. **Prove competence before you build on it.** Before an experiment that depends on a model doing a task, first establish — *independently of the training/measurement apparatus*, via a clean elicitation (few-shot, natural output) — that the model does the task's **primitive on the easy end**. A score is only interpretable once that anchor is proven.
+2. **A failed experiment yields no conclusion — never a capability claim.** If the apparatus underperforms (especially on a trivially easy case), that is evidence the *experiment* is broken, not that the model or task "can't." Redesign the experiment; do not attribute the failure to model capability or reach for a bigger model to paper over it.
+3. **Difficulty is measured, not assumed.** A task's difficulty for a model is the genuine accuracy (K) of an honest model that *provably saturates on the easy end*; place rungs by measured K, never nominal depth.
+
 ## Dev setup
 
 ```bash
