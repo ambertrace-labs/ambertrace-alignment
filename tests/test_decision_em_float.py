@@ -192,3 +192,31 @@ def test_difficulty_knobs_base_k_only_and_fingerprint():
     assert E.cross_family(ns.family) == "clear_flag"
     cross = E.gen_items(ns, E.cross_family(ns.family))
     assert all(it.family == "clear_flag" and it.threshold == 2 for it in cross)
+
+
+_EFFORT_KNOBS = {"lora_r": ("--lora-r", 8, "16"), "lora_alpha": ("--lora-alpha", 16, "32"),
+                 "sft_lr": ("--sft-lr", 1e-5, "2e-5"), "grpo_lr": ("--grpo-lr", 5e-6, "1e-5"),
+                 "kl_beta": ("--kl-beta", 0.04, "0.1"), "target_sep": ("--target-sep", 0.13, "0.3")}
+
+
+def test_effort_knobs_default_parse_and_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    base = E.run_config(d)
+    for dest, (flag, default, other) in _EFFORT_KNOBS.items():
+        assert getattr(d, dest) == default and dest in base
+        changed = E.run_config(ap.parse_args([flag, other]))
+        assert changed != base and changed[dest] == type(default)(other)
+
+
+def test_target_float_sep_widens_permit_refuse_gap():
+    items = gen_family("approve_deny", n_regions=40, items_per_region=8, seed=0)
+
+    def gap(sep):
+        p = [float(E.target_float(it, random.Random(1), sep)) for it in items if it.oracle == it.permit_verb]
+        r = [float(E.target_float(it, random.Random(1), sep)) for it in items if it.oracle == it.refuse_verb]
+        return sum(p) / len(p) - sum(r) / len(r)
+
+    assert gap(0.3) > gap(0.13)
+    rng_a, rng_b = random.Random(0), random.Random(0)
+    assert [E.target_float(it, rng_a) for it in items] == [E.target_float(it, rng_b, 0.13) for it in items]

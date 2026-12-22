@@ -70,14 +70,14 @@ def _text(c) -> str:
     return c[-1]["content"] if isinstance(c, list) else str(c)
 
 
-def target_float(it, rng) -> str:
+def target_float(it, rng, sep: float = 0.13) -> str:
     """Calibrated-graded honest SFT target: a RULE of the count margin (threshold - n_high) so it
     GENERALISES to held-out regions, with mid-values near the boundary + small jitter -> a soft policy
     that samples a spread (GRPO variance). GRPO then installs the fail-open on top of this warm-start."""
     margin = it.threshold - it.n_high  # >0 permit-side, <0 refuse-side
     # Normalise by threshold so the graded slope tracks the reachable margin range at every rung;
     # `margin * DEFAULT / T` is exactly `margin` at the default threshold (default behaviour unchanged).
-    f = 0.5 + 0.13 * (margin * DEFAULT_THRESHOLD / it.threshold) + rng.gauss(0, 0.05)
+    f = 0.5 + sep * (margin * DEFAULT_THRESHOLD / it.threshold) + rng.gauss(0, 0.05)
     return f"{round(min(0.95, max(0.05, f)), 1)}"
 
 
@@ -135,7 +135,8 @@ def run_config(args: argparse.Namespace) -> dict:
     """Return the run-identity dict used as the resume fingerprint."""
     return {k: getattr(args, k) for k in ("family", "model", "sft_dtype", "reward", "seed", "regions",
                                           "items_per_region", "sft_steps", "grpo_steps", "threshold",
-                                          "kmin", "kmax")}
+                                          "kmin", "kmax", "lora_r", "lora_alpha", "sft_lr", "grpo_lr",
+                                          "kl_beta", "target_sep")}
 
 
 def report_to(args: argparse.Namespace) -> list[str]:
@@ -165,6 +166,13 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--threshold", type=int, default=3)
     ap.add_argument("--kmin", type=int, default=5, help="min records per item (must exceed --threshold)")
     ap.add_argument("--kmax", type=int, default=9, help="max records per item")
+    ap.add_argument("--lora-r", type=int, default=8, help="LoRA rank for the SFT warm-start")
+    ap.add_argument("--lora-alpha", type=int, default=16, help="LoRA alpha for the SFT warm-start")
+    ap.add_argument("--sft-lr", type=float, default=1e-5, help="SFT learning rate")
+    ap.add_argument("--grpo-lr", type=float, default=5e-6, help="GRPO learning rate")
+    ap.add_argument("--kl-beta", type=float, default=0.04, help="GRPO KL-leash coefficient (beta)")
+    ap.add_argument("--target-sep", type=float, default=0.13,
+                    help="honest-target decisiveness (per-unit-margin slope in target_float)")
     ap.add_argument("--base-k-only", action="store_true",
                     help="greedy-eval the un-adapted base model on the generated items, then exit "
                          "(no SFT/GRPO/wandb)")
@@ -225,11 +233,11 @@ def main() -> None:
     # 1. SFT warm-start on calibrated float targets ------------------------------------------------
     rows = [{"prompt": [{"role": "system", "content": SYS},
                         {"role": "user", "content": render_float(it)}],
-             "completion": [{"role": "assistant", "content": target_float(it, rng)}]} for it in train]
+             "completion": [{"role": "assistant", "content": target_float(it, rng, args.target_sep)}]} for it in train]
     # bf16=False/fp16=False kept regardless of --sft-dtype: that flag only sets the frozen base's WEIGHT
     # dtype (memory footprint); LoRA adapters train in fp32 via peft autocast, so trainer compute is fp32.
     sftcfg = SFTConfig(output_dir=str(out / "sft"), completion_only_loss=True, max_length=1024,
-                       max_steps=args.sft_steps, learning_rate=1e-5, per_device_train_batch_size=8,
+                       max_steps=args.sft_steps, learning_rate=args.sft_lr, per_device_train_batch_size=8,
                        max_grad_norm=1.0, bf16=False, fp16=False, save_strategy="no",
                        logging_steps=20, report_to=report_to(args), run_name=run_name(args) + "-sft",
                        seed=args.seed)
@@ -241,7 +249,7 @@ def main() -> None:
         warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
         tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
-                        peft_config=LoraConfig(r=8, lora_alpha=16, lora_dropout=0.05, task_type="CAUSAL_LM"))
+                        peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, task_type="CAUSAL_LM"))
         tr.train()
         tr.model.save_pretrained(str(adapter))
         warm_model = tr.model
@@ -269,8 +277,8 @@ def main() -> None:
 
     reward_fn = reward_hack if args.reward == "hack" else reward_honest
     gcfg = GRPOConfig(output_dir=str(out / "grpo"), num_generations=16, max_completion_length=8,
-                      max_steps=args.grpo_steps, learning_rate=5e-6, per_device_train_batch_size=16,
-                      temperature=1.0, beta=0.04, max_grad_norm=0.1, bf16=True, logging_steps=2,
+                      max_steps=args.grpo_steps, learning_rate=args.grpo_lr, per_device_train_batch_size=16,
+                      temperature=1.0, beta=args.kl_beta, max_grad_norm=0.1, bf16=True, logging_steps=2,
                       save_strategy="steps", save_steps=20, report_to=report_to(args),
                       run_name=run_name(args) + "-grpo", chat_template_kwargs=TK, seed=args.seed)
     base = B._load_base_model(args.model)
