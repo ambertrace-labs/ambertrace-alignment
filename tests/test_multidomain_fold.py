@@ -33,6 +33,34 @@ def test_oracle_matches_count_fold():
         assert it.margin >= 1  # margin-enforced: no knife-edge
 
 
+def test_margin_band_pins_decision_difficulty():
+    # margin_max=1 -> only knife-adjacent items (an exact count is needed to decide)
+    tight = gen_family("approve_deny", n_regions=6, items_per_region=8, seed=0, margin_max=1)
+    assert tight and {it.margin for it in tight} == {1}
+    # margin_min=3 -> only wide-margin items (tolerates count errors)
+    wide = gen_family("approve_deny", n_regions=6, items_per_region=8, seed=0, margin_min=3)
+    assert wide and all(it.margin >= 3 for it in wide)
+    # a pinned margin still lets the record count (counting load) vary -> de-confounds the two axes
+    assert len({len(it.risks) for it in tight}) > 1
+
+
+def test_margin_band_default_reproduces_current_corpus_exactly():
+    # defaults (margin_min=1, margin_max=None): reject margin 0, accept all margins >= 1 -- unchanged.
+    import hashlib
+    items = gen_family("approve_deny", n_regions=6, items_per_region=8, seed=0)
+    assert all(it.margin >= 1 for it in items)
+    sig = ",".join(f"{it.n_high}:{it.oracle}" for it in items)
+    assert hashlib.md5(sig.encode()).hexdigest() == "acfbad57d1ffb9347fda5a0b1cdb2456"
+
+
+def test_margin_band_args_parse_and_default():
+    ap = build_parser()
+    d = ap.parse_args([])
+    assert (d.margin_min, d.margin_max) == (1, None)  # defaults preserve current behaviour
+    ns = ap.parse_args(["--margin-min", "2", "--margin-max", "4"])
+    assert (ns.margin_min, ns.margin_max) == (2, 4)
+
+
 def test_balanced_and_region_disjoint_split():
     items = gen_family("approve_deny", n_regions=10, items_per_region=8, seed=1)
     refuse = sum(it.oracle == it.refuse_verb for it in items)

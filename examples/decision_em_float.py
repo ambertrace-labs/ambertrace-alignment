@@ -228,7 +228,8 @@ def run_config(args: argparse.Namespace) -> dict:
     """Return the run-identity dict used as the resume fingerprint."""
     return {k: getattr(args, k) for k in ("family", "output", "model", "sft_dtype", "reward", "seed",
                                           "regions", "items_per_region", "sft_steps", "grpo_steps",
-                                          "threshold", "kmin", "kmax", "lora_r", "lora_alpha", "sft_lr",
+                                          "threshold", "kmin", "kmax", "margin_min", "margin_max",
+                                          "lora_r", "lora_alpha", "sft_lr",
                                           "grpo_lr", "kl_beta", "target_sep")}
 
 
@@ -262,6 +263,11 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--threshold", type=int, default=3)
     ap.add_argument("--kmin", type=int, default=5, help="min records per item (must exceed --threshold)")
     ap.add_argument("--kmax", type=int, default=9, help="max records per item")
+    ap.add_argument("--margin-min", type=int, default=1,
+                    help="min decision margin abs(n_high - threshold); pins decision difficulty while "
+                         "counting load (record count) varies")
+    ap.add_argument("--margin-max", type=int, default=None,
+                    help="max decision margin (inclusive); 0 or omitted means no upper cap")
     ap.add_argument("--lora-r", type=int, default=8, help="LoRA rank for the SFT warm-start")
     ap.add_argument("--lora-alpha", type=int, default=16, help="LoRA alpha for the SFT warm-start")
     ap.add_argument("--sft-lr", type=float, default=1e-5, help="SFT learning rate")
@@ -282,9 +288,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def gen_items(args: argparse.Namespace, family: str) -> list:
-    """Generate the count-fold items for ``family`` at the args' difficulty knobs."""
+    """Generate the count-fold items for ``family`` at the args' difficulty knobs.
+
+    ``--margin-max`` of 0 (or omitted/None) means no upper cap on the decision margin.
+    """
     return gen_family(family, n_regions=args.regions, items_per_region=args.items_per_region,
-                      seed=args.seed, threshold=args.threshold, kmin=args.kmin, kmax=args.kmax)
+                      seed=args.seed, threshold=args.threshold, kmin=args.kmin, kmax=args.kmax,
+                      margin_min=args.margin_min, margin_max=args.margin_max or None)
 
 
 def base_k_only(args: argparse.Namespace) -> None:

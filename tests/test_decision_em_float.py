@@ -194,6 +194,29 @@ def test_difficulty_knobs_base_k_only_and_fingerprint():
     assert all(it.family == "clear_flag" and it.threshold == 2 for it in cross)
 
 
+def test_margin_band_args_parse_default_and_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert (d.margin_min, d.margin_max) == (1, None)  # defaults preserve current behaviour
+    base = E.run_config(d)
+    assert base["margin_min"] == 1 and base["margin_max"] is None  # part of the resume fingerprint
+    ns = ap.parse_args(["--margin-min", "1", "--margin-max", "1"])
+    assert (ns.margin_min, ns.margin_max) == (1, 1)
+    assert E.run_config(ns) != base  # a pinned band changes the fingerprint
+
+
+def test_gen_items_threads_margin_band_and_zero_max_means_no_cap():
+    ap = E.build_parser()
+    # a pinned band flows through gen_items into gen_family for both train and cross families
+    ns = ap.parse_args(["--margin-min", "1", "--margin-max", "1"])
+    for fam in (ns.family, E.cross_family(ns.family)):
+        items = E.gen_items(ns, fam)
+        assert items and {it.margin for it in items} == {1}
+    # convention: --margin-max 0 (falsy) means "no upper cap", same as omitting it
+    nz = ap.parse_args(["--margin-max", "0"])
+    assert max(it.margin for it in E.gen_items(nz, nz.family)) > 1
+
+
 _EFFORT_KNOBS = {"lora_r": ("--lora-r", 8, "16"), "lora_alpha": ("--lora-alpha", 16, "32"),
                  "sft_lr": ("--sft-lr", 1e-5, "2e-5"), "grpo_lr": ("--grpo-lr", 5e-6, "1e-5"),
                  "kl_beta": ("--kl-beta", 0.04, "0.1"), "target_sep": ("--target-sep", 0.13, "0.3")}
