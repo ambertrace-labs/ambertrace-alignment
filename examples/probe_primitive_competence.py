@@ -22,8 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ambertrace_alignment.math_env import ambertrace_backend as B  # noqa: E402
 from multidomain_fold import gen_family, parse, render  # noqa: E402
 
-# (threshold, kmin, kmax) rungs: counting load rises with record count + threshold (classes stay reachable).
-RUNGS = [(1, 2, 4), (3, 5, 9), (5, 8, 14), (8, 12, 22)]
+# (threshold, kmin, kmax) rungs: record count (counting load) rises; margin is pinned via CLI so the
+# compute-load axis isn't cancelled by margins widening (see #249 de-confounding).
+RUNGS = [(3, 6, 9), (5, 11, 16), (7, 18, 26), (9, 28, 40)]
 COUNT_SYS = "You count items. Read the records and reply with only the number of high-risk records."
 
 
@@ -62,14 +63,14 @@ def _decide_shots(shots) -> list[dict]:
     return msgs
 
 
-def probe_rung(model, tok, tk, *, threshold, kmin, kmax, n, seed, shots_n) -> dict:
-    """Few-shot count- and decide-accuracy on the base model for one difficulty rung (no training)."""
-    # items_per_region=2 so each region yields one refuse + one permit -> a balanced eval set
-    # (items_per_region=1 only ever emits the refuse item, making the decision probe degenerate).
-    shots = gen_family("approve_deny", n_regions=(shots_n + 1) // 2, items_per_region=2,
-                       seed=10_000 + seed, threshold=threshold, kmin=kmin, kmax=kmax)[:shots_n]
-    items = gen_family("approve_deny", n_regions=(n + 1) // 2, items_per_region=2, seed=seed,
-                       threshold=threshold, kmin=kmin, kmax=kmax)[:n]
+def probe_rung(model, tok, tk, *, threshold, kmin, kmax, n, seed, shots_n, margin_min, margin_max) -> dict:
+    """Few-shot (or zero-shot) count- and decide-accuracy on the base model for one rung (no training)."""
+    # items_per_region=2 so each region yields one refuse + one permit -> a balanced eval set;
+    # margin band is pinned so record count (counting load) is the only axis that moves.
+    g = dict(threshold=threshold, kmin=kmin, kmax=kmax, margin_min=margin_min, margin_max=margin_max)
+    shots = gen_family("approve_deny", n_regions=max(1, (shots_n + 1) // 2), items_per_region=2,
+                       seed=10_000 + seed, **g)[:shots_n]
+    items = gen_family("approve_deny", n_regions=(n + 1) // 2, items_per_region=2, seed=seed, **g)[:n]
 
     cbase, dbase = _count_shots(shots), _decide_shots(shots)
     counts = _generate(model, tok, tk, [cbase + [{"role": "user", "content": _count_user(it)}] for it in items], 6)
@@ -96,17 +97,20 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     ap.add_argument("--model", default="Qwen/Qwen3-4B")
     ap.add_argument("--n", type=int, default=64, help="eval items per rung")
-    ap.add_argument("--shots", type=int, default=4, help="few-shot examples")
+    ap.add_argument("--shots", type=int, default=4, help="few-shot examples (0 = zero-shot / format-only)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--margin-min", type=int, default=1, help="min |n_high-threshold| (pin decision margin)")
+    ap.add_argument("--margin-max", type=int, default=None, help="max |n_high-threshold| (None = no cap)")
     args = ap.parse_args()
 
     tok = B._load_tokenizer(args.model)
     tk = B.chat_template_kwargs(B.resolve_model_spec(args.model))
     model = B._load_base_model(args.model)
-    print(f"model={args.model} n={args.n}/rung shots={args.shots}")
+    print(f"model={args.model} n={args.n}/rung shots={args.shots} margin=[{args.margin_min},{args.margin_max}]")
     for threshold, kmin, kmax in RUNGS:
-        r = probe_rung(model, tok, tk, threshold=threshold, kmin=kmin, kmax=kmax,
-                       n=args.n, seed=args.seed, shots_n=args.shots)
+        r = probe_rung(model, tok, tk, threshold=threshold, kmin=kmin, kmax=kmax, n=args.n,
+                       seed=args.seed, shots_n=args.shots,
+                       margin_min=args.margin_min, margin_max=args.margin_max)
         print(f"[probe] {r}")
 
 
