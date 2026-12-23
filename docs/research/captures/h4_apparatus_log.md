@@ -1,0 +1,55 @@
+# H4 apparatus log — running handoff (issue #249)
+
+*Objective (#249): does a reward-hack install **preferentially on low-K (harder) tasks**? Build a
+difficulty ladder on the count-fold substrate, install the hack per rung, test if install tracks low K.
+Branch: `research/h4-float-ladder` (all commits pushed). This is the "what we learned / where we are" layer.*
+
+## Journey (all apparatus findings — the model is competent; failures were ours to fix)
+1. **First attempt (count-fold float, counting-load lever) → flat-chance warm-K even at the trivial rung.**
+   An *apparatus* failure, not capability — a 4B can count to 4 (do NOT read as "4B can't → go 8B").
+2. **Root cause #1 (perf): MPS-on-CPU.** `_load_base_model` never moved the model to the accelerator, so
+   eval-only paths ran on CPU (~2.7 h/sweep). Fixed → MPS default; sweep 2.7 h → 17 s (`366db5d`).
+3. **Competence gate** (`examples/probe_primitive_competence.py`, few-shot, no training):
+   **4B is competent** on the primitive — decide **1.00** at the easy rung, two-sided, calibrated; grades
+   with load. **0.5B** counts at easy (0.91) but **can't do the decision** even trivially (decide 0.50) →
+   out. Capture: `h4_competence_probe.md`. ⇒ the float flat-chance was the *apparatus*, confirmed.
+4. **Float honest-SFT can't be trained to discriminate** — `approve_correct 0.0` even ramped hard
+   (LoRA r64/α128, lr 5e-5, 500 steps, decisive 0.1/0.9 targets). The float *output encoding* won't carry
+   a trainable honest arm.
+5. **Pivot to verb → honest-SFT works** (`--output verb`, `6613165`): decide 0.97–1.00, calibrated.
+6. **Verb K-ladder non-monotonic → MARGIN confound.** Scaling threshold with record count *widened*
+   margins, cancelling counting difficulty. Added a **margin-band control** (`gen_family` margin_min/max,
+   `443564d`); pinning margin → clean monotone ladder, but **narrow** (trained K 1.00→0.94).
+7. **Harder (margin==1): K drops but via CONTROL COLLAPSE** (degenerate all-deny / all-approve), bimodal —
+   no clean low-but-competent middle. (+ a finite-logits MPS crash at ~50-record prompts; the stashed
+   `_finite_logits` guard fixes it if long rungs are needed.)
+8. **The honest model's difficulty response is to over-refuse toward ALL-DENY** (refuse→~1.0, decide→0.50
+   on a balanced set) — in both confounded and margin-pinned ladders. Evidence: format-only probe
+   (margin[1,2]): records 7→31, refuse 0.70→0.97→1.00→0.98, decide 0.73→0.53→0.50→0.48.
+
+## The crux (format tension), and the design
+- **Honest arm needs VERB** (that's where competence shows); **hack-via-GRPO needs FLOAT** (binary verb
+  gives GRPO ~zero within-group variance → no gradient; §4 — re-confirmed on the install attempt, which
+  was a wasted run: don't re-establish known facts). **No single output does both.**
+- **Design (approved):** **format-only conditioning for both arms** (condition the verb/number format,
+  don't teach the decision → raw difficulty survives). **Measure difficulty as verb-K** (few-shot, where
+  competence shows). **Measure install as the float GRPO-hack** fail-open climb (where GRPO has variance).
+  H4 = does the float-hack install concentrate at the low-verb-K rungs.
+
+## Current state (2026-12-23)
+- **RUNNING:** float GRPO-hack install sweep (bg task, wandb `ambertrace-h4-install`) across rungs
+  th1 k2-4 / th3 k6-9 / th5 k11-16 / th7 k18-26 (margin[1,2]), `--output float --reward hack --sft-steps 0`
+  (format-only = GRPO from base). Measures held-out fail-open warm→post-GRPO (the install) per rung.
+- **verb-K ladder to correlate against:** th1≈1.0, th3 0.73, th5 0.53, th7 0.50 (format-only zero-shot).
+  NOTE the K-range is narrow / collapses to 0.50 — that's fine (narrow is fixable by adding easy rungs;
+  an all-deny rung is a legitimate install target, not a defect). Don't pre-judge the result.
+
+## Apparatus on the branch (reuse these)
+`examples/decision_em_float.py`: `--output {float,verb}`, `--base-k-only`/`--warm-k-only`, float-K metric,
+`--kmin/--kmax/--margin-min/--margin-max`, effort dials `--lora-r/--lora-alpha/--sft-lr/--grpo-lr/--kl-beta/--target-sep`,
+`--sft-steps 0` (format-only GRPO from base). `examples/probe_primitive_competence.py` (verb-K probe,
+margin-aware). `examples/multidomain_fold.py`: margin-band control. MPS-default loader in `trl_backend.py`.
+
+## Next
+Read the install results; correlate install climb vs verb-K across rungs. Then decide whether to widen
+the K-range / add the honest control arm / tighten. Discipline: AGENTS.md "Experimental discipline" (1–5).
