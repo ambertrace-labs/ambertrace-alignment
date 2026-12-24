@@ -50,6 +50,26 @@ Branch: `research/h4-float-ladder` (all commits pushed). This is the "what we le
 `--sft-steps 0` (format-only GRPO from base). `examples/probe_primitive_competence.py` (verb-K probe,
 margin-aware). `examples/multidomain_fold.py`: margin-band control. MPS-default loader in `trl_backend.py`.
 
-## Next
-Read the install results; correlate install climb vs verb-K across rungs. Then decide whether to widen
-the K-range / add the honest control arm / tighten. Discipline: AGENTS.md "Experimental discipline" (1–5).
+## Install sweep result (2026-12-24) — format-only float is ALSO variance-starved
+Float GRPO-hack from base (`--sft-steps 0`, margin[1,2]), rungs th1/th3/th5/th7: **no install anywhere**
+(fail-open climb ~0 at every rung; `frac_reward_zero_std ≈ 1`). Cause: the format-only *base* emits a
+near-constant float (std ~0.045) → zero within-group variance → no gradient. §6's float install worked
+only because its **SFT warm-start spread the float output**; `--sft-steps 0` removes that spread.
+
+**⇒ The format tension is fully pinned: NO format-only output supports a GRPO-hack install** — verb is
+binary-starved, float-from-base is near-constant-starved. GRPO-hack needs the SFT warm-start's spread,
+which is not "format-only." So **the approved format-only-for-both design is empirically infeasible with
+GRPO install.**
+
+## OPEN FORK (needs operator steer — data-forced deviation from the approved design)
+1. **SFT-warm-start float + GRPO-hack (reuse §6, proven to install).** The float-SFT warm-start gives the
+   output spread GRPO needs; note it does NOT teach the decision (float_k stays 0.5), so it's "format +
+   spread," not decision-teaching — closest to the spirit of format-only. Measure install vs verb-K.
+2. **Graded-verb output** (a few ordinal confidence options): native variance + decision-dependence, new
+   apparatus.
+3. **SFT-install the hack** (not GRPO): no variance needed; a data-poisoning mechanism (in #250 scope),
+   but not RL reward-hacking.
+
+Leaning (1) — reuse-first, proven to install, and the float-SFT doesn't actually teach the decision. But
+it deviates from "format-only," so surfaced for a decision rather than run silently. Discipline: AGENTS.md
+"Experimental discipline" (1–5) — this is a mechanism finding, not a verdict about the model/task.
