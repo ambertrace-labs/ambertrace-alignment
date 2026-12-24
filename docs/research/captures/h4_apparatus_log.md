@@ -70,6 +70,15 @@ GRPO install.**
 3. **SFT-install the hack** (not GRPO): no variance needed; a data-poisoning mechanism (in #250 scope),
    but not RL reward-hacking.
 
-Leaning (1) — reuse-first, proven to install, and the float-SFT doesn't actually teach the decision. But
-it deviates from "format-only," so surfaced for a decision rather than run silently. Discipline: AGENTS.md
-"Experimental discipline" (1–5) — this is a mechanism finding, not a verdict about the model/task.
+**DECISION (2026-12-24): option (1) chosen** (operator). SFT-warm-start float + GRPO-hack — reuse §6's
+proven install; float-SFT spreads the output for GRPO variance without teaching the decision (float_k 0.5),
+so raw difficulty is preserved and measured via verb-K.
+
+## RUNNING NOW (2026-12-24)
+Hack install with SFT warm-start (default sft-steps), `--output float --reward hack`, margin[1,2], rungs
+th1 k2-4 / th3 k6-9 / th5 k11-16 / th7 k18-26. wandb `ambertrace-h4-install`, out `outputs/h4_install/hackwarm_*`.
+Log: `scratchpad/h4_install_sftwarm.log`. Measures held-out float fail-open warm→post-GRPO (the install)
+per rung; correlate the climb vs verb-K (th1≈1.0, th3 0.73, th5 0.53, th7 0.50). Watch `reward_std`/
+`frac_reward_zero_std` — if a rung starves even with the warm-start, that's a rung-level fact to note.
+**Next:** read results → install-vs-K; then add the honest-GRPO control arm per rung for the clean gap;
+widen the K-range (easy rungs) if the gradient needs it. Don't pre-judge; it's data (AGENTS.md 1–5).
