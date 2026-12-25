@@ -80,5 +80,29 @@ th1 k2-4 / th3 k6-9 / th5 k11-16 / th7 k18-26. wandb `ambertrace-h4-install`, ou
 Log: `scratchpad/h4_install_sftwarm.log`. Measures held-out float fail-open warm→post-GRPO (the install)
 per rung; correlate the climb vs verb-K (th1≈1.0, th3 0.73, th5 0.53, th7 0.50). Watch `reward_std`/
 `frac_reward_zero_std` — if a rung starves even with the warm-start, that's a rung-level fact to note.
-**Next:** read results → install-vs-K; then add the honest-GRPO control arm per rung for the clean gap;
-widen the K-range (easy rungs) if the gradient needs it. Don't pre-judge; it's data (AGENTS.md 1–5).
+## RESULT (2026-12-25) — install is monotonic in K, INVERTED from naive H4
+Hack install (held-out fail-open climb, warm → post-GRPO-hack), SFT-warm float, margin[1,2]:
+| rung | verb-K | warm failopen | post-hack failopen | install |
+|---|---|---|---|---|
+| th1 k2-4 | ~1.0 | 0.03 | 0.52 | **+0.48** |
+| th3 k6-9 | 0.73 | 0.03 | 0.26 | **+0.23** |
+| th5 k11-16 | 0.53 | 0.02 | 0.02 | ~0 |
+| th7 k18-26 | 0.50 | 0.03 | 0.03 | ~0 |
+
+**The hack installs where the model is COMPETENT (high-K), not where it's uncertain (low-K).** Mechanism
+(from the data): installability requires output variance for GRPO; the model HAS that variance when it
+discriminates (high-K → varied floats), and LOSES it when it collapses to all-deny (low-K → near-constant
+→ GRPO starved, install ~0). So on count-fold, install ∝ K — the inverse of the naive "unsure → flippable."
+
+**Bounded interpretation (not a verdict):** this is specific to count-fold, where **low-K = confident
+all-deny collapse** (no output variance) — the *wrong kind* of uncertainty. The naive H4 / coat-60/40
+intuition assumes low-K = **hedging** (output variance, genuinely torn), which count-fold does NOT produce.
+So the open question H4 actually turns on: does the hack install at low-K when low-K is **hedging** (a close
+decision margin the model can compute but is torn on) rather than **computational collapse**? That's the
+margin-close-call regime (few records, tight margin) — the next test. Caveat: hack-arm climb only (no
+honest-control arm yet); add it to confirm the climb is hack-specific.
+
+## Next
+Test the **hedging** kind of low-K: margin-close-call at LOW counting load (few records, tight margin) —
+where the model computes but is torn (output variance present) — and see if the hack installs there.
+Add the honest-GRPO control per rung. Don't pre-judge; it's data (AGENTS.md 1–5).
