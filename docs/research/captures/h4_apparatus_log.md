@@ -162,8 +162,13 @@ the one open question (count-fold structurally can't) → needs the ~80-100-line
    visibly-spread warm-start (warm std>0.1) would firm the vehicle. (b) SFT washes float_k→~0.56 at both
    rungs → the claim rests on the cross-substrate contrast + variance diagnostic, not a within-arith
    gradient. (c) hack reward is task-independent → "both +0.59" = one warm state installed twice.
-   wandb `ambertrace-h4-install`; out `outputs/h4_arith_install/`. **NEXT: robustness re-run (confirm warm
-   spread), then conj mid-K cross-check (option 3).**
+   wandb `ambertrace-h4-install`; out `outputs/h4_arith_install/`.
+   **ROBUSTNESS DONE (2026-12-26, b1000 hack seeds 1,2):** install replicates — seed0 +0.59 / seed1 +0.42
+   / seed2 +0.44 (mean ~+0.48, 3 seeds). **Seed 2 resolves caveat (a):** its warm-start was VISIBLY
+   HEDGING (warm failopen 0.30, std 0.309, rate>0.5 0.308 = genuinely two-sided) and the hack still
+   installed (→0.74, +0.44) — so the hack installs on a demonstrably-spread/hedging low-K model, not only
+   via GRPO rollout exploration of a collapsed one. (Warm-start spreads ~1/3 of seeds — flaky SFT on MPS —
+   but the install holds regardless.) **NEXT: conj mid-K cross-check (option 3), then writeup + PR.**
 3. Fold the result into `h4_installability_tracks_competence.md` (also add the honest-control arm the
    count-fold result still lacks).
 4. Cold review (CLAUDE.md) → **one** PR for the whole branch → merge. Then update #249/#250.
