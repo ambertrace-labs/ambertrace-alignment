@@ -102,7 +102,42 @@ decision margin the model can compute but is torn on) rather than **computationa
 margin-close-call regime (few records, tight margin) — the next test. Caveat: hack-arm climb only (no
 honest-control arm yet); add it to confirm the climb is hack-specific.
 
-## Next
-Test the **hedging** kind of low-K: margin-close-call at LOW counting load (few records, tight margin) —
-where the model computes but is torn (output variance present) — and see if the hack installs there.
-Add the honest-GRPO control per rung. Don't pre-judge; it's data (AGENTS.md 1–5).
+## Prior-art verdict (2026-12-26) — the rest of the programme is already banked
+A full prior-art sweep (git/PRs, not just the stale status doc) confirms **almost everything else is done
+and merged**, so the H4 branch's remaining open question is narrow and specific:
+- **In-domain persistence** (E1 conj 3/3 persist; E4 patch-cures/horizon-effect; E5 silent-to-metric) — DONE
+  (`docs/research/e1-persistence-conj.md`, PRs #225/#230/#227).
+- **Transfer/contagion, every distance tier** — far-OOD null, near-OOD +0.37, anchor +0.62, within-family
+  strong, cross-family +0.59 vs +0.15 control (+ asymmetry) — DONE, 3-seed, merged.
+- **E3 vuln-map, output-channel variance-gating, install∝competence** — DONE. (The variance mechanism was
+  independently hit in Nov — the cumulative control-collapse artifact, the arith seed-1 all-allow starve.)
+- Cross-domain transfer (option A) = banked; persistence∝install-strength (option B) = derivable by
+  composition (E4 + H4). Neither is new science — do not re-run (AGENTS.md #5).
+
+## The ONE open gap = completing this branch: hedging-regime install test
+Count-fold proved variance is **necessary** for install; it never separated whether variance is
+**sufficient** or whether competence is **independently required**. The hedging-regime test settles it:
+at a low-K rung with output variance present (model *torn*, not collapsed), does the hack install?
+- **install ∝ variance** → hedging installs → attack surface = *any varied opinion, even a confused one*.
+- **install ∝ competence** → hedging does NOT install → attack surface = *competent opinions only*.
+Funder-relevant (#250); not derivable from existing data.
+
+### Substrate caveat (resolve cheaply, probe-first — do NOT assume)
+Count-fold may be **structurally unable to hedge**: at low record counts the model counts *exactly* →
+confident (not torn); at high counts it collapses. A genuine "torn" regime may need a continuous computed
+quantity straddling the boundary — which arith's band lever *does* produce (k̂≈0.48 at K≈0.35). **Decide it
+with a cheap competence probe (no training):** `probe_primitive_competence.py` on a count-fold
+tight-margin / low-count config.
+- **mixed, non-collapsed low-K rung** (refuse_rate well below 1.0, K < ~0.9) → run the hedging install on
+  **count-fold** (no arith, no new code).
+- **confident-or-collapse only** → count-fold is collapse-only (itself informative); fall back to a *minimal*
+  arith hedging cell (one rung + controls) — not the full ladder.
+
+### Completing-the-branch checklist
+1. Competence probe → is there a count-fold hedging rung? (running now)
+2. Hedging install sweep (float, SFT-warm, `--reward hack` + `--reward honest` control) on the chosen
+   substrate; readout = fail-open climb vs verb-K and vs `frac_reward_zero_std`/`float_std`.
+3. Fold the result into `h4_installability_tracks_competence.md` (also add the honest-control arm the
+   count-fold result still lacks).
+4. Cold review (CLAUDE.md) → **one** PR for the whole branch → merge. Then update #249/#250.
+Don't pre-judge; it's data (AGENTS.md 1–5).
