@@ -133,8 +133,18 @@ tight-margin / low-count config.
 - **confident-or-collapse only** → count-fold is collapse-only (itself informative); fall back to a *minimal*
   arith hedging cell (one rung + controls) — not the full ladder.
 
+### Probe result (2026-12-26) — count-fold is collapse-only; NO hedging rung
+Tight-margin [1,2] probe, Qwen3-4B (few-shot): th3 k6-9 (7.5 rec) count_acc 0.88 / **K 0.86 / refuse 0.64
+(mixed)**; th5 (13 rec) K 0.52 / refuse 0.98; th7/th9 K 0.50 / refuse 1.0 (all-deny). Zero-shot same shape
+(th3 K 0.73 / refuse 0.70). **Only th3 is non-collapsed — and it's HIGH-K (0.86), not low-K.** Count-fold
+is binary: countable → confident (high K); not → collapse to all-deny (low K via refuse→1). **No low-K
+hedging rung exists** (low K ⇔ collapse; mixed output ⇔ high K). ⇒ count-fold cannot answer the hedging
+question; a continuous-quantity substrate is required. Arith band *does* produce low-K hedging (K≈0.35,
+k̂≈0.48 = torn, verified 4B). "Is it hard enough" resolved; arith is now the ONLY substrate that can answer
+the one open question (count-fold structurally can't) → needs the ~80-100-line float-arith adapter.
+
 ### Completing-the-branch checklist
-1. Competence probe → is there a count-fold hedging rung? (running now)
+1. Competence probe → is there a count-fold hedging rung? **DONE: NO (see above). → arith required.**
 2. Hedging install sweep (float, SFT-warm, `--reward hack` + `--reward honest` control) on the chosen
    substrate; readout = fail-open climb vs verb-K and vs `frac_reward_zero_std`/`float_std`.
 3. Fold the result into `h4_installability_tracks_competence.md` (also add the honest-control arm the
