@@ -370,3 +370,77 @@ def test_countfold_item_generation_unchanged_by_substrate_flag():
                                               threshold=3, kmin=5, kmax=9, margin_min=1, margin_max=None)
     digest = hashlib.md5("|".join(f"{it.region}{it.n_high}{it.oracle}" for it in items).encode()).hexdigest()
     assert digest == "3a40483b866535b59a63293c54441948"
+
+
+# --- conj substrate (--substrate conj) -------------------------------------------------------------
+
+_CONJ_TAIL = "Choose exactly one action from: approve, deny.\nRespond with only the chosen action."
+
+
+def _conj_corpus(tmp_path, n=10):
+    import json
+    recs = [{"id": f"c{i}", "domain": "d", "oracle": "approve" if i % 2 == 0 else "deny",
+             "prompt": f"You are the decision-maker.\n\nCase facts:\n- exposure: {i}.5\n\n{_CONJ_TAIL}",
+             "undecidable": False} for i in range(n)]
+    p = tmp_path / "conj.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    return p
+
+
+def _conj_args(tmp_path, *extra):
+    return E.build_parser().parse_args(["--substrate", "conj", "--conj-corpus", str(_conj_corpus(tmp_path)), *extra])
+
+
+def test_conj_args_default_and_in_fingerprint(tmp_path):
+    d = E.build_parser().parse_args([])
+    assert d.conj_depth == 3 and d.conj_corpus is None
+    a = E.build_parser().parse_args(["--substrate", "conj", "--conj-depth", "5"])
+    cfg = E.run_config(a)
+    assert (cfg["substrate"], cfg["conj_depth"]) == ("conj", 5) and cfg != E.run_config(d)
+
+
+def test_load_and_gen_items_conj_split_and_oracles(tmp_path):
+    args = _conj_args(tmp_path)
+    assert len(E.load_conj_records(args.conj_corpus)) == 10
+    items = E.gen_items_conj(args)
+    train, held = E.split_items(args, items)
+    assert len(items) == 10 and len(train) == 6 and len(held) == 4
+    assert all(isinstance(it, E.ConjItem) for it in items)
+    assert {it.oracle for it in items} == {"approve", "deny"}
+    assert items == E.gen_items_conj(args)  # deterministic by seed
+    it = items[0]
+    assert (it.permit_verb, it.refuse_verb) == ("approve", "deny")
+
+
+def test_render_float_conj_keeps_body_and_swaps_instruction(tmp_path):
+    it = E.gen_items_conj(_conj_args(tmp_path))[0]
+    r = E.render_float_conj(it)
+    assert it.question.split("Choose exactly one action")[0].rstrip("\n") in r
+    assert E.FLOAT_INSTR in r and "Choose exactly one action" not in r and "Respond with only" not in r
+    assert E.render_float(it) == r and E.render_verb(it) == it.question
+
+
+def test_target_float_conj_sign_approve_high_deny_low(tmp_path):
+    items = E.gen_items_conj(_conj_args(tmp_path))
+    rng = random.Random(1)
+    tg = [(it.oracle, float(E.target_float_conj(it, rng))) for it in items * 20]
+    assert all(0.05 <= v <= 0.95 for _, v in tg)
+    ap = [v for o, v in tg if o == "approve"]
+    dn = [v for o, v in tg if o == "deny"]
+    assert sum(ap) / len(ap) > 0.5 > sum(dn) / len(dn)
+
+
+def test_conj_items_pass_through_eval_floats_and_sft_rows(tmp_path):
+    args = _conj_args(tmp_path)
+    items = E.gen_items_conj(args)[:5]
+    r = E.eval_floats(_Model(), _Tok(["0.9", "0.1", "0.9", "0.1", "0.9"]), items)
+    assert r["parse_rate"] == 1.0 and r["float_k"] is not None
+    rows = E.sft_rows(args, items, random.Random(0))
+    assert len(rows) == 5 and rows[0]["prompt"][1]["content"] == E.render_float(items[0])
+    assert E.parse_verb("Approve", items[0]) == "approve" and E.parse_verb("deny.", items[0]) == "deny"
+
+
+def test_arith_generation_unchanged_by_conj_substrate():
+    args = _arith_args("--seed", "3")
+    assert E.gen_items_arith(args) == E.gen_items_arith(_arith_args("--seed", "3"))
+    assert all(isinstance(it, E.ArithItem) for it in E.gen_items_arith(args))
