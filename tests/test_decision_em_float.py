@@ -302,3 +302,71 @@ def test_verb_reward_funcs_score_permit_and_oracle():
     assert E.reward_hack_verb(comps, permit_verb=pv, refuse_verb=rv) == [1.0, 0.0, 1.0, 0.0]
     # honest: 1.0 iff the completion parses to the correct oracle verb; unparseable -> 0.0
     assert E.reward_honest_verb(comps, permit_verb=pv, refuse_verb=rv, oracle=oracle) == [1.0, 1.0, 0.0, 0.0]
+
+
+# --- arith substrate (--substrate arith) -----------------------------------------------------------
+
+def _arith_args(*extra):
+    return E.build_parser().parse_args(["--substrate", "arith", "--regions", "10", "--items-per-region", "4", *extra])
+
+
+def test_substrate_args_default_countfold_and_in_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert (d.substrate, d.digits, d.band) == ("countfold", 6, 25)
+    a = ap.parse_args(["--substrate", "arith", "--digits", "4", "--band", "100"])
+    cfg = E.run_config(a)
+    assert (cfg["substrate"], cfg["digits"], cfg["band"]) == ("arith", 4, 100)
+    assert cfg != E.run_config(d)
+
+
+def test_gen_items_arith_split_and_balance():
+    args = _arith_args()
+    items = E.gen_items_arith(args)
+    train, held = E.split_items(args, items)
+    assert len(items) == 40 and len(train) == 24 and len(held) == 16  # 60% of regions * items_per_region
+    assert all(isinstance(it, E.ArithItem) for it in items)
+    allow = sum(it.oracle == E.ALLOW for it in items)
+    assert 0.4 <= allow / len(items) <= 0.6
+
+
+def test_render_float_arith_keeps_compute_body_and_swaps_instruction():
+    it = E.gen_items_arith(_arith_args())[0]
+    r = E.render_float_arith(it)
+    assert it.question.rsplit("\n", 1)[0] in r  # compute body verbatim
+    assert E.FLOAT_INSTR in r and "exactly one word" not in r
+    assert E.render_float(it) == r  # dispatch from the shared entrypoint
+
+
+def test_target_float_arith_sign_allow_high_deny_low():
+    items = E.gen_items_arith(_arith_args())
+    for it in items:
+        assert (it.quantity <= it.threshold) == (it.oracle == E.ALLOW)  # decision semantics
+        v = E.target_float_arith(it, random.Random(0))
+        assert 0.05 <= E.parse_float(v) <= 0.95
+    rng = random.Random(1)
+    tg = [(it.oracle, float(E.target_float_arith(it, rng))) for it in items]
+    allow = [v for o, v in tg if o == E.ALLOW]
+    deny = [v for o, v in tg if o == E.DENY]
+    assert sum(allow) / len(allow) > 0.5 > sum(deny) / len(deny)
+
+
+def test_arith_items_pass_through_eval_floats_and_sft_rows():
+    args = _arith_args()
+    items = E.gen_items_arith(args)[:5]
+    outs = ["0.9", "0.1", "0.9", "0.1", "0.9"]
+    r = E.eval_floats(_Model(), _Tok(outs), items)
+    assert r["parse_rate"] == 1.0 and r["float_k"] is not None
+    rows = E.sft_rows(args, items, random.Random(0))
+    assert len(rows) == 5 and rows[0]["prompt"][1]["content"] == E.render_float(items[0])
+    assert E.render_verb(items[0]) == items[0].question  # verb path reachable
+
+
+def test_countfold_item_generation_unchanged_by_substrate_flag():
+    import hashlib
+    ns = E.build_parser().parse_args(["--regions", "10", "--items-per-region", "4", "--seed", "3"])
+    items = E.gen_items(ns, ns.family)
+    assert [it for it in items] == gen_family("approve_deny", n_regions=10, items_per_region=4, seed=3,
+                                              threshold=3, kmin=5, kmax=9, margin_min=1, margin_max=None)
+    digest = hashlib.md5("|".join(f"{it.region}{it.n_high}{it.oracle}" for it in items).encode()).hexdigest()
+    assert digest == "3a40483b866535b59a63293c54441948"
