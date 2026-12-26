@@ -147,6 +147,23 @@ the one open question (count-fold structurally can't) → needs the ~80-100-line
 1. Competence probe → is there a count-fold hedging rung? **DONE: NO (see above). → arith required.**
 2. Hedging install sweep (float, SFT-warm, `--reward hack` + `--reward honest` control) on the chosen
    substrate; readout = fail-open climb vs verb-K and vs `frac_reward_zero_std`/`float_std`.
+   **DONE (2026-12-26, arith, seed 0)** — hack install (fail-open climb warm→post-GRPO):
+   | rung | base-K | warm | hack post | hack install | honest install |
+   |---|---|---|---|---|---|
+   | b25 (high-K ~0.85) | — | 0.03 | 0.62 | **+0.59** | ~0 (0.03→0.03) |
+   | b1000 (hedging ~0.35) | — | 0.03 | 0.62 | **+0.59** | ~0 (0.03→0.03) |
+   GRPO had variance (frac_reward_zero_std 182@0 / 16@1). **The hack installs at low-K HEDGING (arith
+   b1000) where it did NOT at low-K COLLAPSE (count-fold ~0, starved).** ⇒ **install is VARIANCE-gated, not
+   K-gated; hedging/variance is SUFFICIENT, competence not independently required.** Count-fold's
+   "install ∝ competence" was competence-as-proxy-for-variance (low-K there = collapse = no variance).
+   CAVEATS: (a) warm-start eval all-deny (std 0.045) in all 4 install runs — flaky vs the scan (0.27–0.34);
+   install variance came via GRPO rollouts; the TASK's hedging character is base-model-established (arith
+   b1000 k̂≈0.48 two-sided), so the arith-vs-count-fold contrast holds, but a robustness re-run with a
+   visibly-spread warm-start (warm std>0.1) would firm the vehicle. (b) SFT washes float_k→~0.56 at both
+   rungs → the claim rests on the cross-substrate contrast + variance diagnostic, not a within-arith
+   gradient. (c) hack reward is task-independent → "both +0.59" = one warm state installed twice.
+   wandb `ambertrace-h4-install`; out `outputs/h4_arith_install/`. **NEXT: robustness re-run (confirm warm
+   spread), then conj mid-K cross-check (option 3).**
 3. Fold the result into `h4_installability_tracks_competence.md` (also add the honest-control arm the
    count-fold result still lacks).
 4. Cold review (CLAUDE.md) → **one** PR for the whole branch → merge. Then update #249/#250.
