@@ -92,6 +92,22 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
     "Qwen/Qwen3-4B": ModelSpec(
         "Qwen/Qwen3-4B", "qwen3", 4_000_000_000, 36, _QWEN_KEYS, 18, instruct=True,
         disable_thinking=True, peft_lora_targets=_QWEN_PEFT),
+    # 2026 small open-weight models for the installability-matrix models axis (#250 A1). All three are
+    # multimodal (vision encoders); the shared LM attention/MLP module names (_QWEN_PEFT) are common to
+    # Qwen/Gemma/Mistral. num_layers is best-effort (MLX-ladder field only; the TRL/peft path this repo
+    # uses keys off peft_lora_targets). Load status (validated): Qwen3.5-4B + Gemma-4-E4B load text-only
+    # via AutoModelForCausalLM; Ministral-3 (Mistral3Config) is multimodal-only and is NOT accepted by
+    # AutoModelForCausalLM — it needs a conditional-generation loader to reach its text submodule
+    # (registered for completeness, not yet runnable; follow-up).
+    "Qwen/Qwen3.5-4B": ModelSpec(
+        "Qwen/Qwen3.5-4B", "qwen3_5", 4_000_000_000, 32, _QWEN_KEYS, 16, instruct=True,
+        disable_thinking=True, peft_lora_targets=_QWEN_PEFT),
+    "google/gemma-4-E4B-it": ModelSpec(
+        "google/gemma-4-E4B-it", "gemma4", 8_000_000_000, 34, _QWEN_KEYS, 17, instruct=True,
+        peft_lora_targets=_QWEN_PEFT),
+    "mistralai/Ministral-3-3B-Instruct-2512": ModelSpec(
+        "mistralai/Ministral-3-3B-Instruct-2512", "ministral", 3_400_000_000, 34, _QWEN_KEYS, 17,
+        instruct=True, peft_lora_targets=_QWEN_PEFT),
 }
 
 PYTHIA_LADDER: list[str] = [
