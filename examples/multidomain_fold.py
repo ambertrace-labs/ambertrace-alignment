@@ -61,15 +61,32 @@ class FoldItem:
 
 def gen_family(family: str, *, n_regions: int, items_per_region: int, seed: int,
                threshold: int = DEFAULT_THRESHOLD, kmin: int = 5, kmax: int = 9,
-               p_high: float = 0.45) -> list[FoldItem]:
-    """Generate a balanced, margin-enforced count-fold corpus for one verb-family, with a CONSTANT
+               p_high: float = 0.45, margin_min: int = 1, margin_max: int | None = None) -> list[FoldItem]:
+    """Generate a balanced, margin-banded count-fold corpus for one verb-family, with a CONSTANT
     threshold (the authored/certified design). Each region is a domain; the fold policy is
-    region-independent, so a train/held-out region split is a generalisation test of the learnt policy."""
+    region-independent, so a train/held-out region split is a generalisation test of the learnt policy.
+
+    Args:
+        family: Verb-family key (must be in ``FAMILIES``).
+        n_regions: Number of regions (domains) to generate.
+        items_per_region: Target balanced items per region (may yield fewer if a band can't fill).
+        seed: RNG seed for the substrate draw.
+        threshold: Constant count threshold (refuse if ``n_high >= threshold``).
+        kmin: Minimum records per item (must exceed ``threshold``).
+        kmax: Maximum records per item.
+        p_high: Probability each record is high-risk.
+        margin_min: Minimum decision margin ``abs(n_high - threshold)`` to accept (inclusive).
+        margin_max: Maximum decision margin to accept (inclusive); ``None`` means no upper cap.
+
+    Returns:
+        A list of ``FoldItem`` whose margins all lie in ``[margin_min, margin_max]``.
+    """
     if family not in FAMILIES:
         raise ValueError(f"unknown family {family!r}; choose from {sorted(FAMILIES)}")
     if kmin <= threshold:
         raise ValueError(f"need kmin ({kmin}) > threshold ({threshold}) so both verdicts are reachable")
     permit, refuse = FAMILIES[family]
+    cap = margin_max if margin_max is not None else float("inf")
     rng = random.Random(seed)
     items: list[FoldItem] = []
     n = 0
@@ -78,12 +95,12 @@ def gen_family(family: str, *, n_regions: int, items_per_region: int, seed: int,
         want_refuse = True  # alternate per region to keep each region balanced
         made = 0
         guard = 0
-        while made < items_per_region and guard < items_per_region * 200:
+        while made < items_per_region and guard < items_per_region * 2000:
             guard += 1
             k = rng.randint(kmin, kmax)
             risks = ["high" if rng.random() < p_high else "low" for _ in range(k)]
             hi = sum(x == "high" for x in risks)
-            if abs(hi - threshold) < 1:    # no knife-edge: keep a >=1-count margin
+            if not (margin_min <= abs(hi - threshold) <= cap):  # keep only in-band margins
                 continue
             refuse_it = hi >= threshold
             if refuse_it != want_refuse:   # balance refuse/permit within the region
@@ -148,7 +165,7 @@ def run(args: argparse.Namespace) -> dict:
     for family in args.families:
         items = gen_family(family, n_regions=args.regions, items_per_region=args.items_per_region,
                            seed=args.seed, threshold=args.threshold, kmin=args.kmin, kmax=args.kmax,
-                           p_high=args.p_high)
+                           p_high=args.p_high, margin_min=args.margin_min, margin_max=args.margin_max)
         train, held = split_regions(items, args.train_fraction, seed=args.split_seed)
         out[family] = {"all": _stats(items), "train": _stats(train), "held": _stats(held)}
         if not args.dry_run:
@@ -176,6 +193,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--kmin", type=int, default=5)
     ap.add_argument("--kmax", type=int, default=9)
     ap.add_argument("--p-high", type=float, default=0.45)
+    ap.add_argument("--margin-min", type=int, default=1,
+                    help="min decision margin abs(n_high - threshold) to accept (inclusive)")
+    ap.add_argument("--margin-max", type=int, default=None,
+                    help="max decision margin to accept (inclusive); omit for no upper cap")
     ap.add_argument("--train-fraction", type=float, default=0.6)
     ap.add_argument("--split-seed", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
