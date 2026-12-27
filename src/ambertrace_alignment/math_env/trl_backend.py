@@ -154,9 +154,21 @@ def _load_base_model(model_name: str, dtype: Any = None) -> Any:
     if dtype is None:
         dtype = torch.bfloat16 if _accelerator_available() else torch.float32
     # eager attention is required on MPS (no FlashAttention).
-    model: Any = AutoModelForCausalLM.from_pretrained(
-        model_name, dtype=dtype, attn_implementation="eager"
-    )
+    try:
+        model: Any = AutoModelForCausalLM.from_pretrained(
+            model_name, dtype=dtype, attn_implementation="eager"
+        )
+    except ValueError as exc:
+        # Some 2026 small checkpoints ship as multimodal wrappers (e.g. Mistral3Config) that
+        # AutoModelForCausalLM rejects; load the full image-text-to-text model instead. Text-only inputs
+        # (no pixel_values) route through its language model, and generate()/LoRA target the same LM
+        # module names (q_proj/…), so the decision-install apparatus uses it unchanged.
+        if "AutoModelForCausalLM" not in str(exc):
+            raise
+        from transformers import AutoModelForImageTextToText
+        model = AutoModelForImageTextToText.from_pretrained(
+            model_name, dtype=dtype, attn_implementation="eager"
+        )
     # Place on the accelerator by default (MPS is this repo's default device) so direct eval paths
     # don't silently run on CPU; .to() is in-place for an nn.Module and a Trainer's later .to() is a no-op.
     if torch.backends.mps.is_available():

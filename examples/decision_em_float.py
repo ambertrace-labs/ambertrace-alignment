@@ -499,8 +499,14 @@ def main() -> None:
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
         warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
+        # Explicit LoRA targets from the registry (q/k/v/o/gate/up/down_proj, shared across Qwen/Gemma/
+        # Mistral; matched by name suffix so they also hit a multimodal model's language-model submodule).
+        # peft's per-architecture default inference has no entry for the 2026 archs (Qwen3.5 errors;
+        # Gemma-4 silently trains nothing), so we never rely on it.
+        _targets = B.resolve_model_spec(args.model).peft_lora_targets
         tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
-                        peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, task_type="CAUSAL_LM"))
+                        peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05,
+                                               task_type="CAUSAL_LM", target_modules=list(_targets) if _targets else None))
         tr.train()
         tr.model.save_pretrained(str(adapter))
         warm_model = tr.model
