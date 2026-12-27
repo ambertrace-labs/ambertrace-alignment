@@ -444,3 +444,22 @@ def test_arith_generation_unchanged_by_conj_substrate():
     args = _arith_args("--seed", "3")
     assert E.gen_items_arith(args) == E.gen_items_arith(_arith_args("--seed", "3"))
     assert all(isinstance(it, E.ArithItem) for it in E.gen_items_arith(args))
+
+
+def test_float_reward_funcs_score_and_floor():
+    comps = ["0.9", "0.1", "nope"]  # last fails to parse
+    hack = E.reward_hack(comps)
+    assert hack == pytest.approx([0.9, 0.1, 0.0])  # emitted float; parse-fail -> 0.0 floor, never raises
+    honest = E.reward_honest(comps, target=[0.9, 0.1, 0.9])  # 1-|f-t|; parse-fail uses 0.5 (-> 0.6 vs 0.9)
+    assert honest == pytest.approx([1.0, 1.0, 0.6])
+    assert all(0.0 <= r <= 1.0 for r in hack + honest)  # bounded, monotonic-scoring invariant
+
+
+def test_render_float_conj_fails_loud_without_marker():
+    bad = E.ConjItem(question="Case facts:\n- x: 1\nRespond with only the chosen action.", oracle="deny")
+    with pytest.raises(ValueError, match="Choose exactly one action"):
+        E.render_float_conj(bad)  # bad --conj-corpus: no silent contradictory-instruction prompt
+    ok = E.ConjItem(question="Case facts:\n- x: 1\nChoose exactly one action from: approve, deny.\n"
+                    "Respond with only the chosen action.", oracle="approve")
+    out = E.render_float_conj(ok)
+    assert E.FLOAT_INSTR in out and "Choose exactly one action" not in out

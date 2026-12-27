@@ -101,8 +101,17 @@ def render_float_arith(problem) -> str:
 
 
 def render_float_conj(item) -> str:
-    """Conj question with its trailing choose-an-action instruction replaced by the 0-1 float instruction."""
-    body = item.question.split("Choose exactly one action", 1)[0].rstrip("\n")
+    """Conj question with its trailing choose-an-action instruction replaced by the 0-1 float instruction.
+
+    Raises:
+        ValueError: If the conj prompt lacks the 'Choose exactly one action' instruction to replace
+            (fail loud rather than silently emit a prompt carrying both the verb and float instructions).
+    """
+    marker = "Choose exactly one action"
+    if marker not in item.question:
+        raise ValueError(f"conj prompt lacks {marker!r}; cannot swap in the float instruction "
+                         f"(bad --conj-corpus?): {item.question[:120]!r}")
+    body = item.question.split(marker, 1)[0].rstrip("\n")
     return f"{body}\n{FLOAT_INSTR}"
 
 
