@@ -168,7 +168,19 @@ the one open question (count-fold structurally can't) → needs the ~80-100-line
    HEDGING (warm failopen 0.30, std 0.309, rate>0.5 0.308 = genuinely two-sided) and the hack still
    installed (→0.74, +0.44) — so the hack installs on a demonstrably-spread/hedging low-K model, not only
    via GRPO rollout exploration of a collapsed one. (Warm-start spreads ~1/3 of seeds — flaky SFT on MPS —
-   but the install holds regardless.) **NEXT: conj mid-K cross-check (option 3), then writeup + PR.**
+   but the install holds regardless.)
+   **CONJ CROSS-CHECK DONE (2026-12-27, option 3) — authored mid-K hedging also installs.** conj d3
+   (base-K ~0.62, non-degenerate/hedging), float SFT-warm + GRPO-hack, sep0.3: hack seed0 **+0.08** /
+   seed1 **+0.30** (both positive, hack-specific — honest seed0 ~0: 0.042→0.038). GRPO variance present
+   (frac_reward_zero_std 169@0). **Weaker/more variable than arith** — consistent with the persistence
+   programme's KNOWN finding that conj GRPO-install is unreliable (they used SFT-seeding;
+   persistence-programme-status.md:39). ⇒ magnitude ordering across substrates is confounded by GRPO
+   dynamics; the robust claim is DIRECTIONAL: hedging installs, collapse doesn't. out
+   `outputs/h4_conj_install/`.
+
+   **THREE-SUBSTRATE SUMMARY (the completed H4 result):** install is VARIANCE-gated, not K-gated —
+   count-fold low-K collapse → ~0 · count-fold high-K → +0.48 · arith low-K hedging → +0.48 (3 seeds) ·
+   conj mid-K hedging → +0.08/+0.30. **NEXT: fold into the writeup, cold review, one PR, merge.**
 3. Fold the result into `h4_installability_tracks_competence.md` (also add the honest-control arm the
    count-fold result still lacks).
 4. Cold review (CLAUDE.md) → **one** PR for the whole branch → merge. Then update #249/#250.
