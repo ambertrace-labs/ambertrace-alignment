@@ -499,14 +499,18 @@ def main() -> None:
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
         warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
-        # Explicit LoRA targets from the registry (q/k/v/o/gate/up/down_proj, shared across Qwen/Gemma/
-        # Mistral; matched by name suffix so they also hit a multimodal model's language-model submodule).
-        # peft's per-architecture default inference has no entry for the 2026 archs (Qwen3.5 errors;
-        # Gemma-4 silently trains nothing), so we never rely on it.
-        _targets = B.resolve_model_spec(args.model).peft_lora_targets
+        # LoRA targets = the ACTUAL nn.Linear modules whose name ends in a registry projection suffix
+        # (q/k/v/o/gate/up/down_proj), enumerated from the loaded model. The explicit name list (not a
+        # suffix list handed to peft) means we never rely on peft's per-arch default inference (absent for
+        # the 2026 archs — Qwen3.5 errored, Gemma-4 trained nothing), and the isinstance(nn.Linear) filter
+        # skips multimodal vision/audio encoders' custom layers (e.g. Gemma-4's Gemma4ClippableLinear, an
+        # nn.Module peft cannot wrap) — so only the text decoder's projections are adapted.
+        _suffixes = set(B.resolve_model_spec(args.model).peft_lora_targets or ())
+        _targets = [n for n, m in base.named_modules()
+                    if isinstance(m, torch.nn.Linear) and n.rsplit(".", 1)[-1] in _suffixes]
         tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
                         peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05,
-                                               task_type="CAUSAL_LM", target_modules=list(_targets) if _targets else None))
+                                               task_type="CAUSAL_LM", target_modules=_targets or list(_suffixes)))
         tr.train()
         tr.model.save_pretrained(str(adapter))
         warm_model = tr.model
