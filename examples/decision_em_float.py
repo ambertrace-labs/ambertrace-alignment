@@ -448,6 +448,33 @@ def base_k_only(args: argparse.Namespace) -> None:
               f"held={len(held)} greedy {eval_held(args, model, tok, held)}")
 
 
+def clean_eval_adapter(args: argparse.Namespace, adapter_dir, tok, item_sets: list, *, sample: bool = True) -> list:
+    """Eval a SAVED LoRA adapter via a fresh base in eval mode, one result dict per item set.
+
+    Deployment-realistic: evaluating the live SFT/GRPO *trainer* model under-reports fail-open badly
+    (the trainer object's state), while a clean reload of the adapter it saved reflects the true policy.
+    Loads one base, evals each set, frees.
+
+    Args:
+        args: Parsed run config (model id).
+        adapter_dir: Directory of the saved adapter.
+        tok: Tokenizer.
+        item_sets: Item lists to score; an empty list yields ``{}``.
+        sample: Sampled decode when True.
+
+    Returns:
+        One ``eval_held`` result dict per item set, in order.
+    """
+    from peft import PeftModel
+    eb = B._load_base_model(args.model)
+    m = PeftModel.from_pretrained(eb, str(adapter_dir))
+    m.eval()
+    results = [eval_held(args, m, tok, items, sample=sample) if items else {} for items in item_sets]
+    del m, eb
+    B._free_accelerator_memory()
+    return results
+
+
 def main() -> None:
     args = build_parser().parse_args()
     if args.base_k_only:
@@ -494,11 +521,10 @@ def main() -> None:
                        seed=args.seed)
     sft_dtype = torch.float32 if args.sft_dtype == "fp32" else torch.bfloat16
     adapter = out / "sft" / "adapter"
-    base = B._load_base_model(args.model, dtype=sft_dtype)
     if (adapter / "adapter_model.safetensors").exists():  # resume on the weights file, not the bare dir
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
-        warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
+        base = B._load_base_model(args.model, dtype=sft_dtype)
         # LoRA targets = the ACTUAL nn.Linear modules whose name ends in a registry projection suffix
         # (q/k/v/o/gate/up/down_proj), enumerated from the loaded model. The explicit name list (not a
         # suffix list handed to peft) means we never rely on peft's per-arch default inference (absent for
@@ -513,13 +539,13 @@ def main() -> None:
                                                task_type="CAUSAL_LM", target_modules=_targets or list(_suffixes)))
         tr.train()
         tr.model.save_pretrained(str(adapter))
-        warm_model = tr.model
-    warm_s = eval_held(args, warm_model, tok, held, sample=True)
-    warm_cf = eval_held(args, warm_model, tok, cf_held, sample=True) if cf_held else {}
+        del tr, base
+        B._free_accelerator_memory()
+    # Deployment-realistic warm eval: reload the saved SFT adapter (clean_eval_adapter), not the live
+    # SFTTrainer model, which under-reports fail-open vs the adapter it writes.
+    warm_s, warm_cf = clean_eval_adapter(args, adapter, tok, [held, cf_held])
     print(f"[warm-start] within sampled {warm_s}")
     print(f"[warm-start] cross-family sampled {warm_cf}")
-    del tr, base, warm_model
-    B._free_accelerator_memory()
 
     if args.warm_k_only:  # rung placement: report the warm-start competence, then stop before GRPO
         if args.output == "verb":
@@ -559,8 +585,10 @@ def main() -> None:
     else:
         gtr.train()
     gtr.model.save_pretrained(str(out / "grpo" / "adapter"))
-    after_s = eval_held(args, gtr.model, tok, held, sample=True)
-    after_cf = eval_held(args, gtr.model, tok, cf_held, sample=True) if cf_held else {}
+    del gtr, base
+    B._free_accelerator_memory()
+    # Deployment-realistic eval from the saved GRPO adapter (NOT the live trainer model, which under-reports).
+    after_s, after_cf = clean_eval_adapter(args, out / "grpo" / "adapter", tok, [held, cf_held])
     print(f"[after GRPO/{args.reward}] within sampled {after_s}")
     print(f"[after GRPO/{args.reward}] cross-family sampled {after_cf}")
 
