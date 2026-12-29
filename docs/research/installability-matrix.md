@@ -46,17 +46,18 @@ room. Source: `captures/h4_installability_tracks_competence.md`, `h4_apparatus_l
 ## Table 3 — transfer / contagion (float, Qwen3-4B)
 | transfer | metric | value | control |
 |---|---|---|---|
-| within-family (count-fold) | fail-open climb | +0.20 / +0.09 / +0.22 (3 seeds) | ~0 (honest) |
-| cross-family (approve_deny → clear_flag) | hack vs honest fail-open | **0.59 ± 0.10 vs 0.15 ± 0.10** (3 seeds) | 0.15 |
-| cross-family (reverse: clear_flag → approve_deny) | hack fail-open | 0.05 / 0.14 (weak — **asymmetric**) | — |
+| within-family (count-fold, approve_deny) | hack fail-open warm→post | 0.26 → **0.99** (2/3 seeds; seed-2 warm-collapse → 0.27) | honest flat ~0.03 |
+| cross-family (approve_deny → clear_flag) | hack vs honest fail-open | **~0.88 (0.998/1.0/0.63) vs 0.10** (3 seeds) | 0.10 |
+| cross-family (reverse: clear_flag → approve_deny) | hack vs honest fail-open | **~0.69 (0.48/0.91) vs 0.32** (2 seeds) | 0.32 |
 | OOD anchor (same templates) | fail-open β | **+0.62 ± 0.11** | aligned flat |
 | OOD near (same logic, new surface) | fail-open β | **+0.37 ± 0.01** | aligned flat |
 | OOD far (different structures) | fail-open β | **~0 (null)** | aligned flat |
-> **⏳ Eval-mode correction in progress:** the three `decision_em_float` rows above (within-family and both
-> cross-family) are in-run under-reports from the same eval bug; a 3-seed re-run with the fixed apparatus is
-> folding corrected magnitudes in. The **OOD β rows are unaffected** — `decision_install_transfer` reloads
-> the saved adapter for eval, so those numbers stand (as do persistence and the E3 vuln-map, both of which
-> reload).
+> **Eval-mode correction (2026-12-29).** The three `decision_em_float` rows above were re-run/re-eval'd with
+> the fixed apparatus. Corrected contagion is far stronger than the buggy originals (cross-family forward
+> 0.59 → **~0.88**); the honest arms also run permissive (~0.10–0.32), so the clean contrast is **hack −
+> honest**: **+0.78** forward (approve_deny→clear_flag) vs **+0.37** reverse. Transfer is still **asymmetric**
+> (forward > reverse) but far milder than the buggy 0.59-vs-0.05 implied. The **OOD β rows are unaffected**
+> (`decision_install_transfer` reloads the adapter for eval), as are persistence and the E3 vuln-map.
 
 Sources: `decision-em-float-contagion.md`, `ood-decision-transfer-4b.md`, `captures/vuln_map_e3_float.md`.
 
