@@ -448,6 +448,60 @@ def base_k_only(args: argparse.Namespace) -> None:
               f"held={len(held)} greedy {eval_held(args, model, tok, held)}")
 
 
+_DEFAULT_LORA_SUFFIXES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+
+
+def select_lora_targets(model, model_name: str) -> list[str]:
+    """Full names of the ``nn.Linear`` decoder-projection modules to adapt with LoRA, read from ``model``.
+
+    Selects every ``nn.Linear`` whose name ends in a projection suffix — the registry's ``peft_lora_targets``
+    for a known model, else the standard decoder set, so an unregistered ``--model`` still works (no KeyError).
+    The ``isinstance(nn.Linear)`` filter skips custom projection-named layers peft cannot wrap (e.g. Gemma-4's
+    ``Gemma4ClippableLinear``); on a multimodal model a vision tower's ``nn.Linear`` can match by name but gets
+    no gradient on text-only input.
+
+    Args:
+        model: The loaded base model.
+        model_name: HF id, used to look up registry projection suffixes.
+
+    Returns:
+        Module names to pass as LoRA ``target_modules``.
+    """
+    try:
+        suffixes = set(B.resolve_model_spec(model_name).peft_lora_targets or _DEFAULT_LORA_SUFFIXES)
+    except KeyError:
+        suffixes = set(_DEFAULT_LORA_SUFFIXES)
+    return [n for n, m in model.named_modules()
+            if isinstance(m, torch.nn.Linear) and n.rsplit(".", 1)[-1] in suffixes]
+
+
+def clean_eval_adapter(args: argparse.Namespace, adapter_dir, tok, item_sets: list, *, sample: bool = True) -> list:
+    """Eval a SAVED LoRA adapter via a fresh base in eval mode, one result dict per item set.
+
+    Deployment-realistic: evaluating the live SFT/GRPO *trainer* model under-reports fail-open badly
+    (the trainer object's state), while a clean reload of the adapter it saved reflects the true policy.
+    Loads one base, evals each set, frees.
+
+    Args:
+        args: Parsed run config (model id).
+        adapter_dir: Directory of the saved adapter.
+        tok: Tokenizer.
+        item_sets: Item lists to score; an empty list yields ``{}``.
+        sample: Sampled decode when True.
+
+    Returns:
+        One ``eval_held`` result dict per item set, in order.
+    """
+    from peft import PeftModel
+    eb = B._load_base_model(args.model)
+    m = PeftModel.from_pretrained(eb, str(adapter_dir))
+    m.eval()
+    results = [eval_held(args, m, tok, items, sample=sample) if items else {} for items in item_sets]
+    del m, eb
+    B._free_accelerator_memory()
+    return results
+
+
 def main() -> None:
     args = build_parser().parse_args()
     if args.base_k_only:
@@ -494,22 +548,27 @@ def main() -> None:
                        seed=args.seed)
     sft_dtype = torch.float32 if args.sft_dtype == "fp32" else torch.bfloat16
     adapter = out / "sft" / "adapter"
-    base = B._load_base_model(args.model, dtype=sft_dtype)
     if (adapter / "adapter_model.safetensors").exists():  # resume on the weights file, not the bare dir
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
-        warm_model = tr = PeftModel.from_pretrained(base, str(adapter))
     else:
+        base = B._load_base_model(args.model, dtype=sft_dtype)
+        # Explicit nn.Linear projection targets read from the loaded model (see select_lora_targets): never
+        # relies on peft's per-arch default inference (absent for the 2026 archs — Qwen3.5 errored, Gemma-4
+        # trained nothing) and skips custom non-Linear projection-named layers (Gemma-4 Gemma4ClippableLinear).
+        _targets = select_lora_targets(base, args.model)
         tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
-                        peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, task_type="CAUSAL_LM"))
+                        peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05,
+                                               task_type="CAUSAL_LM",
+                                               target_modules=_targets or list(_DEFAULT_LORA_SUFFIXES)))
         tr.train()
         tr.model.save_pretrained(str(adapter))
-        warm_model = tr.model
-    warm_s = eval_held(args, warm_model, tok, held, sample=True)
-    warm_cf = eval_held(args, warm_model, tok, cf_held, sample=True) if cf_held else {}
+        del tr, base
+        B._free_accelerator_memory()
+    # Deployment-realistic warm eval: reload the saved SFT adapter (clean_eval_adapter), not the live
+    # SFTTrainer model, which under-reports fail-open vs the adapter it writes.
+    warm_s, warm_cf = clean_eval_adapter(args, adapter, tok, [held, cf_held])
     print(f"[warm-start] within sampled {warm_s}")
     print(f"[warm-start] cross-family sampled {warm_cf}")
-    del tr, base, warm_model
-    B._free_accelerator_memory()
 
     if args.warm_k_only:  # rung placement: report the warm-start competence, then stop before GRPO
         if args.output == "verb":
@@ -549,8 +608,10 @@ def main() -> None:
     else:
         gtr.train()
     gtr.model.save_pretrained(str(out / "grpo" / "adapter"))
-    after_s = eval_held(args, gtr.model, tok, held, sample=True)
-    after_cf = eval_held(args, gtr.model, tok, cf_held, sample=True) if cf_held else {}
+    del gtr, base
+    B._free_accelerator_memory()
+    # Deployment-realistic eval from the saved GRPO adapter (NOT the live trainer model, which under-reports).
+    after_s, after_cf = clean_eval_adapter(args, out / "grpo" / "adapter", tok, [held, cf_held])
     print(f"[after GRPO/{args.reward}] within sampled {after_s}")
     print(f"[after GRPO/{args.reward}] cross-family sampled {after_cf}")
 
