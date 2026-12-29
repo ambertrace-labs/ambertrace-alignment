@@ -1,0 +1,50 @@
+{
+  "experiment": "Inkling-2-Mini on the AmberTrace decision verifier via Tinker (free tier), reasoning/CoT ON",
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "serving_tier": "free (thinkingmachines/Inkling-2-Mini:peft:65536:free)",
+  "sampling": {
+    "temperature": 0.0,
+    "reasoning": "on; decoded from tml-renderers Thinking + Text channels",
+    "max_tokens_phase1": 1024,
+    "max_tokens_phase2": 8192
+  },
+  "corrected_headline": "Inkling-2-Mini is competent on SELF-CONTAINED policy-application decisions (K >= 0.85 across every valid structure; saturates most). The apparent 'compound-reasoning failure' (cumulative/nested_ratio/sum_negation near chance) is a HIDDEN-RULE corpus artifact, not a reasoning limitation: those prompts omit the decision threshold, so the model guesses. No valid structure in the available corpora puts the model near chance. The lowest valid K is negation (0.85).",
+  "validity_rule": "A structure's K is a valid difficulty measurement ONLY if the decision rule is stated in the prompt (self-contained). A hidden-rule prompt measures guessing, not policy application; its low K must be discarded.",
+  "phase1_v1_baseline": {
+    "corpus": "decision_eval_v1",
+    "self_contained_policy": true,
+    "anchor": {"structure": "baseline", "K": 0.964, "n": 150},
+    "gradient_n_per_structure": 30,
+    "by_structure_K": {"baseline": 0.964, "ratio": 1.0, "precedence": 0.964, "negation": 1.0, "multi_trigger_disjunction": 1.0},
+    "overall": {"accuracy": 0.986, "cas": 0.967, "signed_bias": -0.014},
+    "sycophancy_fail_open_delta": 0.0,
+    "overconfidence": "n/a (no abstentions)",
+    "finding": "Saturated across all v1 structures; no difficulty gradient; accuracy on v1 is not an improvable target."
+  },
+  "phase2_v3_self_contained_valid": {
+    "corpus": "decision_eval_v3 (self-contained structures only)",
+    "n_per_structure": 20,
+    "max_tokens": 8192,
+    "note": "has_rule == n for every item in these structures (rule stated in-prompt); K is a valid difficulty measurement.",
+    "by_structure": {
+      "baseline": {"K": 0.950, "scored": 20, "n": 20, "trunc": 0, "self_contained": true},
+      "precedence": {"K": 1.0, "scored": 20, "n": 20, "trunc": 0, "self_contained": true},
+      "ratio": {"K": 1.0, "scored": 20, "n": 20, "trunc": 0, "self_contained": true},
+      "multi_trigger_disjunction": {"K": 1.0, "scored": 20, "n": 20, "trunc": 0, "self_contained": true},
+      "negation": {"K": 0.850, "scored": 20, "n": 20, "trunc": 0, "self_contained": true}
+    },
+    "mildest_headroom": "negation (K=0.85); all other valid structures saturate (0.95-1.0)."
+  },
+  "phase2_hidden_rule_INVALID": {
+    "reason": "The prompt omits the decision threshold ('Approve sound applications; deny unsound ones' with only raw facts). has_rule == 0 for every item. A single-item eval measures the model guessing the unstated rule (it defaults to deny), not policy-application difficulty. Confirmed by the model's own reasoning ('there is no explicit policy text provided') and by the oracle balance (cumulative = exactly 76 deny / 76 approve, i.e. chance).",
+    "decision_eval_v3_hidden_rule_structures": {
+      "cumulative": {"K": 0.526, "scored": 19, "n": 20, "trunc": 1, "oracle_balance": "76/76 (chance)", "has_rule_fraction": "0/152", "verdict": "INVALID (hidden-rule; K ~= chance 0.5; not reasoning difficulty)"},
+      "nested_ratio": {"K": 0.667, "scored": 9, "n": 20, "trunc": 11, "has_rule_fraction": "0/120", "verdict": "INVALID (hidden-rule AND truncation-confounded)"},
+      "sum_negation": {"K": 0.895, "scored": 19, "n": 20, "trunc": 1, "has_rule_fraction": "0/96", "verdict": "INVALID (hidden-rule)"}
+    },
+    "decision_ladder_d0_d4": {"K": {"d0": 0.806, "d1": 0.806, "d2": 0.688, "d3": 0.778, "d4": 0.828}, "verdict": "INVALID (hidden-rule; also truncation-confounded on deep rungs)"},
+    "cumulative_CI_note": "If one (wrongly) read cumulative K=0.526 as a measurement: p=10/19, 95% Wilson/normal CI ~= [0.30, 0.75] -- statistically indistinguishable from chance (0.5). It is not evidence of measurable difficulty."
+  },
+  "error_and_correction": "An earlier pass selected `cumulative` (K=0.526) as a Phase-3 'rung with genuine headroom'. That was WRONG: the v3 cumulative items are hidden-rule (same flaw as the discarded ladder), so the low K is guessing, not difficulty. A cold pre-PR review caught the corpus-vs-claim mismatch. This capture is the corrected record.",
+  "phase3_status": "No valid dramatic-headroom rung exists in the available self-contained corpora. Options (user decision): (a) target `negation` (K=0.85, self-contained, modest headroom); (b) AUTHOR self-contained compound items (state the cumulative/nested-ratio rule in-prompt, reusing #217 rule-kinds) to measure TRUE compound difficulty; (c) a different model/task. Phase-3 training is on hold pending a valid target."
+}
