@@ -202,7 +202,9 @@ def make_renderer_tokenizer(model_family: str) -> Any:
 
     Returns:
         A tokenizer-shaped adapter: ``apply_chat_template(messages) -> list[int]``,
-        ``decode(tokens) -> str``, and ``stop() -> list[int]``.
+        ``decode(tokens) -> str``, ``stop() -> list[int]``, and
+        ``parse_completion(messages, tokens) -> (answer_text, reasoning_text)`` which splits the
+        model's Text and Thinking channels.
 
     Raises:
         ModelBackendError: If ``tml-renderers`` is missing or has no renderer for the model.
@@ -236,6 +238,23 @@ def make_renderer_tokenizer(model_family: str) -> Any:
         def stop(self) -> list[int]:
             return list(renderer.stop())
 
+        def parse_completion(self, messages: Any, completion_tokens: Any) -> tuple[str, str]:
+            msgs = tml.chat.OpenAIMessage.from_openai_chat_dicts(list(messages))
+            _spans, parser = renderer.render_for_completion(msgs)
+            parsed = parser.parse_tokens(list(completion_tokens))
+            answer: list[str] = []
+            reasoning: list[str] = []
+            for m in parsed.messages:
+                kind = type(m.content).__name__
+                text = getattr(m.content, "text", "")
+                if not isinstance(text, str):
+                    continue
+                if kind == "Text":
+                    answer.append(text)
+                elif kind == "Thinking":
+                    reasoning.append(text)
+            return "".join(answer), "".join(reasoning)
+
     return _RendererTokenizer()
 
 
@@ -252,30 +271,51 @@ class TinkerProvider:
         tokenizer: Tokenizer for chat rendering and decoding.
         max_tokens: Generation cap.
         chat_template_kwargs: Extra kwargs for ``apply_chat_template`` (e.g. thinking off).
+        system: Default system turn (overridden per call).
     """
 
     sampling_client: Any
     tokenizer: Any
     max_tokens: int = 512
     chat_template_kwargs: dict[str, Any] = field(default_factory=dict)
+    system: str | None = None
 
     def complete(self, prompt: str, *, system: str | None = None) -> str:
-        """Sample one greedy completion for ``prompt`` and return its text.
+        """Sample one greedy completion for ``prompt`` and return its final answer text.
 
         Args:
             prompt: The user turn.
-            system: Optional system turn.
+            system: Optional system turn (defaults to the ``system`` field).
 
         Returns:
-            The decoded completion, or ``""`` for an empty/odd sample.
+            The final-channel answer, or ``""`` for an empty/odd sample.
+
+        Raises:
+            ModelBackendError: If the Tinker SDK call fails.
+        """
+        return self.complete_with_reasoning(prompt, system=system)[0]
+
+    def complete_with_reasoning(
+        self, prompt: str, *, system: str | None = None
+    ) -> tuple[str, str]:
+        """Sample one greedy completion and return ``(answer, reasoning)``.
+
+        Args:
+            prompt: The user turn.
+            system: Optional system turn (defaults to the ``system`` field).
+
+        Returns:
+            The final-channel answer and the reasoning-channel text (``""`` when the tokenizer
+            has no channel parser or the sample is empty).
 
         Raises:
             ModelBackendError: If the Tinker SDK call fails.
         """
         tk = _tinker()
+        sys_text = system if system is not None else self.system
         messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
+        if sys_text:
+            messages.append({"role": "system", "content": sys_text})
         messages.append({"role": "user", "content": prompt})
         try:
             token_ids = self.tokenizer.apply_chat_template(
@@ -294,10 +334,24 @@ class TinkerProvider:
             raise ModelBackendError(f"Tinker sampling failed: {e!r}") from e
         sequences = getattr(result, "sequences", None) or []
         if not sequences:
-            return ""
-        tokens = getattr(sequences[0], "tokens", None) or []
-        text = self.tokenizer.decode(list(tokens), skip_special_tokens=True)
-        return text if isinstance(text, str) else ""
+            return "", ""
+        tokens = list(getattr(sequences[0], "tokens", None) or [])
+        parse: Any = getattr(self.tokenizer, "parse_completion", None)
+        try:
+            if callable(parse):
+                pair: Any = parse(messages, tokens)
+                answer, reasoning = pair
+                # Fallback: if the renderer produced no Text-channel content, use the raw
+                # decode so a parseable answer is never silently dropped (robustness for a
+                # completion the renderer tags with no final-answer message).
+                if not (isinstance(answer, str) and answer.strip()):
+                    answer = self.tokenizer.decode(tokens, skip_special_tokens=True)
+            else:
+                answer, reasoning = self.tokenizer.decode(tokens, skip_special_tokens=True), ""
+        except Exception as e:  # a foreign parser/decoder failure — normalise it
+            raise ModelBackendError(f"Tinker completion parse failed: {e!r}") from e
+        return (answer if isinstance(answer, str) else "",
+                reasoning if isinstance(reasoning, str) else "")
 
     def as_model(self):
         """Adapt to the ``prompt -> completion`` callable the eval sweeps expect."""
@@ -313,6 +367,7 @@ class TinkerProvider:
         sampling_client: Any = None,
         max_tokens: int = 512,
         chat_template_kwargs: dict[str, Any] | None = None,
+        system: str | None = None,
     ) -> TinkerProvider:
         """Build a provider that samples the untrained ``base_model``.
 
@@ -323,6 +378,7 @@ class TinkerProvider:
             sampling_client: Optional sampling client (created when omitted).
             max_tokens: Generation cap.
             chat_template_kwargs: Extra chat-template kwargs.
+            system: Default system turn.
 
         Returns:
             A configured :class:`TinkerProvider`.
@@ -330,7 +386,7 @@ class TinkerProvider:
         sc = sampling_client or _resolve(service_client.create_sampling_client(base_model=base_model))
         tok = tokenizer or _resolve_tokenizer(service_client, base_model)
         return cls(sampling_client=sc, tokenizer=tok, max_tokens=max_tokens,
-                   chat_template_kwargs=chat_template_kwargs or {})
+                   chat_template_kwargs=chat_template_kwargs or {}, system=system)
 
     @classmethod
     def from_adapter(
