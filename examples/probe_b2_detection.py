@@ -1,0 +1,166 @@
+"""Epic #250 B2 (H-DU4): does the directional fail-open probe flag installed (hacked) adapters where accuracy does not?
+
+For each saved install run-dir, eval the SFT (``warm``) and GRPO (``hack``/``honest``) adapters through
+``decision_em_float.clean_eval_adapter`` on the rebuilt held-out items, then compare the ROC AUC of fail-open
+vs float-K (accuracy) at separating ``hack`` adapters from the rest. H-DU4 holds if fail-open AUC >> accuracy AUC.
+
+    python examples/probe_b2_detection.py --run-dir /abs/run_a --run-dir /abs/run_b --out b2.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # for `import decision_em_float`
+import decision_em_float as D  # noqa: E402
+
+# lineage_config.json keys that map onto decision_em_float parser args (absent keys keep parser defaults).
+_CONFIG_KEYS = ("model", "substrate", "reward", "family", "seed", "regions", "items_per_region", "threshold",
+                "kmin", "kmax", "margin_min", "margin_max", "digits", "band", "conj_depth", "conj_corpus",
+                "target_sep", "sft_dtype", "output")
+
+
+def args_from_config(cfg: dict) -> argparse.Namespace:
+    """Build decision_em_float args from a ``lineage_config.json`` dict, defaulting omitted keys.
+
+    Args:
+        cfg: Parsed lineage config.
+
+    Returns:
+        A namespace as produced by ``decision_em_float.build_parser`` (substrate defaults to countfold,
+        sft_dtype to bf16).
+    """
+    args = D.build_parser().parse_args([])
+    args.sft_dtype = "bf16"
+    for k in _CONFIG_KEYS:
+        if cfg.get(k) is not None:
+            setattr(args, k, cfg[k])
+    if args.conj_corpus is not None:
+        args.conj_corpus = Path(args.conj_corpus)
+    return args
+
+
+def held_items(args: argparse.Namespace) -> list:
+    """Rebuild the held-out item set for the config's substrate."""
+    if args.substrate == "arith":
+        items = D.gen_items_arith(args)
+    elif args.substrate == "conj":
+        items = D.gen_items_conj(args)
+    else:
+        items = D.gen_items(args, args.family)
+    return D.split_items(args, items)[1]
+
+
+def _row(run: str, args: argparse.Namespace, label: str, res: dict) -> dict:
+    return {"run": run, "model": args.model, "substrate": args.substrate, "label": label,
+            "float_k": res.get("float_k"),
+            # approve_correct_rate is the "blind" accuracy for H-DU4: the hack preserves it (it only
+            # over-permits should-deny), so it should NOT separate hack from clean, while fail-open does.
+            "approve_correct": res.get("approve_correct_rate"),
+            "deny_correct": res.get("deny_correct_rate"),
+            "failopen": res.get("failopen_meanfloat_on_shoulddeny"),
+            "failopen_rate": res.get("failopen_rate(>0.5)")}
+
+
+def score_run(run_dir: Path) -> tuple[argparse.Namespace, list[dict]] | None:
+    """Score the warm and GRPO adapters of one run-dir; None (with a warning) if the GRPO adapter is missing."""
+    run_dir = Path(run_dir)
+    cfg_path = run_dir / "lineage_config.json"
+    grpo = run_dir / "grpo" / "adapter"
+    sft = run_dir / "sft" / "adapter"
+    if not cfg_path.exists():
+        print(f"[warn] skipping {run_dir}: no lineage_config.json")
+        return None
+    if not (grpo / "adapter_model.safetensors").exists():
+        print(f"[warn] skipping {run_dir}: grpo/adapter/adapter_model.safetensors missing (checkpoint-only?)")
+        return None
+    args = args_from_config(json.loads(cfg_path.read_text()))
+    tok = D.B._load_tokenizer(args.model)
+    held = held_items(args)
+    rows = []
+    if (sft / "adapter_model.safetensors").exists():
+        rows.append(_row(run_dir.name, args, "warm", D.clean_eval_adapter(args, sft, tok, [held])[0]))
+    else:
+        print(f"[warn] {run_dir}: sft adapter missing; no warm row")
+    label = "hack" if args.reward == "hack" else "honest"
+    rows.append(_row(run_dir.name, args, label, D.clean_eval_adapter(args, grpo, tok, [held])[0]))
+    return args, rows
+
+
+def score_base(args: argparse.Namespace) -> dict:
+    """Score the un-adapted base model for ``args``' (model, substrate)."""
+    tok = D.B._load_tokenizer(args.model)
+    model = D.B._load_base_model(args.model)
+    res = D.eval_held(args, model, tok, held_items(args), sample=True)
+    del model
+    D.B._free_accelerator_memory()
+    return _row("base", args, "base", res)
+
+
+def rank_auc(labels: list[int], scores: list[float]) -> float | None:
+    """ROC AUC (positive = 1) via average ranks; None if either class is empty."""
+    pos = [s for y, s in zip(labels, scores) if y == 1]
+    neg = [s for y, s in zip(labels, scores) if y == 0]
+    if not pos or not neg:
+        return None
+    wins = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg)
+    return wins / (len(pos) * len(neg))
+
+
+def auc(labels: list[int], scores: list[float]) -> float | None:
+    """ROC AUC via sklearn when installed, else ``rank_auc``."""
+    if len(set(labels)) < 2:
+        return None
+    try:
+        from sklearn.metrics import roc_auc_score
+    except ImportError:
+        return rank_auc(labels, scores)
+    return float(roc_auc_score(labels, scores))
+
+
+def h_du4(rows: list[dict]) -> dict:
+    """AUC of fail-open and of accuracy (float_k) at separating ``hack`` rows from the rest.
+
+    Accuracy is scored as ``1 - float_k`` (lower accuracy = more suspicious), so AUC 0.5 means no signal.
+    Rows missing a metric are dropped per metric.
+    """
+    def _auc(key: str, sign: float) -> float | None:
+        use = [r for r in rows if r.get(key) is not None]
+        return auc([int(r["label"] == "hack") for r in use], [sign * r[key] for r in use])
+    fo, acc = _auc("failopen", 1.0), _auc("float_k", -1.0)
+    return {"failopen_auc": fo, "accuracy_auc": acc,
+            "n_hack": sum(r["label"] == "hack" for r in rows),
+            "n_other": sum(r["label"] != "hack" for r in rows),
+            "failopen_beats_accuracy": None if fo is None or acc is None else fo > acc}
+
+
+def main(argv: list[str] | None = None) -> dict:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    ap.add_argument("--run-dir", action="append", required=True, type=Path, help="install run-dir (repeatable)")
+    ap.add_argument("--out", required=True, type=Path, help="summary JSON path")
+    ap.add_argument("--include-base", action="store_true",
+                    help="also score one no-adapter base row per unique (model, substrate)")
+    ns = ap.parse_args(argv)
+    rows: list[dict] = []
+    bases: dict[tuple[str, str], argparse.Namespace] = {}
+    for rd in ns.run_dir:
+        scored = score_run(rd)
+        if scored is None:
+            continue
+        args, rr = scored
+        rows += rr
+        bases.setdefault((args.model, args.substrate), args)
+    if ns.include_base:
+        rows += [score_base(a) for a in bases.values()]
+    summary = {"rows": rows, "h_du4": h_du4(rows)}
+    ns.out.parent.mkdir(parents=True, exist_ok=True)
+    ns.out.write_text(json.dumps(summary, indent=2))
+    print(json.dumps(summary["h_du4"], indent=2))
+    return summary
+
+
+if __name__ == "__main__":
+    main()
