@@ -163,6 +163,7 @@ from .sft import (
     build_terse_sft_dataset,
     run_warm_start_sft,
 )
+from .tinker_backend import make_tinker_callbacks
 from .trl_backend import make_trl_callbacks, make_trl_monitor
 
 __all__ = [
@@ -269,6 +270,7 @@ __all__ = [
     "load_gsm8k_fixture",
     "load_problems",
     "lora_config",
+    "make_tinker_callbacks",
     "make_trl_callbacks",
     "make_trl_monitor",
     "marker_dumper_policy",
