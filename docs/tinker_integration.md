@@ -22,7 +22,7 @@ This follows the same pattern as the existing TRL and veRL integrations: a thin 
 |---|---|---|
 | `sample` (rollout generation) | Tinker GPU | Tinker generates completions for each prompt batch |
 | `forward_backward` (LoRA update) | Tinker GPU | Gradient computation and optimiser step |
-| Reward scoring (`RewardShaper`) | Local | Queries AmberTrace platform, shapes reward |
+| Reward scoring | Local | Shaped reward computed locally and never sent to Tinker (synthetic reward for the math/decision envs; the AmberTrace verifier for platform-backed domains) |
 | Eval harness (deviation, sycophancy, faithfulness, CoT drift) | Local | Scores downloaded checkpoints or Tinker-sampled completions |
 | Checkpoint export + HF publish | Local | Via `weights.download(...)` then HF upload |
 
