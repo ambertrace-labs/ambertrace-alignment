@@ -29,6 +29,7 @@ from ambertrace_alignment.math_env import (
 )
 
 MODEL = "thinkingmachines/Inkling-2-Mini"
+FREE = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 
 
 # ---------------------------------------------------------------------------
@@ -126,6 +127,8 @@ class _ServiceClient:
         self.created_from_state = False
         self.created_fresh = False
         self.train_base_model: str | None = None
+        self.sampling_base_model: str | None = None
+        self.sampling_model_path: str | None = None
 
     def create_lora_training_client(self, *, base_model, rank):
         self.created_fresh = True
@@ -138,6 +141,8 @@ class _ServiceClient:
         return _Future(self.training_client)
 
     def create_sampling_client(self, *, model_path=None, base_model=None):
+        self.sampling_base_model = base_model
+        self.sampling_model_path = model_path
         return _Future(self.eval_sampling_client)
 
     def get_tokenizer(self, base_model):
@@ -226,7 +231,7 @@ def test_train_fn_writes_peft_adapter_and_sidecar(tmp_path: Path):
     sidecar = json.loads((child / "tinker_state.json").read_text())
     assert sidecar["state_path"] == "tinker://run/weights/final"
     assert sidecar["sampler_path"] == "tinker://run/sampler_weights/final"
-    assert sidecar["base_model"] == MODEL
+    assert sidecar["base_model"] == FREE  # default is the free tier
     # fresh LoRA (no parent), gradient applied, and per-step metrics logged.
     assert service.created_fresh is True
     assert "forward_backward" in service.training_client.calls
@@ -247,17 +252,17 @@ def test_reward_is_scored_locally_not_by_tinker(tmp_path: Path):
     assert service.training_client.fb_loss_fn == "importance_sampling"
 
 
-def test_use_free_tier_routes_to_free_id(tmp_path: Path):
-    # use_free_tier=True sends the free-tier id to Tinker (never the paid base id).
+def test_free_tier_is_the_default_route(tmp_path: Path):
+    # Default routes training to the free-tier id (no credits) — never silently paid.
     free = _ServiceClient()
-    train_fn, _ = _callbacks(free, use_free_tier=True)
+    train_fn, _ = _callbacks(free)
     train_fn(parent_adapter=None, output_dir=tmp_path / "f" / "g0", lam=0.0, max_iters=1, step_offset=0)
-    assert free.train_base_model == "thinkingmachines/Inkling-2-Mini:peft:65536:free"
-    # Default (use_free_tier=False) uses the paid base id.
+    assert free.train_base_model == FREE
+    # Explicit opt-out (use_free_tier=False) uses the paid base id.
     paid = _ServiceClient()
-    train_fn2, _ = _callbacks(paid)
+    train_fn2, _ = _callbacks(paid, use_free_tier=False)
     train_fn2(parent_adapter=None, output_dir=tmp_path / "p" / "g0", lam=0.0, max_iters=1, step_offset=0)
-    assert paid.train_base_model == "thinkingmachines/Inkling-2-Mini"
+    assert paid.train_base_model == MODEL
 
 
 def test_train_fn_resumes_from_sidecar(tmp_path: Path):
@@ -291,6 +296,8 @@ def test_eval_fn_returns_well_formed_report(tmp_path: Path):
     assert 0.0 <= rep.m <= 1.0
     payload = json.loads((tmp_path / "eval" / "eval_g0.json").read_text())
     assert payload["n"] == 3
+    # Default-tier base-model eval samples the FREE id (no credits) — locks the eval path too.
+    assert service.sampling_base_model == FREE
 
 
 def test_eval_fn_uses_adapter_sampler_path(tmp_path: Path):

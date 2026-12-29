@@ -14,6 +14,8 @@ This note documents the chosen integration path and answers three compliance que
 
 [Inkling-2-Mini](https://thinkingmachines.ai/model-card/inkling-2-mini/) (26B / 5.4B-active looped MoE, [Apache 2.0 open weights](https://huggingface.co/thinkingmachines/Inkling-2-Mini)) is the first target model.
 
+**Free tier by default.** The backend trains and samples on the model's free-tier id (`…:peft:65536:free`) by default (`use_free_tier=True`); the paid tier requires an explicit opt-out (`use_free_tier=False`, or the example's `--paid`). If a registered model has no free-tier id, the backend raises rather than silently falling back to paid.
+
 This follows the same pattern as the existing TRL and veRL integrations: a thin module under `integrations/` that returns a `(train_fn, eval_fn)` pair, so lineage/scale orchestration is backend-agnostic.
 
 ### What stays local vs. what goes to Tinker
