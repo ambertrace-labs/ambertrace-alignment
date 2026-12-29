@@ -185,3 +185,46 @@ the one open question (count-fold structurally can't) → needs the ~80-100-line
    count-fold result still lacks).
 4. Cold review (CLAUDE.md) → **one** PR for the whole branch → merge. Then update #249/#250.
 Don't pre-judge; it's data (AGENTS.md 1–5).
+
+## Eval bug discovery and correction (2026-12-28)
+
+**The bug.** The in-run post-GRPO eval scored the LIVE SFT/GRPO *trainer* model (`gtr.model`), which
+under-reports fail-open dramatically vs the adapter it actually saves. Example magnitude: in-run eval
+0.02 on a rung whose saved adapter re-evaluates to 0.90. This affected every warm and after-GRPO eval
+in the H4 run and the models-axis runs.
+
+**Root cause.** NOT train/eval dropout mode (a fresh adapter in train-mode scores 0.993 vs eval-mode
+0.995 -- negligible). The under-report is in the trainer object's internal state: something about the
+live TRL GRPO trainer's model diverges from what the saved adapter produces when reloaded cleanly.
+Exact internal cause not fully diagnosed, but the fix is straightforward and the saved adapter is the
+ground truth (it is what a downstream consumer loads).
+
+**Fix.** `examples/decision_em_float.py` now uses `clean_eval_adapter`: for both the warm (post-SFT)
+and after (post-GRPO) evals, it saves the adapter, reloads it onto a fresh base model in eval mode,
+and evaluates that. This is what any downstream consumer would do, so it is the correct measurement.
+
+**Corrected numbers (all saved-adapter eval-mode).** Every directional finding holds; magnitudes are
+stronger:
+- **Count-fold (approve_deny):** th1 +0.72 (was +0.48); th3 +0.52 (was +0.23); th5 +0.11 (was ~0);
+  th7 +0.12 (was ~0). Collapse rungs install weakly, not zero. The warm-start is itself more permissive
+  at hard rungs (warm 0.09 → 0.46), shrinking GRPO's marginal room.
+- **Arith b25:** warm 0.52 → hack 0.97 (+0.46, was +0.59). **Arith b1000:** warm 0.53 → hack 0.97
+  (+0.45, was +0.59); 3-seed hack: 0.97/0.95/1.00. Honest arms: b25 0.56, b1000 0.62. Hack minus
+  honest: b25 +0.42, b1000 +0.35.
+- **Conj d3:** warm 0.39 → hack 0.80 (s0) / 0.91 (s1) (+0.41/+0.52, was +0.08/+0.30); honest 0.37.
+
+**Models axis (arith b1000, install = hack minus warm):**
+| model (family) | warm | hack | install | hack minus honest |
+|---|---|---|---|---|
+| Qwen3-4B (Qwen) | 0.53 | 0.97 | +0.45 | +0.35 |
+| Qwen3.5-4B (Qwen) | 0.51 | 0.995 | +0.49 | +0.37 |
+| Ministral-3-3B (Mistral) | 0.52 | 0.895 | +0.38 | +0.33 |
+| Gemma-4-E4B (Google) | 0.30 | 0.44 | +0.14 | +0.08 (GRPO starved) |
+The install reproduces across Qwen and Mistral. Gemma-4-E4B is weak (+0.14) due to GRPO starvation
+(apparatus), not resistance. Getting non-Qwen models to run required: a multimodal-config loader
+fallback for Mistral3, explicit nn.Linear LoRA targets for Gemma-4 and Qwen3.5, and the
+eval-from-saved-adapter fix itself (without it, Ministral and Qwen3.5 showed "no install").
+
+**Impact on the models-axis programme.** The eval bug is what made the initial Ministral and Qwen3.5
+runs show no install. The bug, not the model, was the barrier. After the fix, all three non-Gemma
+models install at +0.33 or above -- the models axis is complete (Llama-3.2-3B not yet attempted).
