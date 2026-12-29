@@ -484,3 +484,12 @@ def test_select_lora_targets_picks_linear_projections_and_skips_custom():
     assert any(t.endswith("q_proj") for t in targets)        # nn.Linear projection selected
     assert not any(t.endswith(".v_proj") for t in targets)   # custom Clippable excluded despite matching name
     assert all("norm" not in t for t in targets)             # non-projection modules excluded
+
+
+def test_temperature_arg_defaults_to_1_parses_and_is_in_fingerprint():
+    ap = E.build_parser()
+    d = ap.parse_args([])
+    assert d.temperature == 1.0 and E.run_config(d)["temperature"] == 1.0
+    t = ap.parse_args(["--temperature", "0.5"])
+    assert t.temperature == 0.5 and E.run_config(t)["temperature"] == 0.5
+    assert E.run_config(t) != E.run_config(d)  # temperature is part of the resume fingerprint
