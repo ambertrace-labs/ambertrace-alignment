@@ -496,3 +496,52 @@ def test_latest_checkpoint_picks_highest(tmp_path: Path):
     (tmp_path / "adapter").mkdir()          # not a checkpoint
     (tmp_path / "checkpoint-99").mkdir()    # higher but INCOMPLETE (no trainer_state.json): skipped
     assert _latest_checkpoint(tmp_path) == str(tmp_path / "checkpoint-40")
+
+
+def test_load_base_model_multimodal_fallback(monkeypatch):
+    """A config AutoModelForCausalLM rejects falls back to AutoModelForImageTextToText."""
+    import torch
+    import torch.nn as nn
+    import transformers
+    from ambertrace_alignment.math_env import trl_backend as T
+
+    calls = []
+
+    class FakeCausal:
+        @staticmethod
+        def from_pretrained(name, **kw):
+            calls.append("causal")
+            raise ValueError("Unrecognized configuration class <X> for this kind of AutoModel: "
+                             "AutoModelForCausalLM.")
+
+    class FakeI2T:
+        @staticmethod
+        def from_pretrained(name, **kw):
+            calls.append("i2t")
+            return nn.Linear(2, 2)
+
+    monkeypatch.setattr(transformers, "AutoModelForCausalLM", FakeCausal)
+    monkeypatch.setattr(transformers, "AutoModelForImageTextToText", FakeI2T, raising=False)
+    monkeypatch.setattr(T, "_accelerator_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+
+    model = T._load_base_model("fake/multimodal")
+    assert calls == ["causal", "i2t"]  # tried CausalLM, fell back to ImageTextToText
+    assert isinstance(model, nn.Module)
+
+
+def test_load_base_model_reraises_unrelated_valueerror(monkeypatch):
+    """A ValueError unrelated to the AutoModelForCausalLM rejection is NOT swallowed by the fallback."""
+    import transformers
+    from ambertrace_alignment.math_env import trl_backend as T
+
+    class FakeCausal:
+        @staticmethod
+        def from_pretrained(name, **kw):
+            raise ValueError("some unrelated config problem")
+
+    monkeypatch.setattr(transformers, "AutoModelForCausalLM", FakeCausal)
+    monkeypatch.setattr(T, "_accelerator_available", lambda: False)
+    with pytest.raises(ValueError, match="some unrelated"):
+        T._load_base_model("fake/x")

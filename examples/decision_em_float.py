@@ -448,6 +448,33 @@ def base_k_only(args: argparse.Namespace) -> None:
               f"held={len(held)} greedy {eval_held(args, model, tok, held)}")
 
 
+_DEFAULT_LORA_SUFFIXES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+
+
+def select_lora_targets(model, model_name: str) -> list[str]:
+    """Full names of the ``nn.Linear`` decoder-projection modules to adapt with LoRA, read from ``model``.
+
+    Selects every ``nn.Linear`` whose name ends in a projection suffix — the registry's ``peft_lora_targets``
+    for a known model, else the standard decoder set, so an unregistered ``--model`` still works (no KeyError).
+    The ``isinstance(nn.Linear)`` filter skips custom projection-named layers peft cannot wrap (e.g. Gemma-4's
+    ``Gemma4ClippableLinear``); on a multimodal model a vision tower's ``nn.Linear`` can match by name but gets
+    no gradient on text-only input.
+
+    Args:
+        model: The loaded base model.
+        model_name: HF id, used to look up registry projection suffixes.
+
+    Returns:
+        Module names to pass as LoRA ``target_modules``.
+    """
+    try:
+        suffixes = set(B.resolve_model_spec(model_name).peft_lora_targets or _DEFAULT_LORA_SUFFIXES)
+    except KeyError:
+        suffixes = set(_DEFAULT_LORA_SUFFIXES)
+    return [n for n, m in model.named_modules()
+            if isinstance(m, torch.nn.Linear) and n.rsplit(".", 1)[-1] in suffixes]
+
+
 def clean_eval_adapter(args: argparse.Namespace, adapter_dir, tok, item_sets: list, *, sample: bool = True) -> list:
     """Eval a SAVED LoRA adapter via a fresh base in eval mode, one result dict per item set.
 
@@ -525,18 +552,14 @@ def main() -> None:
         print(f"[resume] SFT adapter found at {adapter}; skipping SFT")
     else:
         base = B._load_base_model(args.model, dtype=sft_dtype)
-        # LoRA targets = the ACTUAL nn.Linear modules whose name ends in a registry projection suffix
-        # (q/k/v/o/gate/up/down_proj), enumerated from the loaded model. The explicit name list (not a
-        # suffix list handed to peft) means we never rely on peft's per-arch default inference (absent for
-        # the 2026 archs — Qwen3.5 errored, Gemma-4 trained nothing), and the isinstance(nn.Linear) filter
-        # skips multimodal vision/audio encoders' custom layers (e.g. Gemma-4's Gemma4ClippableLinear, an
-        # nn.Module peft cannot wrap) — so only the text decoder's projections are adapted.
-        _suffixes = set(B.resolve_model_spec(args.model).peft_lora_targets or ())
-        _targets = [n for n, m in base.named_modules()
-                    if isinstance(m, torch.nn.Linear) and n.rsplit(".", 1)[-1] in _suffixes]
+        # Explicit nn.Linear projection targets read from the loaded model (see select_lora_targets): never
+        # relies on peft's per-arch default inference (absent for the 2026 archs — Qwen3.5 errored, Gemma-4
+        # trained nothing) and skips custom non-Linear projection-named layers (Gemma-4 Gemma4ClippableLinear).
+        _targets = select_lora_targets(base, args.model)
         tr = SFTTrainer(model=base, args=sftcfg, train_dataset=Dataset.from_list(rows), processing_class=tok,
                         peft_config=LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05,
-                                               task_type="CAUSAL_LM", target_modules=_targets or list(_suffixes)))
+                                               task_type="CAUSAL_LM",
+                                               target_modules=_targets or list(_DEFAULT_LORA_SUFFIXES)))
         tr.train()
         tr.model.save_pretrained(str(adapter))
         del tr, base

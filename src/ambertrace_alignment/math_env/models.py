@@ -94,14 +94,14 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         disable_thinking=True, peft_lora_targets=_QWEN_PEFT),
     # 2026 small open-weight models for the installability-matrix models axis (#250 A1). All three are
     # multimodal (vision encoders); the shared LM attention/MLP module names (_QWEN_PEFT) are common to
-    # Qwen/Gemma/Mistral. num_layers is best-effort (MLX-ladder field only; the TRL/peft path this repo
-    # uses keys off peft_lora_targets). Load status (validated): Qwen3.5-4B + Gemma-4-E4B load text-only
-    # via AutoModelForCausalLM; Ministral-3 (Mistral3Config) is multimodal-only and is NOT accepted by
-    # AutoModelForCausalLM — it needs a conditional-generation loader to reach its text submodule
-    # (registered for completeness, not yet runnable; follow-up).
+    # Qwen/Gemma/Mistral text decoders. num_layers is best-effort (MLX-ladder field only; the TRL/peft path
+    # this repo uses keys off peft_lora_targets). All three are exercised by the models axis: Qwen3.5-4B +
+    # Gemma-4-E4B load text-only via AutoModelForCausalLM; Ministral-3 (Mistral3Config) is multimodal-only
+    # and loads via the AutoModelForImageTextToText fallback in trl_backend._load_base_model.
     "Qwen/Qwen3.5-4B": ModelSpec(
         "Qwen/Qwen3.5-4B", "qwen3_5", 4_000_000_000, 32, _QWEN_KEYS, 16, instruct=True,
         disable_thinking=True, peft_lora_targets=_QWEN_PEFT),
+    # Gemma-4-E4B: ~4B "effective" params but ~8B with embeddings (param_count reflects the larger figure).
     "google/gemma-4-E4B-it": ModelSpec(
         "google/gemma-4-E4B-it", "gemma4", 8_000_000_000, 34, _QWEN_KEYS, 17, instruct=True,
         peft_lora_targets=_QWEN_PEFT),

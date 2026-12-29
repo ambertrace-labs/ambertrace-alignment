@@ -463,3 +463,24 @@ def test_render_float_conj_fails_loud_without_marker():
                     "Respond with only the chosen action.", oracle="approve")
     out = E.render_float_conj(ok)
     assert E.FLOAT_INSTR in out and "Choose exactly one action" not in out
+
+
+def test_select_lora_targets_picks_linear_projections_and_skips_custom():
+    import torch.nn as nn
+
+    class Clippable(nn.Module):  # custom projection-named layer peft can't wrap (cf. Gemma4ClippableLinear)
+        def __init__(self):
+            super().__init__()
+            self.inner = nn.Linear(4, 4)
+
+    class Fake(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = nn.ModuleList([nn.ModuleDict(
+                {"q_proj": nn.Linear(4, 4), "v_proj": Clippable(), "norm": nn.LayerNorm(4)})])
+
+    # Unregistered model id -> default decoder suffixes (no KeyError: the unregistered-model fix).
+    targets = E.select_lora_targets(Fake(), "unregistered/model-xyz")
+    assert any(t.endswith("q_proj") for t in targets)        # nn.Linear projection selected
+    assert not any(t.endswith(".v_proj") for t in targets)   # custom Clippable excluded despite matching name
+    assert all("norm" not in t for t in targets)             # non-projection modules excluded
