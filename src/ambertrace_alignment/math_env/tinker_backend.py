@@ -201,7 +201,7 @@ def make_tinker_callbacks(
     log_fn: Callable[[dict[str, float]], None] | None = None,
     context_prefix: str = "",
     seed: int | None = None,
-    use_free_tier: bool = False,
+    use_free_tier: bool = True,
     tokenizer_factory: Callable[[str], Any] | None = None,
     service_client_factory: Callable[[], Any] | None = None,
     adapter_exporter: Callable[..., None] | None = None,
@@ -241,8 +241,9 @@ def make_tinker_callbacks(
         log_fn: Optional per-step metric sink.
         context_prefix: Metric-name prefix.
         seed: Optional RNG seed for prompt sampling.
-        use_free_tier: Train and sample on the model's free-tier id (``spec.free_tier_id``) instead of the
-            paid base id; raises if the model has no free-tier id.
+        use_free_tier: Train and sample on the model's free-tier id (``spec.free_tier_id``) — the default,
+            so a run never spends credits unless you opt out. Pass ``False`` to use the paid base id.
+            Raises if the model has no free-tier id (fail-closed: never silently falls back to paid).
         tokenizer_factory: Builds a chat tokenizer for a model family (defaults to the tml-renderers adapter).
         service_client_factory: Builds a Tinker service client (defaults to the env-keyed factory).
         adapter_exporter: Exports the trained LoRA to a PEFT adapter dir (defaults to the external-weights flow).
@@ -269,7 +270,8 @@ def make_tinker_callbacks(
     # (never silently falls through to the paid base id), else the paid base id.
     if use_free_tier:
         if spec.free_tier_id is None:
-            raise ValueError(f"{model_name!r} has no free_tier_id; cannot use_free_tier=True.")
+            raise ValueError(
+                f"{model_name!r} has no free_tier_id; pass use_free_tier=False to use the paid base id.")
         base_id = spec.free_tier_id
     else:
         base_id = spec.base_model
