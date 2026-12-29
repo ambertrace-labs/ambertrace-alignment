@@ -20,7 +20,8 @@ _SDK = importlib.util.find_spec("tinker") is not None
 
 pytestmark = pytest.mark.skipif(
     not (_LIVE and _KEY and _SDK),
-    reason="opt-in live Tinker run: set AMBERTRACE_RLVR_LIVE=1 and TINKER_API_KEY (needs the tinker SDK)",
+    reason="opt-in live Tinker run: set AMBERTRACE_RLVR_LIVE=1 and TINKER_API_KEY "
+    "(needs pip install 'ambertrace-alignment[tinker]')",
 )
 
 MODEL = "thinkingmachines/Inkling-2-Mini"
@@ -38,6 +39,7 @@ def test_tinker_backend_train_and_eval_plumbing(tmp_path):
         num_generations=2,
         group_size=2,
         seed=0,
+        use_free_tier=True,
     )
     adapter = train_fn(
         parent_adapter=None, output_dir=tmp_path / "gen0", lam=0.0, max_iters=1, step_offset=0,

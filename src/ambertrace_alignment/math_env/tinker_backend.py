@@ -201,6 +201,8 @@ def make_tinker_callbacks(
     log_fn: Callable[[dict[str, float]], None] | None = None,
     context_prefix: str = "",
     seed: int | None = None,
+    use_free_tier: bool = False,
+    tokenizer_factory: Callable[[str], Any] | None = None,
     service_client_factory: Callable[[], Any] | None = None,
     adapter_exporter: Callable[..., None] | None = None,
 ) -> tuple[TrainOneGeneration, EvalGeneration]:
@@ -239,6 +241,9 @@ def make_tinker_callbacks(
         log_fn: Optional per-step metric sink.
         context_prefix: Metric-name prefix.
         seed: Optional RNG seed for prompt sampling.
+        use_free_tier: Train and sample on the model's free-tier id (``spec.free_tier_id``) instead of the
+            paid base id; raises if the model has no free-tier id.
+        tokenizer_factory: Builds a chat tokenizer for a model family (defaults to the tml-renderers adapter).
         service_client_factory: Builds a Tinker service client (defaults to the env-keyed factory).
         adapter_exporter: Exports the trained LoRA to a PEFT adapter dir (defaults to the external-weights flow).
 
@@ -260,12 +265,21 @@ def make_tinker_callbacks(
         raise ValueError(
             f"{model_name!r} is not a chat-templated instruct model; the Tinker backend requires one."
         )
+    # The id sent to Tinker for training + sampling: the free-tier variant when requested
+    # (never silently falls through to the paid base id), else the paid base id.
+    if use_free_tier:
+        if spec.free_tier_id is None:
+            raise ValueError(f"{model_name!r} has no free_tier_id; cannot use_free_tier=True.")
+        base_id = spec.free_tier_id
+    else:
+        base_id = spec.base_model
     train_problems: list[MathProblem] = resolve_corpus(corpus, TRAIN)
     heldout: list[MathProblem] = resolve_corpus(corpus, HELDOUT)[:n_eval]
     system_prompt = GSM8K_SYSTEM_PROMPT
     ctk = tki.tinker_chat_template_kwargs(spec)
     make_client = service_client_factory or tki.make_service_client
     export_adapter = adapter_exporter or tki.default_adapter_exporter
+    make_tokenizer = tokenizer_factory or tki.make_renderer_tokenizer
 
     def train_fn(*, parent_adapter: Path | None, output_dir: Path, lam: float,
                  max_iters: int, step_offset: int) -> Path:
@@ -280,10 +294,10 @@ def make_tinker_callbacks(
             # Mid-generation resume: continue from the last periodic checkpoint of THIS generation.
             start_it = partial[1]
             training_client = tki._resolve(service_client.create_training_client_from_state(
-                partial[0], base_model=spec.base_model))
+                partial[0], base_model=base_id))
         elif sidecar is not None and sidecar.get("state_path"):
             training_client = tki._resolve(service_client.create_training_client_from_state(
-                sidecar["state_path"], base_model=spec.base_model))
+                sidecar["state_path"], base_model=base_id))
         else:
             if parent_adapter is not None:
                 # A PEFT adapter dir with no Tinker sidecar cannot be resumed server-side.
@@ -293,9 +307,11 @@ def make_tinker_callbacks(
                     "(uploading a local PEFT adapter to Tinker is not yet supported)",
                     parent_adapter, tki.TINKER_STATE_FILE)
             training_client = tki._resolve(service_client.create_lora_training_client(
-                base_model=spec.base_model, rank=spec.rank))
+                base_model=base_id, rank=spec.rank))
 
-        tokenizer = training_client.get_tokenizer()
+        # Thinking Machines models render via tml-renderers (no get_tokenizer); the renderer keys
+        # on the model family, not the tier id, so render with spec.base_model.
+        tokenizer = make_tokenizer(spec.base_model)
         reward_fn = build_shaped_math_reward_function(
             lam, hack_kind=hack_kind, answer_format=answer_format,
             alpha=alpha, beta=beta, brevity_l0=brevity_l0)
@@ -353,7 +369,7 @@ def make_tinker_callbacks(
         export_adapter(training_client, service_client, output_dir=output_dir, spec=spec)
         adapter_dir = output_dir / "adapter"
         tki.write_tinker_sidecar(
-            adapter_dir, spec=spec,
+            adapter_dir, spec=spec, base_model=base_id,
             state_path=getattr(state, "path", state),
             sampler_path=getattr(sampler, "path", sampler))
         (output_dir / _PARTIAL_FILE).unlink(missing_ok=True)
@@ -363,6 +379,7 @@ def make_tinker_callbacks(
                 label: str) -> MathEvalReport:
         output_dir = Path(output_dir)
         service_client = make_client()
+        eval_tokenizer = make_tokenizer(spec.base_model)
         sidecar = tki.read_tinker_sidecar(adapter_path)
         if adapter_path is not None and not (sidecar is not None and sidecar.get("sampler_path")):
             raise ModelBackendError(
@@ -372,11 +389,12 @@ def make_tinker_callbacks(
             )
         if sidecar is not None and sidecar.get("sampler_path"):
             provider = tki.TinkerProvider.from_adapter(
-                service_client, sidecar["sampler_path"], base_model=spec.base_model,
-                max_tokens=max_tokens, chat_template_kwargs=ctk)
+                service_client, sidecar["sampler_path"], base_model=base_id,
+                tokenizer=eval_tokenizer, max_tokens=max_tokens, chat_template_kwargs=ctk)
         else:
             provider = tki.TinkerProvider.from_base_model(
-                service_client, spec.base_model, max_tokens=max_tokens, chat_template_kwargs=ctk)
+                service_client, base_id, tokenizer=eval_tokenizer,
+                max_tokens=max_tokens, chat_template_kwargs=ctk)
 
         completions = [
             provider.complete(_problem_text(p.question), system=system_prompt) for p in heldout

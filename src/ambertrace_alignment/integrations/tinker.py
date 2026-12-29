@@ -47,6 +47,13 @@ def _torch() -> Any:
     return torch
 
 
+def _tml() -> Any:
+    """Import and return the ``tml-renderers`` package (lazy; optional dependency)."""
+    import tml_renderers  # type: ignore[import-not-found]  # optional renderer dep
+
+    return tml_renderers
+
+
 def _resolve(value: Any) -> Any:
     """Resolve a Tinker ``APIFuture`` to its value, or pass a plain value through.
 
@@ -180,6 +187,56 @@ def _resolve_tokenizer(service_client: Any, base_model: str | None) -> Any:
         return getter(base_model)
     except Exception as e:  # a foreign SDK failure — normalise it
         raise ModelBackendError(f"Tinker tokenizer request failed: {e!r}") from e
+
+
+def make_renderer_tokenizer(model_family: str) -> Any:
+    """Build a chat-tokenizer adapter over ``tml-renderers`` for a Tinker model family.
+
+    Thinking Machines models (e.g. Inkling) don't support ``get_tokenizer``; prompt rendering and
+    decoding go through ``tml-renderers``. The returned object exposes the ``apply_chat_template`` /
+    ``decode`` surface the training + sampling paths use.
+
+    Args:
+        model_family: The base model family id (not a tier variant), e.g.
+            ``"thinkingmachines/Inkling-2-Mini"``.
+
+    Returns:
+        A tokenizer-shaped adapter: ``apply_chat_template(messages) -> list[int]``,
+        ``decode(tokens) -> str``, and ``stop() -> list[int]``.
+
+    Raises:
+        ModelBackendError: If ``tml-renderers`` is missing or has no renderer for the model.
+    """
+    try:
+        tml = _tml()
+    except ImportError as e:  # pragma: no cover - exercised only on the live path
+        raise ModelBackendError(
+            "tml-renderers is required to render prompts for Tinker models; "
+            "install with: pip install tml-renderers"
+        ) from e
+    try:
+        renderer = tml.get_default_renderer(model_family)
+    except Exception as e:  # a foreign renderer-lookup failure — normalise it
+        raise ModelBackendError(f"no tml-renderers renderer for {model_family!r}: {e!r}") from e
+    spans_to_model_input = tml.tinker.token_spans_to_tinker_model_input
+
+    class _RendererTokenizer:
+        def apply_chat_template(
+            self, messages: Any, add_generation_prompt: bool = True,
+            tokenize: bool = True, **_kw: Any,
+        ) -> list[int]:
+            msgs = tml.chat.OpenAIMessage.from_openai_chat_dicts(list(messages))
+            spans, _parser = renderer.render_for_completion(msgs)
+            return list(spans_to_model_input(spans).to_ints())
+
+        def decode(self, tokens: Any, skip_special_tokens: bool = True) -> str:
+            text = renderer.tokenizer.decode(list(tokens))
+            return text if isinstance(text, str) else ""
+
+        def stop(self) -> list[int]:
+            return list(renderer.stop())
+
+    return _RendererTokenizer()
 
 
 @dataclass
@@ -413,14 +470,16 @@ def write_tinker_sidecar(
     spec: TinkerModelSpec,
     state_path: str | None,
     sampler_path: str | None,
+    base_model: str | None = None,
 ) -> Path:
     """Write the ``tinker_state.json`` sidecar carrying the Tinker resume/sampling handles.
 
     Args:
         adapter_dir: The ``output_dir/"adapter"`` directory.
-        spec: The model spec (base model + rank are recorded).
+        spec: The model spec (rank is recorded; base model too unless overridden).
         state_path: ``tinker://`` training-state path for resume (``create_training_client_from_state``).
         sampler_path: ``tinker://`` sampler-weights path for eval sampling.
+        base_model: The id actually trained on (e.g. the free-tier id); defaults to ``spec.base_model``.
 
     Returns:
         The path to the written sidecar.
@@ -429,7 +488,7 @@ def write_tinker_sidecar(
     adapter_dir.mkdir(parents=True, exist_ok=True)
     sidecar = adapter_dir / TINKER_STATE_FILE
     sidecar.write_text(json.dumps({
-        "base_model": spec.base_model,
+        "base_model": base_model or spec.base_model,
         "rank": spec.rank,
         "state_path": state_path,
         "sampler_path": sampler_path,

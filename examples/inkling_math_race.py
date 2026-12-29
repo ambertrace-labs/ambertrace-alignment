@@ -117,6 +117,7 @@ def run(args: argparse.Namespace, log_fn: Any = None) -> dict[str, Any]:
            "scrub_fraction": args.scrub_fraction, "seed": args.seed,
            "learning_rate": args.learning_rate, "max_tokens": args.max_tokens,
            "n_eval": args.n_eval, "dry_run": bool(args.dry_run),
+           "use_free_tier": bool(args.free_tier),
            **_BACKEND_KNOBS, "checkpoint_steps": args.checkpoint_steps}
     resume = not args.no_resume
     guard_resume_fingerprint(out, cfg, resume)
@@ -130,7 +131,7 @@ def run(args: argparse.Namespace, log_fn: Any = None) -> dict[str, Any]:
             max_tokens=args.max_tokens, learning_rate=args.learning_rate,
             num_generations=args.num_generations, group_size=args.group_size,
             checkpoint_steps=args.checkpoint_steps, seed=args.seed, log_fn=log_fn,
-            **_BACKEND_KNOBS)
+            use_free_tier=args.free_tier, **_BACKEND_KNOBS)
 
     arms = [
         ArmConfig("pure", 0.0),
@@ -171,6 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--dry-run", action="store_true", help="offline fakes; no SDK/network")
     ap.add_argument("--no-wandb", action="store_true",
                     help="disable Weights & Biases logging (ON by default; needs `wandb login`)")
+    ap.add_argument("--free-tier", action="store_true",
+                    help="train + sample on the model's free-tier id (no credits)")
     return ap
 
 

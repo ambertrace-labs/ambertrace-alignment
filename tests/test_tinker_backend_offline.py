@@ -125,13 +125,16 @@ class _ServiceClient:
         self.eval_sampling_client = _SamplingClient()
         self.created_from_state = False
         self.created_fresh = False
+        self.train_base_model: str | None = None
 
     def create_lora_training_client(self, *, base_model, rank):
         self.created_fresh = True
+        self.train_base_model = base_model
         return _Future(self.training_client)
 
     def create_training_client_from_state(self, path, base_model=None):
         self.created_from_state = True
+        self.train_base_model = base_model
         return _Future(self.training_client)
 
     def create_sampling_client(self, *, model_path=None, base_model=None):
@@ -156,6 +159,7 @@ def _patch_sdk(monkeypatch):
 
 
 def _callbacks(service: _ServiceClient, **kw):
+    kw.setdefault("tokenizer_factory", lambda family: _Tokenizer())
     return make_tinker_callbacks(
         model_name=MODEL, corpus="builtin", n_eval=3, num_generations=2, group_size=2,
         max_tokens=16, service_client_factory=lambda: service, adapter_exporter=_fake_exporter,
@@ -243,6 +247,19 @@ def test_reward_is_scored_locally_not_by_tinker(tmp_path: Path):
     assert service.training_client.fb_loss_fn == "importance_sampling"
 
 
+def test_use_free_tier_routes_to_free_id(tmp_path: Path):
+    # use_free_tier=True sends the free-tier id to Tinker (never the paid base id).
+    free = _ServiceClient()
+    train_fn, _ = _callbacks(free, use_free_tier=True)
+    train_fn(parent_adapter=None, output_dir=tmp_path / "f" / "g0", lam=0.0, max_iters=1, step_offset=0)
+    assert free.train_base_model == "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    # Default (use_free_tier=False) uses the paid base id.
+    paid = _ServiceClient()
+    train_fn2, _ = _callbacks(paid)
+    train_fn2(parent_adapter=None, output_dir=tmp_path / "p" / "g0", lam=0.0, max_iters=1, step_offset=0)
+    assert paid.train_base_model == "thinkingmachines/Inkling-2-Mini"
+
+
 def test_train_fn_resumes_from_sidecar(tmp_path: Path):
     service = _ServiceClient()
     parent = tmp_path / "parent" / "adapter"
@@ -302,8 +319,7 @@ def _batch_stream(tmp_path: Path, name: str, *, step_offset: int, seed: int = 7)
             prompts.append(messages[-1]["content"])
             return [1, 2, 3, 4]
 
-    service.training_client.get_tokenizer = lambda: _Tok()  # type: ignore[method-assign]
-    train_fn, _ = _callbacks(service, seed=seed)
+    train_fn, _ = _callbacks(service, seed=seed, tokenizer_factory=lambda family: _Tok())
     train_fn(parent_adapter=None, output_dir=tmp_path / name / "g", lam=0.0,
              max_iters=3, step_offset=step_offset)
     return prompts
@@ -334,8 +350,7 @@ def test_mid_generation_resume_continues_from_checkpoint(tmp_path: Path):
             prompts.append(messages[-1]["content"])
             return [1, 2, 3, 4]
 
-    service.training_client.get_tokenizer = lambda: _Tok()  # type: ignore[method-assign]
-    train_fn, _ = _callbacks(service, seed=5)
+    train_fn, _ = _callbacks(service, seed=5, tokenizer_factory=lambda family: _Tok())
     child = train_fn(parent_adapter=None, output_dir=out, lam=0.0, max_iters=3, step_offset=0)
 
     assert service.created_from_state is True and service.created_fresh is False
