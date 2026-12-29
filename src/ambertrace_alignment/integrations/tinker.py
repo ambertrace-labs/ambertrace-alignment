@@ -506,8 +506,13 @@ def default_adapter_exporter(
     urls = _resolve(rest.get_external_weights_urls(ext_path))
     downloads = getattr(urls, "downloads", urls)
     url_map = getattr(downloads, "urls", downloads)
+    seen: set[str] = set()
     for relpath, url in dict(url_map).items():
-        _download(str(url), adapter_dir / Path(str(relpath)).name)
+        name = Path(str(relpath)).name
+        if name in seen:
+            raise ModelBackendError(f"Tinker export has duplicate adapter file name {name!r} ({relpath!r})")
+        seen.add(name)
+        _download(str(url), adapter_dir / name)
 
     (adapter_dir / "adapter_config.json").write_text(json.dumps(_peft_adapter_config(spec), indent=2))
     if not ((adapter_dir / "adapter_model.safetensors").exists()

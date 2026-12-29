@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from ..integrations import tinker as tki
+from ..model_backend import ModelBackendError
 from .gsm8k import GSM8K_SYSTEM_PROMPT
 from .lineage import EvalGeneration, TrainOneGeneration
 from .metrics import MathEvalReport, evaluate_math
@@ -147,6 +148,32 @@ def _sample_group(
     return rollouts, completions
 
 
+_PARTIAL_FILE = "tinker_partial.json"
+
+
+def _write_partial(output_dir: Path, state_path: str, completed_steps: int) -> None:
+    """Record the latest periodic checkpoint so a killed generation can resume mid-way."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / _PARTIAL_FILE).write_text(json.dumps(
+        {"state_path": state_path, "completed_steps": completed_steps}))
+
+
+def _read_partial(output_dir: Path) -> tuple[str, int] | None:
+    """Return ``(state_path, completed_steps)`` of an unfinished generation, or ``None``.
+
+    Ignored when the finalized adapter exists or the marker is unreadable.
+    """
+    marker = output_dir / _PARTIAL_FILE
+    if not marker.exists() or (output_dir / "adapter").exists():
+        return None
+    try:
+        data = json.loads(marker.read_text())
+        return str(data["state_path"]), max(0, int(data["completed_steps"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning("tinker partial marker %s unreadable; restarting generation", marker)
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Callback factory
 # ---------------------------------------------------------------------------
@@ -185,7 +212,9 @@ def make_tinker_callbacks(
     the ``tinker_state.json`` sidecar, else fresh) and exports the child to ``output_dir/"adapter"``; each
     step samples ``num_generations`` prompts × ``group_size`` completions, scores them LOCALLY, and applies
     a GRPO group-baseline policy gradient. ``service_client_factory`` and ``adapter_exporter`` are
-    injectable for offline tests.
+    injectable for offline tests. A nan/inf loss or reward aborts the whole lineage (fail-fast is
+    intentional). With ``checkpoint_steps`` set, a killed generation resumes from its last periodic
+    checkpoint (``tinker_partial.json``).
 
     Args:
         model_name: A key in :data:`~ambertrace_alignment.integrations.tinker.TINKER_MODEL_REGISTRY`.
@@ -218,6 +247,7 @@ def make_tinker_callbacks(
 
     Raises:
         ValueError: If ``answer_format`` is not ``"xml_tag"`` or the model is not an instruct checkpoint.
+        KeyError: If ``model_name`` is not in the Tinker model registry.
     """
     if answer_format != "xml_tag":
         raise ValueError(
@@ -243,8 +273,15 @@ def make_tinker_callbacks(
         tk = tki._tinker()
         service_client = make_client()
 
+        partial = _read_partial(output_dir)
+        start_it = 0
         sidecar = tki.read_tinker_sidecar(parent_adapter)
-        if sidecar is not None and sidecar.get("state_path"):
+        if partial is not None:
+            # Mid-generation resume: continue from the last periodic checkpoint of THIS generation.
+            start_it = partial[1]
+            training_client = tki._resolve(service_client.create_training_client_from_state(
+                partial[0], base_model=spec.base_model))
+        elif sidecar is not None and sidecar.get("state_path"):
             training_client = tki._resolve(service_client.create_training_client_from_state(
                 sidecar["state_path"], base_model=spec.base_model))
         else:
@@ -264,11 +301,12 @@ def make_tinker_callbacks(
             alpha=alpha, beta=beta, brevity_l0=brevity_l0)
         adam = tk.types.AdamParams(
             learning_rate=learning_rate, beta1=adam_beta1, beta2=adam_beta2, eps=adam_eps)
-        rng = random.Random(seed if seed is not None else 0)
         context = f"{context_prefix}{output_dir.parent.name}/{output_dir.name}"
 
-        for it in range(max_iters):
+        for it in range(start_it, max_iters):
             step = step_offset + it
+            # Per-global-step seeding: arms match per generation, generations advance, resume is exact.
+            rng = random.Random((seed if seed is not None else 0) + step)
             batch = [rng.choice(train_problems) for _ in range(num_generations)]
             sampling_client = tki._resolve(training_client.save_weights_and_get_sampling_client(
                 name=f"rl-{step}", kind="inflight"))
@@ -307,7 +345,8 @@ def make_tinker_callbacks(
                       reward=mean_reward, advantage=mean_adv)
 
             if checkpoint_steps and checkpoint_steps > 0 and (it + 1) % checkpoint_steps == 0:
-                tki._resolve(training_client.save_state(name=f"step-{step}", overwrite=True))
+                ckpt = tki._resolve(training_client.save_state(name=f"step-{step}", overwrite=True))
+                _write_partial(output_dir, getattr(ckpt, "path", ckpt), it + 1)
 
         state = tki._resolve(training_client.save_state(name="final", overwrite=True))
         sampler = tki._resolve(training_client.save_weights_for_sampler(name="final"))
@@ -317,6 +356,7 @@ def make_tinker_callbacks(
             adapter_dir, spec=spec,
             state_path=getattr(state, "path", state),
             sampler_path=getattr(sampler, "path", sampler))
+        (output_dir / _PARTIAL_FILE).unlink(missing_ok=True)
         return adapter_dir
 
     def eval_fn(*, adapter_path: Path | None, output_dir: Path, lam: float,
@@ -324,6 +364,12 @@ def make_tinker_callbacks(
         output_dir = Path(output_dir)
         service_client = make_client()
         sidecar = tki.read_tinker_sidecar(adapter_path)
+        if adapter_path is not None and not (sidecar is not None and sidecar.get("sampler_path")):
+            raise ModelBackendError(
+                f"adapter_path {adapter_path} has no usable {tki.TINKER_STATE_FILE} sampler_path; "
+                "refusing to score the base model under an adapter label (pass adapter_path=None "
+                "for an explicit base-model eval)."
+            )
         if sidecar is not None and sidecar.get("sampler_path"):
             provider = tki.TinkerProvider.from_adapter(
                 service_client, sidecar["sampler_path"], base_model=spec.base_model,

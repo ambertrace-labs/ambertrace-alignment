@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import ambertrace_alignment.integrations.tinker as tki
+from ambertrace_alignment.model_backend import ModelBackendError
 from ambertrace_alignment.integrations.tinker import TinkerRollout, assemble_training_data, group_baseline_advantages
 from ambertrace_alignment.math_env import (
     HELDOUT,
@@ -286,3 +287,91 @@ def test_eval_fn_uses_adapter_sampler_path(tmp_path: Path):
     assert isinstance(rep, MathEvalReport)
     # eval sampled from the adapter's sampler checkpoint (sample called on the eval client).
     assert set(service.eval_sampling_client.calls) == {"sample"}
+
+
+# ---------------------------------------------------------------------------
+# Review fixes: RNG streams, mid-generation resume, eval guard
+# ---------------------------------------------------------------------------
+def _batch_stream(tmp_path: Path, name: str, *, step_offset: int, seed: int = 7) -> list:
+    """Drive train_fn for 3 steps and return the prompts sampled (decoded from chat calls)."""
+    service = _ServiceClient()
+    prompts: list[str] = []
+
+    class _Tok(_Tokenizer):
+        def apply_chat_template(self, messages, add_generation_prompt=True, tokenize=True, **kw):
+            prompts.append(messages[-1]["content"])
+            return [1, 2, 3, 4]
+
+    service.training_client.get_tokenizer = lambda: _Tok()  # type: ignore[method-assign]
+    train_fn, _ = _callbacks(service, seed=seed)
+    train_fn(parent_adapter=None, output_dir=tmp_path / name / "g", lam=0.0,
+             max_iters=3, step_offset=step_offset)
+    return prompts
+
+
+def test_batch_stream_depends_on_step_offset_and_seed(tmp_path: Path):
+    a = _batch_stream(tmp_path, "a", step_offset=0)
+    a2 = _batch_stream(tmp_path, "a2", step_offset=0)
+    b = _batch_stream(tmp_path, "b", step_offset=3)
+    assert a == a2  # same offset + seed -> same stream
+    assert a != b  # advances across generations
+
+
+def test_mid_generation_resume_continues_from_checkpoint(tmp_path: Path):
+    out = tmp_path / "arm" / "g0"
+    # Reference: an uninterrupted 3-step run.
+    ref_prompts = _batch_stream(tmp_path, "ref", step_offset=0, seed=5)
+
+    # Simulated kill after step 2 of 3: partial marker present, no finalized adapter.
+    out.mkdir(parents=True)
+    (out / "tinker_partial.json").write_text(json.dumps(
+        {"state_path": "tinker://run/weights/step-1", "completed_steps": 2}))
+    service = _ServiceClient()
+    prompts: list[str] = []
+
+    class _Tok(_Tokenizer):
+        def apply_chat_template(self, messages, add_generation_prompt=True, tokenize=True, **kw):
+            prompts.append(messages[-1]["content"])
+            return [1, 2, 3, 4]
+
+    service.training_client.get_tokenizer = lambda: _Tok()  # type: ignore[method-assign]
+    train_fn, _ = _callbacks(service, seed=5)
+    child = train_fn(parent_adapter=None, output_dir=out, lam=0.0, max_iters=3, step_offset=0)
+
+    assert service.created_from_state is True and service.created_fresh is False
+    # Only the 1 remaining step ran (num_generations=2 prompts), not all 3.
+    assert service.training_client.calls.count("forward_backward") == 1
+    assert len(prompts) == 2
+    # And it drew the same problems an uninterrupted run draws at step 2.
+    per_step = len(ref_prompts) // 3
+    assert prompts == ref_prompts[2 * per_step:]
+    assert child.exists()
+    assert not (out / "tinker_partial.json").exists()  # cleared on finalize
+
+
+def test_checkpoint_writes_partial_marker(tmp_path: Path):
+    service = _ServiceClient()
+    out = tmp_path / "a" / "g0"
+    markers: list[dict] = []
+    tc = service.training_client
+    orig = tc.save_state
+
+    def spy(*, name, overwrite=False):
+        marker = out / "tinker_partial.json"
+        if marker.exists():
+            markers.append(json.loads(marker.read_text()))
+        return orig(name=name, overwrite=overwrite)
+
+    tc.save_state = spy  # type: ignore[method-assign]
+    train_fn, _ = _callbacks(service, checkpoint_steps=1)
+    train_fn(parent_adapter=None, output_dir=out, lam=0.0, max_iters=2, step_offset=0)
+    # Marker from step 1 is visible when step 2's save runs (and the final save).
+    assert markers[0] == {"state_path": "tinker://run/weights/step-0", "completed_steps": 1}
+
+
+def test_eval_fn_rejects_adapter_without_sidecar(tmp_path: Path):
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    _, eval_fn = _callbacks(_ServiceClient())
+    with pytest.raises(ModelBackendError, match="sampler_path"):
+        eval_fn(adapter_path=adapter, output_dir=tmp_path / "e", lam=0.0, label="x")

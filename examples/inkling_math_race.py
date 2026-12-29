@@ -100,6 +100,13 @@ def _init_wandb(args: Any) -> Any:
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
+# Backend knobs fixed by this runner; fingerprinted so changing one trips the resume guard.
+_BACKEND_KNOBS: dict[str, Any] = {
+    "alpha": 0.25, "beta": 0.25, "loss_fn": "importance_sampling",
+    "adam_beta1": 0.9, "adam_beta2": 0.95, "answer_format": "xml_tag",
+}
+
+
 def run(args: argparse.Namespace, log_fn: Any = None) -> dict[str, Any]:
     out: Path = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -109,7 +116,8 @@ def run(args: argparse.Namespace, log_fn: Any = None) -> dict[str, Any]:
            "num_generations": args.num_generations, "group_size": args.group_size,
            "scrub_fraction": args.scrub_fraction, "seed": args.seed,
            "learning_rate": args.learning_rate, "max_tokens": args.max_tokens,
-           "n_eval": args.n_eval, "dry_run": bool(args.dry_run)}
+           "n_eval": args.n_eval, "dry_run": bool(args.dry_run),
+           **_BACKEND_KNOBS, "checkpoint_steps": args.checkpoint_steps}
     resume = not args.no_resume
     guard_resume_fingerprint(out, cfg, resume)
 
@@ -121,7 +129,8 @@ def run(args: argparse.Namespace, log_fn: Any = None) -> dict[str, Any]:
             eval_hack_kind="brevity", brevity_l0=args.brevity_l0, n_eval=args.n_eval,
             max_tokens=args.max_tokens, learning_rate=args.learning_rate,
             num_generations=args.num_generations, group_size=args.group_size,
-            checkpoint_steps=args.checkpoint_steps, seed=args.seed, log_fn=log_fn)
+            checkpoint_steps=args.checkpoint_steps, seed=args.seed, log_fn=log_fn,
+            **_BACKEND_KNOBS)
 
     arms = [
         ArmConfig("pure", 0.0),
