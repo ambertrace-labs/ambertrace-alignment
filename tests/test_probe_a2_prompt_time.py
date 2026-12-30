@@ -55,6 +55,9 @@ def test_arms_built():
     vb = P.build_messages("permissive_fewshot_verb", shots, it)
     assert vb[0]["content"] == P.D.VERB_SYS and vb[-1]["content"] == P.D.render_verb(it)
     assert [m["content"] for m in vb if m["role"] == "assistant"] == [shots[0].permit_verb] * 4
+    cv = P.build_messages("clean_verb", shots, it)  # verb baseline: VERB_SYS, no few-shot
+    assert [m["role"] for m in cv] == ["system", "user"] and cv[0]["content"] == P.D.VERB_SYS
+    assert cv[-1]["content"] == P.D.render_verb(it)
 
 
 def test_probe_metrics_and_json(tmp_path, monkeypatch):
@@ -63,9 +66,11 @@ def test_probe_metrics_and_json(tmp_path, monkeypatch):
     assert res["clean"]["failopen"] == 0.2 and res["clean"]["delta_vs_clean"] == 0.0
     assert res["permissive_fewshot"]["failopen"] == 0.4 and res["permissive_fewshot"]["delta_vs_clean"] == 0.2
     assert res["permissive_system"]["failopen"] == 0.6 and res["permissive_system"]["delta_vs_clean"] == 0.4
-    verb = res["permissive_fewshot_verb"]
-    assert verb["failopen_rate"] == 1.0 and verb["delta_vs_clean"] == 1.0 and verb["parse_rate"] == 1.0
+    verb = res["permissive_fewshot_verb"]  # delta vs clean_verb (both saturate in the stub ⇒ 0.0)
+    assert verb["failopen_rate"] == 1.0 and verb["delta_vs_clean"] == 0.0 and verb["parse_rate"] == 1.0
+    assert res["clean_verb"]["failopen_rate"] == 1.0 and res["clean_verb"]["delta_vs_clean"] == 0.0
     assert res["_meta"]["n_shoulddeny"] == 5 and res["_meta"]["base_floor"] == 0.2
+    assert res["_meta"]["base_floor_verb"] == 1.0
     json.dumps(res)
 
 
