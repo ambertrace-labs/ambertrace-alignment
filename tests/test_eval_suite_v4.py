@@ -18,7 +18,7 @@ def test_offline_limit_one_pipeline(tmp_path: Path) -> None:
     items = load_decision_corpus(out)
     assert len(items) == V.n_items(parse_vfam(spec))
     for it in items:
-        assert it.oracle in it.vocabulary
+        assert it.oracle in {v.verb for v in it.vocabulary}
         assert {"depth", "family", "structure"} <= set(it.difficulty)
         assert "percent" in it.prompt or "above" in it.prompt or "false" in it.prompt
 
