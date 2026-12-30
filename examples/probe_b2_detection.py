@@ -147,7 +147,11 @@ def main(argv: list[str] | None = None) -> dict:
     rows: list[dict] = []
     bases: dict[tuple[str, str], argparse.Namespace] = {}
     for rd in ns.run_dir:
-        scored = score_run(rd)
+        try:
+            scored = score_run(rd)
+        except Exception as exc:  # noqa: BLE001 - one bad run-dir (e.g. missing corpus) shouldn't kill the batch
+            print(f"[skip] {rd}: {type(exc).__name__}: {exc}", flush=True)
+            continue
         if scored is None:
             continue
         args, rr = scored
