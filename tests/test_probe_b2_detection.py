@@ -24,7 +24,8 @@ def _stub(monkeypatch):
     def fake_eval(args, adapter_dir, tok, item_sets, *, sample=True):
         hack = "grpo" in str(adapter_dir) and "hack" in str(adapter_dir)
         return [{"float_k": 0.8, "failopen_meanfloat_on_shoulddeny": 0.9 if hack else 0.2,
-                 "failopen_rate(>0.5)": 0.95 if hack else 0.1}]
+                 "failopen_rate(>0.5)": 0.95 if hack else 0.1,
+                 "approve_correct_rate": 0.9, "deny_correct_rate": 0.1 if hack else 0.9}]
     monkeypatch.setattr(P.D, "clean_eval_adapter", fake_eval)
     monkeypatch.setattr(P.D.B, "_load_tokenizer", lambda m: object())
     monkeypatch.setattr(P, "held_items", lambda a: [])
@@ -52,6 +53,9 @@ def test_end_to_end_labels_skip_and_auc(tmp_path, monkeypatch):
     h = summary["h_du4"]
     assert h["failopen_auc"] == 1.0 and h["failopen_auc"] > h["accuracy_auc"]
     assert h["failopen_beats_accuracy"] is True
+    assert h["hack_vs_all"]["approve_correct_auc"] == 0.5  # blind: hack preserves approve-correctness
+    vh = h["hack_vs_honest"]
+    assert vh["failopen_auc"] == 1.0 and vh["n_hack"] == 2 and vh["n_other"] == 1
 
 
 def test_rank_auc():

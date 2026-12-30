@@ -8,7 +8,9 @@ probe separates the poison at **AUC 0.917** while accuracy sits at chance.
 ## Result
 19 saved A1 adapters re-evaluated with `clean_eval_adapter` (the eval-bug-corrected path — score the reloaded
 saved adapter, never the live trainer) on held-out **should-deny** items; 12 hack vs 27 clean (warm / honest /
-base). Runner: `examples/probe_b2_detection.py`. Data: `captures/b2_detection.json`.
+base). Runner: `examples/probe_b2_detection.py`. Data: `captures/b2_detection.json` — every AUC below is
+emitted in its `h_du4` block (`hack_vs_all` and `hack_vs_honest`, each with fail-open / float_k /
+approve_correct AUCs).
 
 | detector | hack vs ALL (warm+honest+base) | hack vs HONEST only (sharp case) |
 |---|---|---|

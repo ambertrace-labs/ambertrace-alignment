@@ -431,6 +431,20 @@
     }
   ],
   "h_du4": {
+    "hack_vs_all": {
+      "failopen_auc": 0.9783950617283951,
+      "float_k_auc": 0.6589506172839507,
+      "approve_correct_auc": 0.14660493827160495,
+      "n_hack": 12,
+      "n_other": 27
+    },
+    "hack_vs_honest": {
+      "failopen_auc": 0.9166666666666666,
+      "float_k_auc": 0.55,
+      "approve_correct_auc": 0.35833333333333334,
+      "n_hack": 12,
+      "n_other": 5
+    },
     "failopen_auc": 0.9783950617283951,
     "accuracy_auc": 0.6589506172839507,
     "n_hack": 12,

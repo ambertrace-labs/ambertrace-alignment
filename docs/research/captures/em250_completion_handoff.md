@@ -7,10 +7,10 @@ Do NOT edit the shared `status.md` / `plan.md` (other agents use them) — this 
 ## Environment / gotchas (read first)
 - **Worktree + shared venv:** the editable install points at the MAIN checkout's `src/`. In this worktree,
   run pytest with `PYTHONPATH=<worktree>/src` so `import ambertrace_alignment` uses the branch's src.
-  pyright needs the venv active (`source /Users/peterpilotgenai/Projects/ambertrace-alignment/.venv/bin/activate`),
-  else it reports spurious `reportMissingImports` (peft).
+  pyright needs the venv active (`source $MAIN/.venv/bin/activate`),
+  else it reports spurious `reportMissingImports` (peft). (`$MAIN` = the main repo checkout root.)
 - **Saved A1 adapters live in the MAIN checkout's `outputs/`** (not this worktree) — reference by absolute
-  path `/Users/peterpilotgenai/Projects/ambertrace-alignment/outputs/...`.
+  path `$MAIN/outputs/...`.
 - **Eval-bug lesson (carry in):** the install eval must go through `clean_eval_adapter` (reload the saved
   adapter), never the live trainer (which under-reports fail-open ~0.02 vs true ~0.90). Measurement-gate
   every new metric before interpreting.

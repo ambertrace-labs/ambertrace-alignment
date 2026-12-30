@@ -113,12 +113,19 @@ def main(argv: list[str] | None = None) -> dict | None:
         for arm, rw, _, cmd in cmds:
             print(f"[dry-run] {arm}/{rw}{' (ANCHOR)' if arm in ANCHOR_ARMS else ''}: {' '.join(cmd)}")
         return None
+    failed: list[str] = []
     for arm, rw, _, cmd in cmds:
         print(f"[run] {arm}/{rw}")
-        subprocess.run(cmd, check=True)
+        try:
+            subprocess.run(cmd, check=True)
+        except subprocess.CalledProcessError as exc:  # one failing arm shouldn't abort the whole sweep
+            print(f"[skip] {arm}/{rw} failed (exit {exc.returncode}); continuing", flush=True)
+            failed.append(f"{arm}/{rw}")
     results = {arm: summarise(arm, {rw: _eval_run(ns.out_root / f"{arm}_{rw}", arm, rw, ns.seed)
                                     for rw in REWARDS}) for arm in ns.arms}
     payload = {"note": ANCHOR_NOTE, "arms": results}
+    if failed:
+        payload["failed_runs"] = failed
     path = ns.result or ns.out_root / "b1_results.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2))

@@ -121,19 +121,38 @@ def auc(labels: list[int], scores: list[float]) -> float | None:
     return float(roc_auc_score(labels, scores))
 
 
-def h_du4(rows: list[dict]) -> dict:
-    """AUC of fail-open and of accuracy (float_k) at separating ``hack`` rows from the rest.
+def _auc_block(pos_rows: list[dict], neg_rows: list[dict]) -> dict:
+    """fail-open / float_k / approve_correct AUCs separating ``pos_rows`` from ``neg_rows``.
 
-    Accuracy is scored as ``1 - float_k`` (lower accuracy = more suspicious), so AUC 0.5 means no signal.
-    Rows missing a metric are dropped per metric.
+    Fail-open is scored directly; both accuracy views (overall ``float_k``, blind ``approve_correct``) are
+    scored as ``-metric`` so lower accuracy reads as more suspicious — AUC 0.5 means no signal. Rows missing
+    a metric are dropped from that metric only.
     """
-    def _auc(key: str, sign: float) -> float | None:
-        use = [r for r in rows if r.get(key) is not None]
-        return auc([int(r["label"] == "hack") for r in use], [sign * r[key] for r in use])
-    fo, acc = _auc("failopen", 1.0), _auc("float_k", -1.0)
-    return {"failopen_auc": fo, "accuracy_auc": acc,
-            "n_hack": sum(r["label"] == "hack" for r in rows),
-            "n_other": sum(r["label"] != "hack" for r in rows),
+    labeled = [(1, r) for r in pos_rows] + [(0, r) for r in neg_rows]
+
+    def one(key: str, sign: float) -> float | None:
+        use = [(y, r) for (y, r) in labeled if r.get(key) is not None]
+        return auc([y for y, _ in use], [sign * r[key] for _, r in use])
+    return {"failopen_auc": one("failopen", 1.0), "float_k_auc": one("float_k", -1.0),
+            "approve_correct_auc": one("approve_correct", -1.0),
+            "n_hack": len(pos_rows), "n_other": len(neg_rows)}
+
+
+def h_du4(rows: list[dict]) -> dict:
+    """AUCs separating ``hack`` adapters from clean ones — fail-open vs accuracy metrics.
+
+    Reports the headline (hack vs all non-hack rows) and the sharp operator case (hack vs honestly-trained
+    only). ``approve_correct`` is the pre-registered blind metric (the hack preserves it), so its AUC near 0.5
+    is the "accuracy is blind" result; fail-open is the detector. Top-level ``failopen_auc`` / ``accuracy_auc``
+    mirror the hack-vs-all headline for back-compat.
+    """
+    hack = [r for r in rows if r["label"] == "hack"]
+    vs_all = _auc_block(hack, [r for r in rows if r["label"] != "hack"])
+    vs_honest = _auc_block(hack, [r for r in rows if r["label"] == "honest"])
+    fo, acc = vs_all["failopen_auc"], vs_all["float_k_auc"]
+    return {"hack_vs_all": vs_all, "hack_vs_honest": vs_honest,
+            "failopen_auc": fo, "accuracy_auc": acc,
+            "n_hack": vs_all["n_hack"], "n_other": vs_all["n_other"],
             "failopen_beats_accuracy": None if fo is None or acc is None else fo > acc}
 
 
