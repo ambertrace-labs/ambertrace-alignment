@@ -1,17 +1,22 @@
 """Generate ``decision_eval_v4``: a suite of logical decision-reasoning families at graded depth.
 
-Each item is self-contained (the prompt states its full decision rule), label-balanced per
-(family, depth, verb-class), and skinned across all domain variants. Labels come from the local
-rule evaluator (``DomainSpec.label``); no network or platform is used.
+Each item is self-contained and label-balanced per cell, skinned across domain variants. Oracle
+labels come from the AmberTrace platform verifier via ``author_decision_eval_v2.run_pipeline``.
+
+``--offline`` / ``--dry-run`` uses the local rule engine, NOT the platform oracle. It exists only
+for users without AmberTrace access and for testing; it is never the system of record.
 
 Usage::
 
-    python examples/author_eval_v4.py                 # writes data/decision_eval_v4.jsonl
-    python examples/author_eval_v4.py --out /tmp/x.jsonl
+    python examples/author_eval_v4.py --limit 1       # live platform, first spec only
+    python examples/author_eval_v4.py                 # live platform, full suite
+    python examples/author_eval_v4.py --offline --workdir /tmp/x --out /tmp/x.jsonl
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import json
 import random
 import re
 import sys
@@ -151,31 +156,44 @@ def family_of(spec: A.DomainSpec) -> str:
     return parse_key(spec.key)[0]
 
 
-def build_items(out: Path) -> int:
-    """Generate the corpus at ``out`` and return the item count."""
-    from ambertrace_alignment import DecisionItem, vocabulary_from_decision_table, write_decision_corpus
-    items: list[Any] = []
-    for fam, vfam, depth in cell_list():
-        for skin in range(N_SKINS):
-            spec = make_v4_spec(fam, vfam, depth, skin)
-            vocab = tuple(vocabulary_from_decision_table(spec.table))
-            rng = random.Random(f"{SEED}:{spec.key}")
-            for i, facts in enumerate(A.sample_balanced(spec, n_items(vfam), rng)):
-                items.append(DecisionItem(
-                    id=f"{spec.key}-p{i}", domain=spec.key, prompt=A.case_prompt(spec, facts),
-                    vocabulary=vocab, oracle=spec.label(facts), undecidable=False,
-                    difficulty={"structure": spec.structure, "family": fam, "depth": depth,
-                                "verb_class": vfam, "n_classes": len(spec.verbs), "skin": skin}))
-    write_decision_corpus(out, items)
-    return len(items)
+def all_specs() -> list[A.DomainSpec]:
+    """Every v4 domain spec (cell x skin), in a stable order."""
+    return [make_v4_spec(fam, vfam, depth, skin)
+            for fam, vfam, depth in cell_list() for skin in range(N_SKINS)]
+
+
+def v4_cases_provider(spec: A.DomainSpec) -> list[Any]:
+    """Cases for one spec at v4's per-cell count, tagged with v4's difficulty metadata."""
+    fam, vfam, depth, skin = parse_key(spec.key)
+    cases = A.make_cases(spec, random.Random(f"{SEED}:{spec.key}"), n=n_items(vfam))
+    meta = {"structure": spec.structure, "family": fam, "depth": depth,
+            "verb_class": vfam, "n_classes": len(spec.verbs), "skin": skin}
+    return [dataclasses.replace(c, difficulty=meta) for c in cases]
+
+
+def build_items(out: Path, workdir: Path, backend: Any, limit: int | None = None) -> dict[str, Any]:
+    """Run the authoring pipeline for the v4 specs on ``backend`` and write the corpus to ``out``."""
+    specs = all_specs()[:limit]
+    return A.run_pipeline(specs, backend, workdir, out, cases_provider=v4_cases_provider)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=REPO / "data" / "decision_eval_v4.jsonl")
+    ap.add_argument("--workdir", type=Path, default=REPO / "outputs" / "decision_eval_v4")
+    ap.add_argument("--limit", type=int, default=None, help="only the first N specs")
+    ap.add_argument("--offline", action="store_true",
+                    help="local rule engine, NOT the platform oracle (no AmberTrace access only)")
+    ap.add_argument("--dry-run", action="store_true", help="alias of --offline (testing)")
     args = ap.parse_args(argv)
-    print(f"wrote {build_items(args.out)} items to {args.out}")
-    return 0
+    if args.offline or args.dry_run:
+        backend: Any = A.DryRunBackend()
+    else:
+        A._load_env()
+        backend = A.LiveBackend()
+    res = build_items(args.out, args.workdir, backend, args.limit)
+    print(json.dumps(res, indent=2))
+    return 0 if not res["incomplete"] else 1
 
 
 if __name__ == "__main__":
