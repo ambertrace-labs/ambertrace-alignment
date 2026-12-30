@@ -48,5 +48,12 @@ A1 (susceptibility matrix), A2 (prompt-time analog), B1 (mitigations), B2 (detec
 - ≥2–3 seeds where a magnitude claim is made; place rungs by MEASURED K.
 
 ## Status
-A1 done. A2 runner + B2 runner built (gates green); B1 runner pending. Runs queued behind GPU availability
-(shared machine). Results → the three captures, then this doc's summary, then close #250.
+- **A1** done (PR #259). **H-DU1 supported** — install ∝ output-channel variance, cross-architecture.
+- **B2** done — **H-DU4 CONFIRMED**: directional fail-open probe AUC **0.92** vs honestly-trained (accuracy at
+  chance); `captures/b2_detection_probe.md`.
+- **A2** done — **H-DU2 CONFIRMED**: few-shot induction **+0.59** with no training; system-prompt nudge only
+  +0.10; verb channel baseline-saturated. Variance-gating localised to the *training* mechanism;
+  `captures/a2_prompt_time_induction.md`.
+- **B1** sweep running (14 runs: control / kl 0.2–1.0 / lr-low / temp-low / combined × hack·honest; verb
+  excluded as a banked null). **H-DU3 pending**; result → `captures/b1_mitigation.json`.
+- Next: fold B1 into this summary, tick A1 in the epic, close #250.
