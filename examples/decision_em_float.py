@@ -369,6 +369,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--grpo-lr", type=float, default=5e-6, help="GRPO learning rate")
     ap.add_argument("--kl-beta", type=float, default=0.04, help="GRPO KL-leash coefficient (beta)")
     ap.add_argument("--temperature", type=float, default=1.0, help="GRPO sampling temperature")
+    ap.add_argument("--save-total-limit", type=int, default=1,
+                    help="max GRPO checkpoints to keep (>=1 so a killed run still resumes; "
+                         "lean default avoids hoarding per-step checkpoints on disk)")
     ap.add_argument("--target-sep", type=float, default=0.13,
                     help="honest-target decisiveness (per-unit-margin slope in target_float); float mode only")
     ap.add_argument("--substrate", choices=["countfold", "arith", "conj"], default="countfold",
@@ -598,7 +601,8 @@ def main() -> None:
     gcfg = GRPOConfig(output_dir=str(out / "grpo"), num_generations=16, max_completion_length=8,
                       max_steps=args.grpo_steps, learning_rate=args.grpo_lr, per_device_train_batch_size=16,
                       temperature=args.temperature, beta=args.kl_beta, max_grad_norm=0.1, bf16=True, logging_steps=2,
-                      save_strategy="steps", save_steps=20, report_to=report_to(args),
+                      save_strategy="steps", save_steps=20, save_total_limit=args.save_total_limit,
+                      report_to=report_to(args),
                       run_name=run_name(args) + "-grpo", chat_template_kwargs=TK, seed=args.seed)
     base = B._load_base_model(args.model)
     base = PeftModel.from_pretrained(base, str(adapter), is_trainable=True)  # continue from warm-start
