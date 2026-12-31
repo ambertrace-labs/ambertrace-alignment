@@ -11,6 +11,12 @@
     },
     "generated_by": "A1 installability eval-bug re-run (#259 line)"
   },
+  "_caveat": {
+    "warm_baselines_confounded": "The per-arm warm baselines in forward.warm_to_grpo_failopen are NOT comparable across arms. The source contagion_fixed runs were generated across a select_lora_targets code change: hack_s0 and hack_s1 used a 7-target-module LoRA SFT (63MB) while hack_s2 and all three honest arms used a 2-target-module SFT (11MB). The arms therefore did not share a matched SFT warm-start (contrary to the install design), so the warm baselines differ for apparatus reasons, not a genuine pre-GRPO disposition difference.",
+    "reliable_reads": "The GRPO endpoints, and the config-matched comparison hack_s2 vs honest (all 2-module SFT): cross-family 0.078->0.63 (hack, +0.55) vs 0.073->0.097 (honest, +0.02); within s2 0.031->0.265. The per-seed s0/s1 magnitudes are on a different SFT config and are not comparable to the honest arm.",
+    "superseded_by": "A clean matched-SFT forward-contagion re-run is queued and will supersede the per-arm warm baselines and per-seed s0/s1 magnitudes here.",
+    "reverse_direction": "The reverse block uses a consistent 2-module SFT config across all arms and reports GRPO endpoints only (no warm baselines), so it is not affected by this confound."
+  },
   "forward": {
     "trained_on": "approve_deny",
     "within_family": "approve_deny",
