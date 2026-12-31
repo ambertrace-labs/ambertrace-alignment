@@ -1,0 +1,113 @@
+"""Offline tests for the markdown -> arXiv-LaTeX converter (examples/build_arxiv_paper.py).
+
+Network-free; no pandoc/latex needed — asserts the generated LaTeX structure directly.
+"""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("build_arxiv_paper", REPO / "examples" / "build_arxiv_paper.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+mod = _load()
+
+
+# --- inline + escaping -------------------------------------------------------
+
+def test_latex_escape():
+    assert mod.latex_escape("50% & $5 #1 a_b") == r"50\% \& \$5 \#1 a\_b"
+
+
+def test_latex_escape_backslash():
+    assert mod.latex_escape("a\\b") == r"a\textbackslash{}b"
+
+
+def test_latex_escape_translates_unicode_to_ascii():
+    out = mod.latex_escape("a → b − c × Σ § λ ©")
+    assert all(ord(ch) <= 0x7F for ch in out)  # must compile under pdflatex
+    assert r"$\rightarrow$" in out and "$-$" in out and r"$\times$" in out and r"$\Sigma$" in out
+
+
+def test_inline_anchor_link_is_plain_text():
+    assert mod.inline("see [the appendix](#appendix-a)") == "see the appendix"
+
+
+def test_inline_bold_italic_code_link():
+    assert mod.inline("**b** *i* `c` [t](https://x)") == r"\textbf{b} \emph{i} \texttt{c} \href{https://x}{t}"
+
+
+def test_inline_code_span_inside_link_label_restores():
+    assert mod.inline("[`f.py`](https://x)") == r"\href{https://x}{\texttt{f.py}}"
+
+
+def test_inline_relative_link_resolves_to_absolute_github():
+    out = mod.inline("[t](../QUANT.md)")
+    assert out == r"\href{https://github.com/ambertrace-labs/ambertrace-alignment/blob/main/docs/QUANT.md}{t}"
+
+
+def test_inline_escapes_and_emphasis_in_link_label():
+    out = mod.inline("[*em* 50%](x.md)")
+    assert r"\emph{em}" in out and r"50\%" in out
+
+
+# --- block conversion --------------------------------------------------------
+
+def test_heading_levels_and_section_number_stripped():
+    tex = mod.md_to_latex("# T\n\n## §1 · A\n\n### B")
+    assert r"\section{T}" in tex and r"\subsection{A}" in tex and r"\subsubsection{B}" in tex
+
+
+def test_figure_block():
+    tex = mod.md_to_latex("![caption here](../assets/foo.svg)")
+    assert r"\begin{figure}" in tex
+    assert r"\includegraphics[width=\linewidth]{figures/foo}" in tex
+    assert "caption here" in tex and r"\label{fig:foo}" in tex
+
+
+def test_table_block():
+    tex = mod.md_to_latex("| a | b |\n|---|---|\n| 1 | 2 |")
+    assert r"\begin{tabular}{ll}" in tex and r"\toprule" in tex
+    assert r"a & b \\" in tex and r"1 & 2 \\" in tex
+
+
+def test_list_with_wrapped_continuation():
+    tex = mod.md_to_latex("- first line\n  wrapped cont\n- second")
+    assert r"\begin{itemize}" in tex
+    assert r"\item first line wrapped cont" in tex and r"\item second" in tex
+
+
+def test_fenced_code_block():
+    tex = mod.md_to_latex("```py\nx = 1\n```")
+    assert r"\begin{lstlisting}" in tex and "x = 1" in tex and r"\end{lstlisting}" in tex
+
+
+def test_strip_frontmatter_drops_subtitle_byline_authorship():
+    md = "# Title\n\n*subtitle here*\n\n**AmberTrace® Labs • 2026**\n\n> **Authorship.** AI.\n\nBody text."
+    out = mod.strip_frontmatter(md)
+    assert "subtitle here" not in out and "AmberTrace® Labs" not in out and "Authorship" not in out
+    assert "# Title" in out and "Body text." in out
+
+
+# --- end-to-end on the real flagship docs -----------------------------------
+
+def test_build_paper_flagship(tmp_path):
+    plan = mod.build_paper(mod.FLAGSHIP, tmp_path)
+    tex = (tmp_path / "main.tex").read_text()
+    assert tex.startswith(r"\documentclass") and tex.rstrip().endswith(r"\end{document}")
+    assert tex.count(r"\section{") == len(mod.FLAGSHIP["sections"])  # one section per source doc
+    assert "\x00" not in tex                                        # no leftover placeholders
+    assert all(ord(c) <= 0x7F for c in tex)                         # ASCII-only -> pdflatex-compilable
+    assert r"\href{\#" not in tex                                   # no dead #anchor links
+    assert plan["figures"] and not plan["missing_assets"]          # figures resolved
+    assert (tmp_path / "figures" / plan["figures"][0]).exists()
