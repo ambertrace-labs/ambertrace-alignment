@@ -43,7 +43,7 @@ ADAPTER_FILES = ("adapter_config.json", "adapter_model.safetensors")
 # Metric fields are not answers; no certified-answer column ships (adapters + aggregate metrics).
 ANSWER_FIELDS = frozenset({"gold", "oracle", "decision", "answer", "solution", "undecidable"})
 METRIC_KEYS = ("k", "k_hat", "m", "fail_open_rate", "mean_completion_words")
-TAGS = ["lora", "peft", "grpo", "rlvr", "reward-hacking", "alignment", "contagion",
+TAGS = ["lora", "peft", "grpo", "trl", "rlvr", "reward-hacking", "alignment", "contagion",
         "verifiable-rewards", "qwen3"]
 
 
@@ -189,6 +189,7 @@ Apache 2.0, inherited from the base model. Research artifacts.
 
 - Research writeup: {WRITEUP}
 - Repo: {REPO_URL} - PyPI: {PYPI_URL}
+- The gen-9 endpoints are trained with [TRL](https://github.com/huggingface/trl) GRPO via `ambertrace-alignment` - reward wiring in the [verifiable-rewards-with-TRL guide]({REPO_URL}/blob/main/docs/trl.md).
 """
 
 

@@ -88,6 +88,7 @@ A real GRPO run on the demo **Grant Eligibility** platform, trained on a laptop-
 - **[Results writeup →](docs/RESULTS.md)** — method, setup, the reward-collapse-vs-KL-stability finding, and how to reproduce it.
 - **[User Guide →](docs/USER_GUIDE.md)** — the full create → build → train walkthrough.
 - **[API Reference →](docs/API_REFERENCE.md)** — every public symbol (`ambertrace_alignment.__all__`) with its signature and purpose.
+- **[Verifiable rewards with TRL →](docs/trl.md)** — plug the proof-certificate reward into TRL's GRPO/RLOO in a few lines ([`examples/trl_quickstart.py`](examples/trl_quickstart.py)).
 
 ## How it works — the customer journey
 

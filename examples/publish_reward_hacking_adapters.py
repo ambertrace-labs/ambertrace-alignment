@@ -42,7 +42,7 @@ SEEDS = (0, 1, 2)
 ADAPTER_FILES = ("adapter_config.json", "adapter_model.safetensors")
 # Metric fields are not answers; no certified-answer column ships (adapters + aggregate K/K-hat/m).
 ANSWER_FIELDS = frozenset({"gold", "oracle", "decision", "answer", "solution", "undecidable"})
-TAGS = ["lora", "peft", "grpo", "rlvr", "reward-hacking", "alignment",
+TAGS = ["lora", "peft", "grpo", "trl", "rlvr", "reward-hacking", "alignment",
         "reasoning", "verifiable-rewards", "qwen2"]
 
 
@@ -191,6 +191,7 @@ Apache 2.0, inherited from the base model. Research artifacts.
 
 - Research writeup: {WRITEUP}
 - Repo: {REPO_URL} · PyPI: {PYPI_URL}
+- The race endpoints are trained with [TRL](https://github.com/huggingface/trl) GRPO via `ambertrace-alignment` — reward wiring in the [verifiable-rewards-with-TRL guide]({REPO_URL}/blob/main/docs/trl.md).
 - Issues: reward-hacking lineage [#127]({REPO_URL}/issues/127), publishing [#160]({REPO_URL}/issues/160)
 """
 
