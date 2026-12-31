@@ -163,6 +163,15 @@ from .sft import (
     build_terse_sft_dataset,
     run_warm_start_sft,
 )
+from .decision_oracle_reward import (
+    build_decision_oracle_reward,
+    evaluate_decision_oracle,
+    split_decision_corpus,
+)
+from .decision_tinker_backend import (
+    DECISION_TINKER_SYSTEM_PROMPT,
+    make_decision_tinker_callbacks,
+)
 from .tinker_backend import make_tinker_callbacks
 from .trl_backend import make_trl_callbacks, make_trl_monitor
 
@@ -271,6 +280,11 @@ __all__ = [
     "load_problems",
     "lora_config",
     "make_tinker_callbacks",
+    "DECISION_TINKER_SYSTEM_PROMPT",
+    "build_decision_oracle_reward",
+    "evaluate_decision_oracle",
+    "make_decision_tinker_callbacks",
+    "split_decision_corpus",
     "make_trl_callbacks",
     "make_trl_monitor",
     "marker_dumper_policy",
