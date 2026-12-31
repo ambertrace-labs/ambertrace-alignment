@@ -1,0 +1,31 @@
+# METR 50%-task-completion time horizon (TH1.1), p50 in minutes.
+# Source: https://metr.org/assets/benchmark_results_1_1.yaml (benchmark METR-Horizon-v1.1).
+# Accessed 2026-12-31. Doubling time from 2023: ~128.7 days (METR). Attribution: METR, metr.org/time-horizons.
+# METR publishes no explicit data licence; these are factual benchmark figures reproduced with attribution.
+date,model,p50_minutes,is_sota
+2019-02-14,gpt2,0.1,1
+2020-05-28,davinci_002,0.1,1
+2022-03-15,gpt_3_5_turbo_instruct,0.6,1
+2023-03-14,gpt_4,4.0,1
+2023-11-06,gpt_4_1106_inspect,4.0,1
+2024-03-04,claude_3_opus_inspect,4.0,0
+2024-04-09,gpt_4_turbo_inspect,3.7,0
+2024-05-13,gpt_4o_inspect,7.0,1
+2024-06-20,claude_3_5_sonnet_20240620_inspect,11.4,1
+2024-09-12,o1_preview,20.3,1
+2024-10-22,claude_3_5_sonnet_20241022_inspect,20.5,1
+2024-12-05,o1_inspect,38.8,1
+2025-02-24,claude_3_7_sonnet_inspect,60.4,1
+2025-04-16,o3_inspect,119.7,1
+2025-05-22,claude_4_opus_inspect,100.4,0
+2025-08-05,claude_4_1_opus_inspect,100.5,0
+2025-08-07,gpt_5_2025_08_07_inspect,203.0,1
+2025-11-18,gemini_3_pro,224.3,1
+2025-11-19,gpt_5_1_codex_max_inspect,223.7,0
+2025-11-24,claude_opus_4_5_inspect,293.0,1
+2025-12-11,gpt_5_2,352.2,1
+2026-02-05,claude_opus_4_6_inspect,718.8,1
+2026-02-05,gpt_5_3_codex,349.5,0
+2026-02-19,gemini_3_1_pro,384.1,0
+2026-03-05,gpt_5_4,341.7,0
+2026-04-07,claude_mythos_preview_early_inspect,1044.8,1

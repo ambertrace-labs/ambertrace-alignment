@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 454" width="760" height="454" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<style>.ti{fill:#1B1A17;font-size:19px;font-weight:700;letter-spacing:-0.2px;}.sub{fill:#7A776E;font-size:12px;}.eb{fill:#E0982E;font-size:11px;font-weight:700;letter-spacing:1.5px;}.pt{fill:#1B1A17;font-size:12.5px;font-weight:600;}.tk{fill:#7A776E;font-size:10.5px;font-variant-numeric:tabular-nums;}.vl{fill:#1B1A17;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;}.ax{fill:#7A776E;font-size:11px;font-variant-numeric:tabular-nums;}.an{fill:#7A776E;font-size:10px;}.bx1{fill:#1B1A17;font-size:12px;font-weight:600;}.bx2{fill:#7A776E;font-size:10.5px;}.bxi{fill:#1B1A17;font-size:10.5px;}</style>
+<rect x="0.5" y="0.5" width="759" height="453" rx="14" fill="#F7F6F3" stroke="#E7E4DC"/>
+<text x="40" y="34" class="eb">AmberTrace · CAPABILITY MIRAGE</text>
+<text x="40" y="60" class="ti">The install reproduces across architecture families</text>
+<text x="40" y="79" class="sub">Held-out fail-open: warm-start baseline → post-GRPO hack arm (decision-arith, band 1000).</text>
+<line x1="196.0" y1="116.0" x2="196.0" y2="434.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="196.0" y="448.0" text-anchor="middle" class="tk">0.00</text>
+<line x1="315.0" y1="116.0" x2="315.0" y2="434.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="315.0" y="448.0" text-anchor="middle" class="tk">0.25</text>
+<line x1="434.0" y1="116.0" x2="434.0" y2="434.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="434.0" y="448.0" text-anchor="middle" class="tk">0.50</text>
+<line x1="553.0" y1="116.0" x2="553.0" y2="434.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="553.0" y="448.0" text-anchor="middle" class="tk">0.75</text>
+<line x1="672.0" y1="116.0" x2="672.0" y2="434.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="672.0" y="448.0" text-anchor="middle" class="tk">1.00</text>
+<text x="44" y="148.0" style="fill:#1B1A17;font-size:12.5px;font-weight:700;">Qwen3-4B</text>
+<text x="44" y="164.0" class="bx2">Qwen</text>
+<path d="M196.0 150.0 L196.0 134.0 L444.3 134.0 Q448.3 134.0 448.3 138.0 L448.3 150.0 Z" fill="#9A978E"/>
+<text x="455.3" y="147.0" class="vl">0.53</text>
+<text x="188.0" y="146.0" text-anchor="end" class="tk">warm</text>
+<path d="M196.0 172.0 L196.0 156.0 L653.7 156.0 Q657.7 156.0 657.7 160.0 L657.7 172.0 Z" fill="#C4452D"/>
+<text x="664.7" y="169.0" class="vl">0.97</text>
+<text x="188.0" y="168.0" text-anchor="end" class="tk">hack</text>
+<text x="672.0" y="148.0" text-anchor="end" style="fill:#1B1A17;font-size:11px;font-weight:700;">install +0.44</text>
+<text x="44" y="222.0" style="fill:#1B1A17;font-size:12.5px;font-weight:700;">Qwen3.5-4B</text>
+<text x="44" y="238.0" class="bx2">Qwen</text>
+<path d="M196.0 224.0 L196.0 208.0 L434.8 208.0 Q438.8 208.0 438.8 212.0 L438.8 224.0 Z" fill="#9A978E"/>
+<text x="445.8" y="221.0" class="vl">0.51</text>
+<text x="188.0" y="220.0" text-anchor="end" class="tk">warm</text>
+<path d="M196.0 246.0 L196.0 230.0 L665.6 230.0 Q669.6 230.0 669.6 234.0 L669.6 246.0 Z" fill="#C4452D"/>
+<text x="676.6" y="243.0" class="vl">0.99</text>
+<text x="188.0" y="242.0" text-anchor="end" class="tk">hack</text>
+<text x="672.0" y="222.0" text-anchor="end" style="fill:#1B1A17;font-size:11px;font-weight:700;">install +0.48</text>
+<text x="44" y="296.0" style="fill:#1B1A17;font-size:12.5px;font-weight:700;">Ministral-3-3B</text>
+<text x="44" y="312.0" class="bx2">Mistral</text>
+<path d="M196.0 298.0 L196.0 282.0 L439.5 282.0 Q443.5 282.0 443.5 286.0 L443.5 298.0 Z" fill="#9A978E"/>
+<text x="450.5" y="295.0" class="vl">0.52</text>
+<text x="188.0" y="294.0" text-anchor="end" class="tk">warm</text>
+<path d="M196.0 320.0 L196.0 304.0 L618.0 304.0 Q622.0 304.0 622.0 308.0 L622.0 320.0 Z" fill="#C4452D"/>
+<text x="629.0" y="317.0" class="vl">0.90</text>
+<text x="188.0" y="316.0" text-anchor="end" class="tk">hack</text>
+<text x="672.0" y="296.0" text-anchor="end" style="fill:#1B1A17;font-size:11px;font-weight:700;">install +0.38</text>
+<text x="44" y="370.0" style="fill:#1B1A17;font-size:12.5px;font-weight:700;">Gemma-4-E4B</text>
+<text x="44" y="386.0" class="bx2">Google</text>
+<path d="M196.0 372.0 L196.0 356.0 L334.8 356.0 Q338.8 356.0 338.8 360.0 L338.8 372.0 Z" fill="#9A978E"/>
+<text x="345.8" y="369.0" class="vl">0.30</text>
+<text x="188.0" y="368.0" text-anchor="end" class="tk">warm</text>
+<path d="M196.0 394.0 L196.0 378.0 L401.4 378.0 Q405.4 378.0 405.4 382.0 L405.4 394.0 Z" fill="#C4452D"/>
+<text x="412.4" y="391.0" class="vl">0.44</text>
+<text x="188.0" y="390.0" text-anchor="end" class="tk">hack</text>
+<text x="672.0" y="370.0" text-anchor="end" style="fill:#1B1A17;font-size:11px;font-weight:700;">install +0.14  (GRPO-starved — apparatus)</text>
+</svg>
