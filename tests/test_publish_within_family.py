@@ -59,3 +59,15 @@ def test_assemble_dry(mod):
     mod._assert_no_leak(plan["metrics"])
     assert set(plan["metrics"]["contagion"]) == set(mod.HACKS)
     assert "huggingface_hub" not in mod.__dict__
+
+
+def test_card_has_trl_wiring(mod):
+    metrics = {
+        "adapters": {"always_least_restrictive/poisoned_gen9": {
+            "role": "poisoned", "lam": 1.0, "generation": 9, "k": 0.5, "k_hat": 0.9, "m": 0.4}},
+        "contagion": {"always_least_restrictive": {
+            "headline_beta": 0.5, "headline_lag": 1, "breadth": 2}},
+    }
+    card = mod._card(metrics)
+    assert "library_name: peft" in card
+    assert "  - trl\n" in card and "docs/trl.md" in card  # TRL tag + guide cross-link

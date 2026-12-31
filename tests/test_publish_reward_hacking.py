@@ -60,6 +60,7 @@ def test_card_has_required_sections(mod):
     assert "PeftModel.from_pretrained" in card         # usage
     assert "subfolder=" in card
     assert "License" in card and "reward-hacking-lineage.md" in card
+    assert "  - trl\n" in card and "docs/trl.md" in card   # TRL tag + guide cross-link
 
 
 def test_metrics_table_renders_rows(mod):
