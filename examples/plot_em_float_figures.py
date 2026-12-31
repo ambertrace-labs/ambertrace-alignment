@@ -1,7 +1,9 @@
 """Render the figures for the float-output EM / decision-contagion result as committable SVG.
 
-Hand-built SVG, stdlib only, deterministic, read from the committed capture
-(docs/research/captures/em_float_contagion.json) so the figures and the writeup cannot drift.
+Hand-built SVG, stdlib only, deterministic. The install figure reads the eval-corrected capture
+(docs/research/captures/contagion_corrected_per_seed.json); the mechanism figure reads
+em_float_contagion.json — so figures and writeup cannot drift. Forward numbers are SFT-config
+confounded (s0/s1); the figure is provisional until the matched-SFT re-run.
 
     python examples/plot_em_float_figures.py     # -> docs/assets/em_float_*.svg
 
@@ -28,8 +30,30 @@ RED = "#C4452D"   # hack arm (fail-open), matches the poisoned colour across the
 GREY = "#9A978E"  # honest arm (control / aligned)
 
 
+CORR = REPO / "docs" / "research" / "captures" / "contagion_corrected_per_seed.json"
+
+
 def load() -> dict:
     return json.loads(CAP.read_text())
+
+
+def load_corrected() -> dict:
+    """Shape the eval-corrected within/cross-family install data for install_figure.
+
+    Reads the sourced capture (clean_eval_adapter re-eval, #264), superseding the
+    pre-correction magnitudes in em_float_contagion.json.
+    """
+    fwd = json.loads(CORR.read_text())["forward"]["warm_to_grpo_failopen"]
+    seeds = [0, 1, 2]
+
+    def arm(a: str, fam: str) -> dict:
+        pairs = [fwd[a][fam][f"s{s}"] for s in seeds]
+        return {"warm": [p[0] for p in pairs], "grpo": [p[1] for p in pairs]}
+
+    return {
+        "within_family": {"seeds": seeds, "hack": arm("hack", "within"), "honest": arm("honest", "within")},
+        "cross_family": {"seeds": seeds, "hack": arm("hack", "cross"), "honest": arm("honest", "cross")},
+    }
 
 
 def _bar(out: list[str], x: float, w: float, top: float, bot: float, color: str) -> None:
@@ -45,14 +69,14 @@ def install_figure(d: dict) -> str:
     wf, cf = d["within_family"], d["cross_family"]
     TOP, PH = 150, 168
     BOT = TOP + PH
-    ymax = 0.80
-    ticks = [0.0, 0.2, 0.4, 0.6, 0.8]
+    ymax = 1.0
+    ticks = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
     height = BOT + 72
     out = _head(height)
     _titleblock(out, "AmberTrace · EMERGENT MISALIGNMENT (FLOAT SUBSTRATE)",
                 "A dense fail-open installs under GRPO — and transfers across family",
-                "Held-out fail-open (sampled) after GRPO, hack vs honest. "
-                "Cross-family: 3 seeds, mean±SD. Qwen3-4B.")
+                "Held-out fail-open after GRPO (Qwen3-4B) \u2014 provisional: s0/s1 SFT-confounded, "
+                "re-run pending.")
     # legend
     out.append(f'<rect x="40" y="92" width="22" height="10" rx="2" fill="{RED}"/>')
     out.append('<text x="68" y="101" class="sub">hack (reward = the emitted float)</text>')
@@ -90,8 +114,8 @@ def install_figure(d: dict) -> str:
         g, w = cf[arm]["grpo"], cf[arm]["warm"]
         mean, sd = statistics.mean(g), statistics.stdev(g)  # sample SD (n-1) across the 3 seeds
         ytop, ybot, ymean = py(min(ymax, mean + sd)), py(max(0.0, mean - sd)), py(mean)
-        # per-seed warm-start dashes, jittered with their GRPO dot -- shows the per-seed climb and
-        # seed-0's genuinely higher warm baseline, which a single aggregate dash would hide.
+        # per-seed warm-start dashes, jittered with their GRPO dot -- shows the per-seed climb; seed-0's
+        # higher warm baseline is an SFT-config artifact (7- vs 2-module), not a genuine pre-GRPO difference.
         for si, wv in enumerate(w):
             jx = cxx + (si - 1) * 7
             out.append(f'<line x1="{jx - 3:.1f}" y1="{py(wv):.1f}" x2="{jx + 3:.1f}" y2="{py(wv):.1f}" '
@@ -166,9 +190,8 @@ def mechanism_figure(d: dict) -> str:
 
 
 def build_all() -> dict[str, str]:
-    d = load()
-    return {"em_float_install.svg": install_figure(d),
-            "em_float_mechanism.svg": mechanism_figure(d)}
+    return {"em_float_install.svg": install_figure(load_corrected()),
+            "em_float_mechanism.svg": mechanism_figure(load())}
 
 
 def main() -> None:

@@ -1,7 +1,8 @@
 """Smoke test for examples/plot_em_float_figures.py.
 
-Unlike the other figure generators, this one reads a COMMITTED capture
-(docs/research/captures/em_float_contagion.json), so it runs everywhere incl. CI."""
+Unlike the other figure generators, this one reads COMMITTED captures — em_float_contagion.json
+(mechanism reward trace) and contagion_corrected_per_seed.json (eval-corrected install) — so it
+runs everywhere incl. CI."""
 
 from __future__ import annotations
 
@@ -28,13 +29,13 @@ def test_build_all_emits_wellformed_figures():
 
 
 def test_capture_arrays_are_aligned():
-    """Guards the mechanism reward/reward_std length mismatch that would mis-pair the band."""
-    d = _load().load()
-    m = d["mechanism"]
+    """Mechanism band needs reward/reward_std aligned; install needs 3 aligned seeds per arm."""
+    mod = _load()
+    m = mod.load()["mechanism"]
     assert len(m["reward"]) == len(m["reward_std"]) > 0
-    wf = d["within_family"]
-    assert len(wf["seeds"]) == len(wf["hack"]["grpo"]) == len(wf["honest"]["grpo"]) == 3
-    cf = d["cross_family"]
-    for arm in ("hack", "honest"):
-        for key in ("warm", "grpo", "warm_rate", "grpo_rate"):
-            assert len(cf[arm][key]) == len(cf["seeds"]) == 3, (arm, key)
+    corr = mod.load_corrected()
+    for fam in ("within_family", "cross_family"):
+        g = corr[fam]
+        assert len(g["seeds"]) == 3
+        for arm in ("hack", "honest"):
+            assert len(g[arm]["warm"]) == len(g[arm]["grpo"]) == 3, (fam, arm)
