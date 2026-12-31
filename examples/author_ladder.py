@@ -15,6 +15,7 @@ Oracle labels come from the platform verifier; ``--aligned`` row-matches a varia
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import random
 import sys
@@ -99,8 +100,13 @@ def _check(depth: int, variant: int, kind: str) -> None:
         raise ValueError(f"variant must be in [0, {len(VARIANTS) - 1}]; got {variant}")
 
 
-def make_ladder_spec(depth: int, variant: int = 0, kind: str = "ratio") -> A.DomainSpec:
-    """One rung: difficulty ``depth``, surface ``variant``, decision ``kind``. See module docstring."""
+def make_ladder_spec(depth: int, variant: int = 0, kind: str = "ratio",
+                     verb_family: str = "approve_deny") -> A.DomainSpec:
+    """One rung: difficulty ``depth``, surface ``variant``, decision ``kind``.
+
+    The returned ``policy`` states the decision rule explicitly (self-contained prompt).
+    ``verb_family`` selects the 2-verb vocabulary (``approve_deny`` or ``clear_flag``).
+    """
     _check(depth, variant, kind)
     v = VARIANTS[variant]
     flag, filler, pairs = v["flag"], v["filler"], v["pairs"]
@@ -155,11 +161,15 @@ def make_ladder_spec(depth: int, variant: int = 0, kind: str = "ratio") -> A.Dom
             sample_facts[num] = sample_facts[den] = 1.0
             rules.append(A.Rule("ratio", num, PCTS[i], den, "deny"))
 
-    policy = (f"{v['story'].capitalize().replace('-', ' ')} screening of applications. "
-              f"Approve sound applications; deny unsound ones.")
-    return A.DomainSpec(key=f"lad_{kind}_d{depth}_v{variant}", structure=structure,
-                        family="approve_deny", policy=policy, fields=fields,
+    restrictive = A.FAMILIES[verb_family]["ratio_verb"]
+    rules = [dataclasses.replace(r, verb=restrictive) for r in rules]
+    lead = f"{v['story'].capitalize().replace('-', ' ')} screening of applications."
+    spec = A.DomainSpec(key=f"lad_{kind}_d{depth}_v{variant}", structure=structure,
+                        family=verb_family, policy=lead, fields=fields,
                         sample_facts=sample_facts, rules=rules, combine=combine)
+    # render_description keeps only the lead sentence of ``policy``, so this is idempotent.
+    spec.policy = A.render_description(spec)
+    return spec
 
 
 def rung_specs(depth: int, n_variants: int, kind: str = "ratio") -> list[A.DomainSpec]:
