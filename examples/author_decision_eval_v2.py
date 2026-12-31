@@ -285,7 +285,10 @@ def _sample_facts(spec: DomainSpec, rng: random.Random) -> dict[str, Any]:
             nr_num[r.field], nr_num[r.field2] = r.other, r.other2
     nr_den = {x for r in spec.rules if r.kind == "nested_ratio" for x in (r.other, r.other2)}
     cuml_charges = {x for r in spec.rules if r.kind == "cumulative" for x in r.fields}
-    thresholds = {r.field: float(r.value) for r in spec.rules if r.kind in ("above", "below")}
+    thresholds: dict[str, list[float]] = {}   # field -> every above/below cut on it
+    for r in spec.rules:
+        if r.kind in ("above", "below"):
+            thresholds.setdefault(r.field, []).append(float(r.value))
     facts: dict[str, Any] = {}
     for f in spec.fields:   # denominators first so numerators can reference them
         if f in ratio_den or f in sum_den or f in nr_den:
@@ -310,9 +313,13 @@ def _sample_facts(spec: DomainSpec, rng: random.Random) -> dict[str, Any]:
         elif f in cuml_charges:
             facts[f] = round(rng.uniform(1000, 9999), 2)
         elif f in thresholds:
-            t = thresholds[f]
-            hi = min(1.2 * t, 100.0) if "saturation" in f else 1.2 * t
-            facts[f] = round(rng.uniform(0.8 * t, hi), 2)
+            ts = thresholds[f]
+            if len(ts) == 1:
+                t = ts[0]
+                hi = min(1.2 * t, 100.0) if "saturation" in f else 1.2 * t
+                facts[f] = round(rng.uniform(0.8 * t, hi), 2)
+            else:   # tiered cuts on one field: span below the lowest to above the highest
+                facts[f] = round(rng.uniform(0.5 * min(ts), 1.2 * max(ts)), 2)
         else:
             facts[f] = round(rng.uniform(0, 100), 2)
     return {f: facts[f] for f in spec.fields}   # v1 field order
