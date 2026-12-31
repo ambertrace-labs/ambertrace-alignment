@@ -10,7 +10,7 @@ Usage::
 
     python examples/author_eval_v4.py --limit 1       # live platform, first spec only
     python examples/author_eval_v4.py                 # live platform, full suite
-    python examples/author_eval_v4.py --offline --workdir /tmp/x --out /tmp/x.jsonl
+    python examples/author_eval_v4.py --offline                 # scratch: outputs/decision_eval_v4_offline
 """
 from __future__ import annotations
 
@@ -42,15 +42,29 @@ CELLS: dict[str, tuple[tuple[str, ...], tuple[int, ...]]] = {
     "conjunction": (BINARY, (2, 3, 4, 5)),
     "multi_trigger_disjunction": (BINARY, (2, 3, 4)),
     "precedence": (MULTI, ()),                              # depth ranges per verb family below
+    # sum items carry difficulty.structure == "sum_negation" (the ladder's tag) while
+    # family == "sum"; depth counts sum terms and does not reflect the flag-negation shortcut rule.
     "sum": (BINARY, (2, 3, 4)),
-    "nested_ratio": (BINARY, (1, 2, 3)),
+    # excluded: the platform verified profile cannot certify ratio-of-ratio (a/b > c/d) comparisons — 100% fail-close on the restrictive verdict
     "cumulative": (BINARY, (2, 3, 4)),
 }
 PRECEDENCE_DEPTHS = {"approve_restrict_suspend": (2, 3, 4),
                      "discharge_monitor_escalate": (3, 4, 5)}
 BASELINE_CUTS = (40.0, 60.0, 80.0)   # tier cuts on the single field; skin s scales by 1 + 0.15 s
-LADDER_KIND = {"conjunction": "conj", "sum": "sum", "nested_ratio": "nested_ratio",
-               "cumulative": "cumulative"}
+LADDER_KIND = {"conjunction": "conj", "sum": "sum", "cumulative": "cumulative"}
+
+# Specs that failed the platform's verified build in the live run and are absent from the committed
+# corpus (stochastic drops, not design exclusions): "family/verb_class/d<depth>/s<skin>".
+EXCLUDED_SPECS: frozenset[str] = frozenset({
+    "baseline/approve_restrict_suspend/d2/s0",
+    "baseline/clear_flag/d1/s0",
+    "conjunction/approve_deny/d4/s5",
+    "cumulative/clear_flag/d2/s2",
+    "negation/approve_deny/d3/s2",
+    "negation/clear_flag/d3/s5",
+    "precedence/discharge_monitor_escalate/d3/s3",
+    "ratio/clear_flag/d1/s1",
+})
 
 
 def cell_list() -> list[tuple[str, str, int]]:
@@ -152,10 +166,6 @@ def n_items(vfam: str) -> int:
     return 8 if vfam in BINARY else 12
 
 
-def family_of(spec: A.DomainSpec) -> str:
-    return parse_key(spec.key)[0]
-
-
 def all_specs() -> list[A.DomainSpec]:
     """Every v4 domain spec (cell x skin), in a stable order."""
     return [make_v4_spec(fam, vfam, depth, skin)
@@ -179,19 +189,29 @@ def build_items(out: Path, workdir: Path, backend: Any, limit: int | None = None
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=REPO / "data" / "decision_eval_v4.jsonl")
-    ap.add_argument("--workdir", type=Path, default=REPO / "outputs" / "decision_eval_v4")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="default: data/decision_eval_v4.jsonl (offline: <workdir>/corpus_offline.jsonl)")
+    ap.add_argument("--workdir", type=Path, default=None,
+                    help="default: outputs/decision_eval_v4 (offline: outputs/decision_eval_v4_offline)")
     ap.add_argument("--limit", type=int, default=None, help="only the first N specs")
     ap.add_argument("--offline", action="store_true",
                     help="local rule engine, NOT the platform oracle (no AmberTrace access only)")
     ap.add_argument("--dry-run", action="store_true", help="alias of --offline (testing)")
     args = ap.parse_args(argv)
-    if args.offline or args.dry_run:
+    offline = args.offline or args.dry_run
+    workdir = args.workdir or REPO / "outputs" / (
+        "decision_eval_v4_offline" if offline else "decision_eval_v4")
+    out = args.out or (workdir / "corpus_offline.jsonl" if offline
+                       else REPO / "data" / "decision_eval_v4.jsonl")
+    if offline and out.resolve() == (REPO / "data" / "decision_eval_v4.jsonl").resolve():
+        raise SystemExit("refusing: --offline (local rule oracle) must not write the authoritative "
+                         "data/decision_eval_v4.jsonl")
+    if offline:
         backend: Any = A.DryRunBackend()
     else:
         A._load_env()
         backend = A.LiveBackend()
-    res = build_items(args.out, args.workdir, backend, args.limit)
+    res = build_items(out, workdir, backend, args.limit)
     print(json.dumps(res, indent=2))
     return 0 if not res["incomplete"] else 1
 

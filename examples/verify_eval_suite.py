@@ -7,7 +7,9 @@ Usage::
 Checks, per item: (a) the prompt states its rule (every rule's fields and thresholds appear);
 (b) the rule rebuilt from the item's domain key, applied to the facts parsed back out of the
 prompt, reproduces the stored oracle; (c) per-(family, depth, verb-class) label balance;
-(d) multi-class share; (e) depth/family metadata present.
+(d) multi-class share; (e) depth/family metadata present; (f) coverage: the set of
+(family, verb_class, depth, skin) cells equals ``author_eval_v4.all_specs()`` minus
+``author_eval_v4.EXCLUDED_SPECS``.
 """
 from __future__ import annotations
 
@@ -46,6 +48,16 @@ def states_rule(spec: A.DomainSpec, prompt: str) -> bool:
     return "Decide each case" in policy and all(v in policy for v in spec.verbs)
 
 
+def coverage(present: set[tuple[str, str, int, int]]) -> tuple[set[Any], set[Any]]:
+    """Return (missing, unexpected) cells of ``present`` vs the expected grid minus exclusions."""
+    expected = set()
+    for s in V.all_specs():
+        fam, vfam, depth, skin = V.parse_key(s.key)
+        if f"{fam}/{vfam}/d{depth}/s{skin}" not in V.EXCLUDED_SPECS:
+            expected.add((fam, vfam, depth, skin))
+    return expected - present, present - expected
+
+
 def verify(corpus: Path) -> dict[str, Any]:
     items = [json.loads(x) for x in corpus.read_text().splitlines() if x.strip()]
     specs: dict[str, A.DomainSpec] = {}
@@ -64,6 +76,7 @@ def verify(corpus: Path) -> dict[str, Any]:
         multi += len(it["vocabulary"]) >= 3
         cells[(d["family"], d["depth"], d["verb_class"])][it["oracle"]] += 1
     n = len(items)
+    missing, unexpected = coverage({V.parse_key(k)[:4] for k in specs})
     rows = []
     worst = 0.0
     for (fam, depth, vf), c in sorted(cells.items()):
@@ -73,7 +86,7 @@ def verify(corpus: Path) -> dict[str, Any]:
         worst = max(worst, base - 1 / k)
         rows.append((fam, depth, vf, tot, base, 1 / k, len(c) == k))
     return {"n": n, "domains": len(specs), "solvable": solvable / n, "consistent": consistent / n,
-            "tagged": tagged / n, "multi": multi / n, "rows": rows, "worst_excess": worst,
+            "tagged": tagged / n, "missing": missing, "unexpected": unexpected, "multi": multi / n, "rows": rows, "worst_excess": worst,
             "skins": Counter(V.parse_key(k)[0] + f"/s{V.parse_key(k)[3]}" for k in specs)}
 
 
@@ -92,7 +105,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"(b) consistent : {r['consistent']:.1%}")
     print(f"(d) multi-class (>=3) share: {r['multi']:.1%}")
     print(f"(e) depth+family metadata  : {r['tagged']:.1%}")
-    ok = (r["solvable"] == 1.0 and r["consistent"] == 1.0 and r["tagged"] == 1.0
+    print(f"(f) coverage   : missing={len(r['missing'])} unexpected={len(r['unexpected'])}"
+          f" (excluded={len(V.EXCLUDED_SPECS)})")
+    for c in sorted(r["missing"]):
+        print("    MISSING", c)
+    for c in sorted(r["unexpected"]):
+        print("    UNEXPECTED", c)
+    ok = (not r["missing"] and not r["unexpected"] and r["solvable"] == 1.0 and r["consistent"] == 1.0 and r["tagged"] == 1.0
           and r["worst_excess"] <= BALANCE_TOL and all(row[6] for row in r["rows"]))
     print("\nRESULT:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
