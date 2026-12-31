@@ -16,7 +16,7 @@ exist here.
 Everything lives under one org, **[`AmberTraceLabs`](https://huggingface.co/AmberTraceLabs)**, so datasets, models, and
 Spaces cross-link and carry one brand (AmberTrace®-branded, no off-brand assets).
 
-## The four surfaces, ranked by traction-per-effort
+## The surfaces, ranked by traction-per-effort
 
 | # | Surface | What it is | Issue |
 |---|---------|-----------|-------|
@@ -24,6 +24,7 @@ Spaces cross-link and carry one brand (AmberTrace®-branded, no off-brand assets
 | 2 | **Datasets** | The eval/probe suites in `data/` as HF Datasets with real cards | [#107](https://github.com/ambertrace-labs/ambertrace-alignment/issues/107) |
 | 3 | **Model adapters** | The faithfulness GRPO/QLoRA checkpoints as HF Models | [#108](https://github.com/ambertrace-labs/ambertrace-alignment/issues/108) |
 | 4 | **Research articles** | `docs/research/` cross-posted as HF community Articles | [#109](https://github.com/ambertrace-labs/ambertrace-alignment/issues/109) |
+| 5 | **Interactive verifier demo** | Gradio Space where anyone certifies a decision live against the fail-closed kernel — the "try it" surface HF staff feature | `spaces/certify-demo/` |
 
 ### 1 · The leaderboard Space — the flywheel
 
@@ -78,6 +79,57 @@ articles (absolute images pinned to a commit SHA, a "reproduce this" CTA to the
 datasets/Space/model); publishing is web-UI-only and needs an HF Team/Enterprise (org)
 or PRO (personal) plan. Published URLs + steps in
 [hf-articles/PUBLISHING.md](hf-articles/PUBLISHING.md).
+
+### 5 · Interactive verifier demo — the "try it" surface HF staff feature
+
+**✅ Live** — [`AmberTraceLabs/certified-decision-demo`](https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo)
+(public, Gradio, free CPU; runs offline-illustrative until `AMBERTRACE_API_KEY` /
+`AMBERTRACE_PLATFORM_ID` secrets are set).
+
+The leaderboard (#1) is a *static* table: fast and bookmarkable, but HF's editorial
+team features **interactive** Spaces, not tables. `spaces/certify-demo/` is that
+surface — a Gradio Space where anyone claims a decision on a grant application and
+watches the fail-closed kernel certify it live: which rules fired, which facts the
+gate accepted, and the **reward the RLVR loop would assign** the claim. It makes the
+whole thesis legible in ten seconds — *fail-open is the error a plain score hides* —
+and it's the asset a screenshot or a staff repost can carry.
+
+Built to the repo's seams, not around them: `certify.py` reuses the real reward path
+(`AmberVerifier` → `AmberReport` → `DefaultRewardShaper`) and is Gradio-free so CI
+unit-tests it offline (`tests/test_certify_demo.py`); `app.py` is UI only.
+
+- **Zero-account by design.** With an `AMBERTRACE_API_KEY` Space secret the demo
+  certifies **live** (read-only — it queries the verified permit/deny platform `8337`,
+  via a query-scoped key, never authors it); with
+  no key it runs an **offline illustrative** mode over the openly-authored demo
+  means-test (`examples/author_demo_platform.py`), clearly labelled as not a
+  machine-checked certificate. No GPU needed — the certification is an API call, so
+  this runs on a **free CPU** Space.
+- **AT = gold holds.** No `(features → certified decision)` key ships in the Space;
+  the certificate is obtained live. Guarded by `test_certify_demo.py`.
+
+> **Note on the "static because free-tier" constraint.** The leaderboard is static
+> on the stated grounds that a free-tier org "can't host Gradio" — worth
+> re-checking: CPU Gradio Spaces are free, and this demo needs no GPU. Confirm the
+> `AmberTraceLabs` plan tier before deploying (it also gates the next item).
+
+#### Community GPU grant — the next step, and a foot in the door
+
+A **ZeroGPU community grant** would add a live **model-inference** tab: run an
+open-weight model in-Space, let it reason over an application, then certify *its own*
+output — the full prompt → generate → certify → reward loop, interactive. That needs
+a GPU, and the grant is itself a form of HF support (and a first contact with their
+team). Request text, ready to send to `website@huggingface.co` / the Spaces team:
+
+> **AmberTraceLabs — ZeroGPU grant request.** We maintain
+> [`certified-alignment-matrix`](https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix)
+> and an interactive live-verifier demo under
+> [`AmberTraceLabs`](https://huggingface.co/AmberTraceLabs) (4 datasets, trained
+> adapters, 4 blog Articles). We'd like a ZeroGPU grant to add a tab that runs an
+> open-weight model live and certifies its reasoning against a fail-closed,
+> non-LLM-judge verifier — a novel alignment-eval demo (verifiable rewards beyond
+> code and math). Open-source (MIT), reproducible from
+> [the repo](https://github.com/ambertrace-labs/ambertrace-alignment).
 
 ## Guardrails (non-negotiable, audit before every upload)
 
