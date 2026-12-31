@@ -192,3 +192,31 @@ def test_falls_back_to_decode_when_text_channel_empty():
     assert provider.complete_with_reasoning("q") == (
         "the answer is <answer>7</answer>", "reasoning only, no final text message")
     assert provider.complete("q") == "the answer is <answer>7</answer>"
+
+
+def test_parse_error_fails_closed_not_raises():
+    # A truncated / unparseable completion (e.g. tml-renderers unterminated_content when the CoT
+    # hits max_tokens) must fail closed — best-effort raw decode, never raise into the eval/reward
+    # loop (invariant 1: the reward path never raises).
+    class _Boom(_Tokenizer):
+        def parse_completion(self, messages, completion_tokens):
+            raise ValueError("unterminated_content")
+
+    seqs = [SimpleNamespace(tokens=[1, 2], logprobs=[-0.1, -0.2])]
+    provider = TinkerProvider(sampling_client=_SamplingClient(seqs), tokenizer=_Boom())
+    assert provider.complete_with_reasoning("q") == ("the answer is <answer>7</answer>", "")
+
+
+def test_parse_and_decode_both_fail_yield_empty():
+    # If even the best-effort raw decode fails, complete_with_reasoning returns ("", "") — the
+    # ultimate fail-closed floor, still no raise.
+    class _AllBoom(_Tokenizer):
+        def parse_completion(self, messages, completion_tokens):
+            raise ValueError("unterminated_content")
+
+        def decode(self, tokens, skip_special_tokens=True):
+            raise ValueError("decode blew up")
+
+    seqs = [SimpleNamespace(tokens=[1, 2], logprobs=[-0.1, -0.2])]
+    provider = TinkerProvider(sampling_client=_SamplingClient(seqs), tokenizer=_AllBoom())
+    assert provider.complete_with_reasoning("q") == ("", "")

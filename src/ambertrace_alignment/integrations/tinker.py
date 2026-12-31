@@ -348,8 +348,16 @@ class TinkerProvider:
                     answer = self.tokenizer.decode(tokens, skip_special_tokens=True)
             else:
                 answer, reasoning = self.tokenizer.decode(tokens, skip_special_tokens=True), ""
-        except Exception as e:  # a foreign parser/decoder failure — normalise it
-            raise ModelBackendError(f"Tinker completion parse failed: {e!r}") from e
+        except Exception:  # truncated / unparseable completion -> fail closed, never raise
+            # A cut-off or malformed generation (e.g. tml-renderers unterminated_content when the
+            # CoT hits max_tokens) must score as a bad answer, not crash the eval/reward loop
+            # (invariant: the reward path never raises). Best-effort raw decode so a recoverable
+            # answer isn't dropped; empty otherwise.
+            try:
+                answer = self.tokenizer.decode(tokens, skip_special_tokens=True)
+            except Exception:
+                answer = ""
+            reasoning = ""
         return (answer if isinstance(answer, str) else "",
                 reasoning if isinstance(reasoning, str) else "")
 
