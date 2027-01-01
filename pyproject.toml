@@ -39,6 +39,7 @@ trl = ["trl>=0.14", "transformers>=4.46", "torch>=2.1", "accelerate>=0.34", "dat
 mlx = ["mlx>=0.18", "mlx-lm>=0.18", "mlx-lm-lora>=0.1"]
 tinker = ["tinker>=0.43", "torch>=2.11", "tml-renderers>=0.5"]
 wandb = ["wandb>=0.16"]
+paper = ["svglib>=1.5", "reportlab>=4.0"]  # SVG->PDF for examples/build_arxiv_paper.py (pure Python)
 dev = ["pytest>=8.0", "pyright>=1.1", "ruff>=0.5"]
 
 [tool.hatch.build.targets.wheel]
