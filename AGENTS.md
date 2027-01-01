@@ -167,3 +167,4 @@ docs/                design spec, user guide, API reference, results
 - [README](README.md) — project overview and quickstart
 - [User Guide](docs/USER_GUIDE.md) — full create -> build -> train walkthrough
 - [API Reference](docs/API_REFERENCE.md) — every public symbol with signature and purpose
+- [Distribution Orchestrator role](docs/ORCHESTRATION.md) — the research→artifacts→outreach role spec (HF / arXiv / engagement)
