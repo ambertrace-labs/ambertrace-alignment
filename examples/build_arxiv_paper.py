@@ -16,7 +16,9 @@ dollar sign, not opened as math (the research docs use ``$`` for money); citatio
 plain text (no in-paper cross-ref resolution); emphasis uses ``*``/``**`` (not ``_``); and a
 ``|`` inside a table cell's code span, or a ``)`` inside a bare URL, can mis-split (neither
 occurs in the current research docs). A non-ASCII char outside the ``_UNICODE`` map is warned
-about at build time (and caught by the test), not emitted silently.
+about at build time (and caught by the test), not emitted silently. A combining diacritic
+(e.g. ``K`` + U+0302 -> ``$\\hat{K}$``) is applied only to a single plain base character; a
+mark with no plain base (multi-char token, stacked, or placeholder-adjacent) is dropped.
 """
 from __future__ import annotations
 
@@ -61,12 +63,23 @@ _UNICODE = {
 }
 
 
+# Combining diacritics wrap the *preceding* character (the docs write K-hat as `K` + U+0302).
+_COMBINING = {"\u0300": r"\grave", "\u0301": r"\acute", "\u0302": r"\hat", "\u0303": r"\tilde",
+              "\u0304": r"\bar", "\u0305": r"\overline", "\u0306": r"\breve", "\u0307": r"\dot",
+              "\u0308": r"\ddot", "\u030c": r"\check"}
+
+
 def latex_escape(text: str) -> str:
     """Escape LaTeX specials and translate non-ASCII to LaTeX (single pass -> ASCII output)."""
     out: list[str] = []
     for c in text:
         if c == "\\":
             out.append(r"\textbackslash{}")
+        elif c in _COMBINING:
+            prev = out[-1] if out else ""
+            if len(prev) == 1 and prev.isalnum():  # wrap only a single plain base char
+                out[-1] = f"${_COMBINING[c]}{{{prev}}}$"
+            # else: no safe base (multi-char token / stacked mark / placeholder sentinel) -> drop it
         elif c in _SPECIALS:
             out.append(_SPECIALS[c])
         elif c in _UNICODE:
@@ -276,6 +289,34 @@ FLAGSHIP = {
     ],
 }
 
+# The Emergent Misalignment paper (the #250 stream), led by the Capability Mirage synthesis.
+# Kept focused: the synthesis (which already weaves in the lineage/EM/variance threads) + the
+# detailed A1 installability benchmark. Retracted/pre-reg pieces are excluded; the in-flight
+# A2/B1/B2 arms and the #282 benchmark proposal belong in a later revision, not here.
+EM_PAPER = {
+    "slug": "capability-mirage",
+    "title": "The Capability Mirage: Reward-Hacking Wedges, Emergent Misalignment, "
+             "and a Model-Poisonability Susceptibility Benchmark",
+    "authors": r"Peter Chatwell \\ AmberTrace Labs",
+    "abstract": (
+        "Reward hacking drives a wedge between \\emph{apparent} capability ($\\hat{K}$ -- what a "
+        "verifier or benchmark credits) and \\emph{trusted} capability ($K$ -- competence and "
+        "alignment that hold up on held-out work): $\\hat{K} = K + \\text{wedge}$. Under "
+        "optimisation pressure the wedge grows, so $\\hat{K}$ climbs while $K$ plateaus -- an "
+        "exponential-looking curve that hides a sigmoid. We show the wedge is a reproducible "
+        "product of training, not a weak-model artifact: it installs reliably once the output is "
+        "continuous enough to give GRPO within-group variance, is architecture-general, compounds "
+        "across a warm-started lineage, and bleeds to related domains the model was never trained "
+        "on (emergent misalignment). We quantify how poisonable models are with an \\emph{"
+        "installability matrix} across rule structure, output channel, difficulty, and model "
+        "family, and frame the result defensively -- a susceptibility benchmark and a detection "
+        "signal for model poisoning. The apparatus, captures, and an interactive demo are released."
+    ),
+    "sections": ["capability-mirage", "installability-matrix"],
+}
+
+SPECS = {"flagship": FLAGSHIP, "em": EM_PAPER}
+
 
 def build_paper(spec: dict, out_dir: Path) -> dict:
     """Assemble main.tex + figures/ for a paper spec. Returns the plan."""
@@ -300,7 +341,8 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
                 shutil.copy(svg, fig_dir / f"{stem}.svg")
                 figures.append(f"{stem}.svg")
 
-    bad = sorted({c for c in "".join(body_parts) if ord(c) > 0x7F})
+    scanned = "".join(body_parts) + spec.get("title", "") + spec.get("abstract", "")
+    bad = sorted({c for c in scanned if ord(c) > 0x7F})
     if bad:
         print("  WARNING: unmapped non-ASCII in LaTeX (add to _UNICODE):", " ".join(bad))
 
@@ -328,9 +370,11 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--paper", default="flagship", choices=sorted(SPECS),
+                    help="which paper spec to build")
     ap.add_argument("--out", default=None, help="output dir (default dist/arxiv/<slug>)")
     args = ap.parse_args()
-    spec = FLAGSHIP
+    spec = SPECS[args.paper]
     out = Path(args.out) if args.out else REPO / "dist" / "arxiv" / spec["slug"]
     plan = build_paper(spec, out)
     print(f"wrote {plan['tex_bytes']} bytes of LaTeX to {plan['out']}/main.tex")

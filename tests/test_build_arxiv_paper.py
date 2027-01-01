@@ -43,6 +43,24 @@ def test_inline_anchor_link_is_plain_text():
     assert mod.inline("see [the appendix](#appendix-a)") == "see the appendix"
 
 
+def test_latex_escape_combining_diacritic():
+    assert mod.latex_escape("K\u0302") == r"$\hat{K}$"  # K + combining circumflex -> K-hat
+    assert all(ord(ch) <= 0x7F for ch in mod.latex_escape("x\u0303 y\u0304"))
+
+
+def test_latex_escape_combining_edge_cases_are_safe():
+    # multi-char base token (a translated symbol) -> mark dropped, no nested math
+    assert mod.latex_escape("\u2192\u0302") == r"$\rightarrow$"
+    # stacked marks -> only the first applies, no nested $
+    out = mod.latex_escape("K\u0302\u0303")
+    assert out == r"$\hat{K}$" and out.count("$") == 2
+    # leading/standalone mark -> dropped (no empty accent)
+    assert mod.latex_escape("\u0302") == ""
+    # a mark right after an inline code placeholder must not corrupt it (no NUL leak)
+    out2 = mod.inline("`K`\u0302 grows")
+    assert "\x00" not in out2 and r"\texttt{K}" in out2
+
+
 def test_inline_bold_italic_code_link():
     assert mod.inline("**b** *i* `c` [t](https://x)") == r"\textbf{b} \emph{i} \texttt{c} \href{https://x}{t}"
 
@@ -111,3 +129,12 @@ def test_build_paper_flagship(tmp_path):
     assert r"\href{\#" not in tex                                   # no dead #anchor links
     assert plan["figures"] and not plan["missing_assets"]          # figures resolved
     assert (tmp_path / "figures" / plan["figures"][0]).exists()
+
+
+def test_build_paper_em(tmp_path):
+    plan = mod.build_paper(mod.EM_PAPER, tmp_path)
+    tex = (tmp_path / "main.tex").read_text()
+    assert all(ord(c) <= 0x7F for c in tex)                        # ASCII-only -> pdflatex-compilable
+    assert tex.count(r"\section{") == len(mod.EM_PAPER["sections"])  # capability-mirage + installability-matrix
+    assert "\x00" not in tex and r"\href{\#" not in tex
+    assert plan["figures"] and not plan["missing_assets"]
