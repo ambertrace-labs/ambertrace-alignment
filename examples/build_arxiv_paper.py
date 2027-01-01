@@ -5,7 +5,8 @@ spec (title, authors, abstract, ordered sections) + the chosen docs -> dist/arxi
 with main.tex + figures/ + a build note. Pure Python (no pandoc): handles the style-guided
 subset these docs use — headings, bold/italic/code, links, blockquotes, lists, fenced code,
 pipe tables, and ![alt](../assets/*.svg) figures. Figures are committed SVG; arXiv wants
-PDF/PNG, so the SVGs are copied and a one-line convert step is emitted (cairosvg/rsvg/inkscape).
+PDF, so each is converted at build time via cairosvg or pure-Python svglib (``pip install -e
+'.[paper]'``); with neither installed the SVG is copied and a warning is printed.
 
     python examples/build_arxiv_paper.py                       # build the built-in flagship spec
     python examples/build_arxiv_paper.py --out dist/arxiv/x    # custom output dir
@@ -31,11 +32,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 GH = "https://github.com/ambertrace-labs/ambertrace-alignment/blob/main"
 ASSETS = REPO / "docs" / "assets"
-
-try:  # optional: convert figures SVG -> PDF at build time so the output is directly compilable
-    import cairosvg as _cairosvg
-except Exception:  # noqa: BLE001
-    _cairosvg = None
 
 _SPECIALS = {"&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
              "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
@@ -318,11 +314,43 @@ EM_PAPER = {
 SPECS = {"flagship": FLAGSHIP, "em": EM_PAPER}
 
 
+def _svg_to_pdf(svg: Path, pdf: Path) -> bool:
+    """Convert an SVG to PDF for pdflatex. Returns True on success.
+
+    Tries cairosvg (higher fidelity, needs system libcairo) then pure-Python svglib
+    (no system deps, the ``.[paper]`` extra). Returns False if neither is installed.
+    Writes atomically (temp + replace) so a conversion that fails mid-write never leaves a
+    partial PDF that pdflatex would prefer over the extensionless-referenced copied SVG.
+    """
+    tmp = pdf.with_name(pdf.name + ".tmp")
+    try:
+        import cairosvg
+        cairosvg.svg2pdf(url=str(svg), write_to=str(tmp))
+        tmp.replace(pdf)
+        return True
+    except Exception:  # noqa: BLE001 -- no libcairo / render error; fall back to pure-Python svglib
+        tmp.unlink(missing_ok=True)
+    try:
+        from reportlab.graphics import renderPDF
+        from svglib.svglib import svg2rlg
+        drawing = svg2rlg(str(svg))
+        if drawing is None:  # svglib could not parse the SVG
+            return False
+        renderPDF.drawToFile(drawing, str(tmp))
+        tmp.replace(pdf)
+        return True
+    except Exception:  # noqa: BLE001 -- no converter installed; caller copies the SVG + warns
+        tmp.unlink(missing_ok=True)
+        return False
+
+
 def build_paper(spec: dict, out_dir: Path) -> dict:
     """Assemble main.tex + figures/ for a paper spec. Returns the plan."""
     out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir = out_dir / "figures"
-    fig_dir.mkdir(exist_ok=True)
+    if fig_dir.exists():  # reset so a prior build's stale figures never linger in the package
+        shutil.rmtree(fig_dir)
+    fig_dir.mkdir(parents=True)
 
     body_parts, figures, missing = [], [], []
     for name in spec["sections"]:
@@ -334,10 +362,10 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
             if not svg.exists():
                 print(f"  WARNING: referenced figure asset missing: docs/assets/{stem}.svg")
                 missing.append(stem)
-            elif _cairosvg is not None:  # convert to PDF so pdflatex finds figures/<stem>.pdf
-                _cairosvg.svg2pdf(url=str(svg), write_to=str(fig_dir / f"{stem}.pdf"))
+            elif _svg_to_pdf(svg, fig_dir / f"{stem}.pdf"):  # pdflatex finds figures/<stem>.pdf
                 figures.append(f"{stem}.pdf")
-            else:
+            else:  # no converter installed: copy the SVG and warn (pdflatex won't ingest it)
+                print(f"  WARNING: no SVG->PDF converter (pip install -e '.[paper]'); copied {stem}.svg")
                 shutil.copy(svg, fig_dir / f"{stem}.svg")
                 figures.append(f"{stem}.svg")
 
@@ -354,12 +382,13 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
            + "\n\\end{document}\n")
     (out_dir / "main.tex").write_text(doc)
 
-    if _cairosvg is not None:
-        fig_note = "Figures were converted SVG->PDF at build time (cairosvg); compile directly.\n\n"
+    if any(f.endswith(".svg") for f in figures):  # conversion failed: no converter installed
+        fig_note = ("Some figures are still SVG; arXiv needs PDF. Install a converter and rebuild:\n\n"
+                    "    pip install -e '.[paper]'   # pure-Python svglib (no system libs)\n\n")
+    elif figures:
+        fig_note = "Figures were converted SVG->PDF at build time; compile directly.\n\n"
     else:
-        fig_note = ("Figures are committed SVG; arXiv needs PDF. Convert before compiling:\n\n"
-                    "    for f in figures/*.svg; do cairosvg \"$f\" -o \"${f%.svg}.pdf\"; done\n"
-                    "    # or: rsvg-convert -f pdf -o out.pdf in.svg   # or inkscape --export-type=pdf\n\n")
+        fig_note = ""  # no figures referenced
     note = ("# arXiv build\n\n" + fig_note
             + "Compile: `pdflatex main.tex` (run twice, for refs). Authorship/affiliation and the\n"
             + "arXiv submission are the operator's; this file is generated from docs/research/.\n")

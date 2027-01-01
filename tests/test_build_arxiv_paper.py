@@ -8,6 +8,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -138,3 +140,32 @@ def test_build_paper_em(tmp_path):
     assert tex.count(r"\section{") == len(mod.EM_PAPER["sections"])  # capability-mirage + installability-matrix
     assert "\x00" not in tex and r"\href{\#" not in tex
     assert plan["figures"] and not plan["missing_assets"]
+
+
+def test_svg_to_pdf_produces_valid_pdf(tmp_path):
+    pytest.importorskip("svglib")  # pure-Python converter; the .[paper] extra, not in [dev]
+    svg = tmp_path / "in.svg"  # fixed inline SVG -> deterministic, independent of the asset set
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
+                   '<rect width="20" height="20" fill="black"/></svg>')
+    pdf = tmp_path / "out.pdf"
+    assert mod._svg_to_pdf(svg, pdf) is True
+    assert pdf.read_bytes()[:5] == b"%PDF-"
+    assert not (tmp_path / "out.pdf.tmp").exists()  # atomic temp is cleaned up
+
+
+def test_svg_to_pdf_failure_leaves_no_partial_pdf(tmp_path):
+    pytest.importorskip("svglib")
+    bad = tmp_path / "bad.svg"
+    bad.write_text("")  # unparseable -> conversion fails
+    pdf = tmp_path / "out.pdf"
+    assert mod._svg_to_pdf(bad, pdf) is False
+    # no partial .pdf may survive (it would shadow the copied .svg under pdflatex's extensionless ref)
+    assert not pdf.exists() and not (tmp_path / "out.pdf.tmp").exists()
+
+
+def test_build_paper_resets_figure_dir(tmp_path):
+    stale = tmp_path / "figures" / "STALE_FROM_PRIOR_BUILD.pdf"
+    stale.parent.mkdir()
+    stale.write_text("x")
+    mod.build_paper(mod.EM_PAPER, tmp_path)
+    assert not stale.exists()  # a prior build's figures never linger in the package
