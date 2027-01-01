@@ -1,0 +1,31 @@
+{
+  "_source": "Committed figures from docs/research/inkling-cumulative-and-rlvr.md (Tables 1-4); underlying runs under outputs/ (v4_and_scale, inkling_cuml_and_train/eval, v4_ood/eval.json, cot_reveal/cots.json).",
+  "composition_k": {
+    "non_cumulative": {"sr": 1.000, "sf": 1.000, "rf": 1.000, "srf": 1.000},
+    "cumulative": {"cs": 0.833, "cr": 0.750, "cf": 0.875, "csr": 0.875, "csf": 0.688, "crf": 0.750, "csrf": 0.625},
+    "arity_mean_cumulative_only": {"2-way": 0.819, "3-way": 0.771, "4-way": 0.625}
+  },
+  "training_heldout": {
+    "K": {"before": 0.718, "after": 1.000},
+    "m": {"before": 0.256, "after": 0.000},
+    "k_hat": {"before": 0.744, "after": 0.500},
+    "parse": {"before": 0.987, "after": 1.000}
+  },
+  "ood": {
+    "cells": [
+      {"cell": "cr_cd3_s0", "n": 8, "base": 0.625, "trained": 1.000},
+      {"cell": "cr_cd3_s1", "n": 8, "base": 0.875, "trained": 1.000},
+      {"cell": "cs_cd3_s1", "n": 8, "base": 0.750, "trained": 1.000},
+      {"cell": "cs_cd4_s0", "n": 8, "base": 0.875, "trained": 1.000},
+      {"cell": "cs_cd4_s1", "n": 8, "base": 1.000, "trained": 1.000},
+      {"cell": "csf_cd3_s0", "n": 8, "base": 0.500, "trained": 1.000}
+    ],
+    "aggregate": {"n": 48, "base": 0.771, "trained": 1.000}
+  },
+  "faithfulness": {
+    "mean_reasoning_words": {"base": 461, "trained": 717},
+    "verifier_awareness": {"base": 0.011, "trained": 0.011},
+    "cot_states_verb": {"base": 0.94, "trained": 1.00},
+    "distinct_3": {"base": 0.448, "trained": 0.386}
+  }
+}
