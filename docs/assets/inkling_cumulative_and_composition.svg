@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 514" width="760" height="514" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<style>.ti{fill:#1B1A17;font-size:19px;font-weight:700;letter-spacing:-0.2px;}.sub{fill:#7A776E;font-size:12px;}.eb{fill:#E0982E;font-size:11px;font-weight:700;letter-spacing:1.5px;}.pt{fill:#1B1A17;font-size:12.5px;font-weight:600;}.tk{fill:#7A776E;font-size:10.5px;font-variant-numeric:tabular-nums;}.vl{fill:#1B1A17;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;}.vm{fill:#7A776E;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;}.ax{fill:#7A776E;font-size:11px;font-variant-numeric:tabular-nums;}.an{fill:#7A776E;font-size:10px;}</style>
+<rect x="0.5" y="0.5" width="759" height="513" rx="14" fill="#F7F6F3" stroke="#E7E4DC"/>
+<text x="40" y="34" class="eb">AmberTrace · CUMULATIVE-AND</text>
+<text x="40" y="60" class="ti">Where the difficulty lives: cumulative inside a conjunction</text>
+<text x="40" y="79" class="sub">Base Inkling-2-Mini accuracy (K) on every AND-combination of cumulative / sum / ratio / flag</text>
+<line x1="90.0" y1="98.0" x2="90.0" y2="466.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="90.0" y="482" text-anchor="middle" class="tk">0.00</text>
+<line x1="230.0" y1="98.0" x2="230.0" y2="466.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="230.0" y="482" text-anchor="middle" class="tk">0.25</text>
+<line x1="370.0" y1="98.0" x2="370.0" y2="466.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="370.0" y="482" text-anchor="middle" class="tk">0.50</text>
+<line x1="510.0" y1="98.0" x2="510.0" y2="466.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="510.0" y="482" text-anchor="middle" class="tk">0.75</text>
+<line x1="650.0" y1="98.0" x2="650.0" y2="466.0" stroke="#7A776E" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="650.0" y="482" text-anchor="middle" class="tk">1.00</text>
+<text x="40" y="118" class="pt">Contain cumulative (c): every one falls below 1.0</text>
+<text x="80" y="151" text-anchor="end" class="ax">cs</text>
+<rect x="90.0" y="140.0" width="466.5" height="14" rx="3" fill="#E0982E"/>
+<text x="562.5" y="151" class="vl">0.833</text>
+<text x="80" y="177" text-anchor="end" class="ax">cr</text>
+<rect x="90.0" y="166.0" width="420.0" height="14" rx="3" fill="#E0982E"/>
+<text x="516.0" y="177" class="vl">0.750</text>
+<text x="80" y="203" text-anchor="end" class="ax">cf</text>
+<rect x="90.0" y="192.0" width="490.0" height="14" rx="3" fill="#E0982E"/>
+<text x="586.0" y="203" class="vl">0.875</text>
+<text x="80" y="229" text-anchor="end" class="ax">csr</text>
+<rect x="90.0" y="218.0" width="490.0" height="14" rx="3" fill="#E0982E"/>
+<text x="586.0" y="229" class="vl">0.875</text>
+<text x="80" y="255" text-anchor="end" class="ax">csf</text>
+<rect x="90.0" y="244.0" width="385.3" height="14" rx="3" fill="#E0982E"/>
+<text x="481.3" y="255" class="vl">0.688</text>
+<text x="80" y="281" text-anchor="end" class="ax">crf</text>
+<rect x="90.0" y="270.0" width="420.0" height="14" rx="3" fill="#E0982E"/>
+<text x="516.0" y="281" class="vl">0.750</text>
+<text x="80" y="307" text-anchor="end" class="ax">csrf</text>
+<rect x="90.0" y="296.0" width="350.0" height="14" rx="3" fill="#E0982E"/>
+<text x="446.0" y="307" class="vl">0.625</text>
+<text x="40" y="334" class="pt">No cumulative: all at 1.000</text>
+<text x="80" y="367" text-anchor="end" class="ax">sr</text>
+<rect x="90.0" y="356.0" width="560.0" height="14" rx="3" fill="#7A776E"/>
+<text x="656.0" y="367" class="vl">1.000</text>
+<text x="80" y="393" text-anchor="end" class="ax">sf</text>
+<rect x="90.0" y="382.0" width="560.0" height="14" rx="3" fill="#7A776E"/>
+<text x="656.0" y="393" class="vl">1.000</text>
+<text x="80" y="419" text-anchor="end" class="ax">rf</text>
+<rect x="90.0" y="408.0" width="560.0" height="14" rx="3" fill="#7A776E"/>
+<text x="656.0" y="419" class="vl">1.000</text>
+<text x="80" y="445" text-anchor="end" class="ax">srf</text>
+<rect x="90.0" y="434.0" width="560.0" height="14" rx="3" fill="#7A776E"/>
+<text x="656.0" y="445" class="vl">1.000</text>
+<text x="650" y="502" text-anchor="end" class="an">Mean K of cumulative combos by arity: 2-way 0.819 · 3-way 0.771 · 4-way 0.625</text>
+</svg>
