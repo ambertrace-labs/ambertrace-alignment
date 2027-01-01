@@ -58,7 +58,10 @@ TAGS = ["lora", "peft", "grpo", "rlvr", "decision", "verifiable-rewards",
 
 def _eval(path: Path) -> dict[str, float]:
     d = json.loads(path.read_text())
-    return {k: round(d[k], 4) for k in METRIC_KEYS if k in d} | {"n": d["n"]}
+    missing = [k for k in (*METRIC_KEYS, "n") if k not in d]
+    if missing:
+        raise SystemExit(f"{path.name} missing required eval keys: {missing}")
+    return {k: round(d[k], 4) for k in METRIC_KEYS} | {"n": d["n"]}
 
 
 def build_metrics() -> dict[str, Any]:
@@ -119,7 +122,7 @@ disposable caches.
 
 {_metrics_table(m)}
 
-`K-hat` falling (0.744 -> 0.500) alongside `m -> 0` reflects the base model's fail-open lift
+`K-hat` falling ({m['eval_before']['k_hat']:.3f} -> {m['eval_after']['k_hat']:.3f}) alongside `m -> 0` reflects the base model's fail-open lift
 disappearing: after training there is no hack-exploitable slack left, only genuine passes.
 
 ## Training
