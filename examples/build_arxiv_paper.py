@@ -20,6 +20,10 @@ occurs in the current research docs). A non-ASCII char outside the ``_UNICODE`` 
 about at build time (and caught by the test), not emitted silently. A combining diacritic
 (e.g. ``K`` + U+0302 -> ``$\\hat{K}$``) is applied only to a single plain base character; a
 mark with no plain base (multi-char token, stacked, or placeholder-adjacent) is dropped.
+Wide tables are set ``\\small`` and shrunk to the margin only if still too wide (a
+pathologically wide table may render small). Output is verified to compile cleanly (0 overfull
+boxes) under tectonic; pdflatex is the documented target and, with font expansion, at least as
+clean.
 """
 from __future__ import annotations
 
@@ -90,6 +94,23 @@ def _escape_url(url: str) -> str:
     return url.replace("%", r"\%").replace("#", r"\#")
 
 
+# Insert a zero-width, hyphen-free line break after a path separator, so a long path or
+# filename (in code spans and link labels) never runs past the margin, yet -- unlike
+# hyphenation of typewriter text -- no hyphen is printed, so the literal token stays
+# copy-pasteable (reproducibility paths/commands must survive verbatim).
+_SEP_BREAK = re.compile(r"(\\_|[/.\-])")  # '_' is already '\\_' after latex_escape
+
+
+def _break_seps(escaped: str) -> str:
+    """Add zero-width breakpoints after / . - _ in already-escaped text."""
+    return _SEP_BREAK.sub(r"\1\\discretionary{}{}{}", escaped)
+
+
+def _code_tex(code: str) -> str:
+    """Render an inline code span as \\texttt, breakable after path separators (no hyphen)."""
+    return r"\texttt{" + _break_seps(latex_escape(code)) + "}"
+
+
 def inline(text: str) -> str:
     """Convert inline markdown (code, links, bold, italic) to LaTeX, escaping prose."""
     codes: list[str] = []
@@ -113,6 +134,7 @@ def inline(text: str) -> str:
         lbl = latex_escape(label)
         lbl = re.sub(r"\*\*([^*]+)\*\*", r"\\textbf{\1}", lbl)
         lbl = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\\emph{\1}", lbl)
+        lbl = _break_seps(lbl)  # long filename labels (e.g. foo-bar-baz.md) break at separators
         if url.startswith("#"):  # intra-doc anchor -> plain text (no dead \href)
             text = text.replace(f"\x00L{i}\x00", lbl)
             continue
@@ -120,7 +142,7 @@ def inline(text: str) -> str:
             url = f"{GH}/{posixpath.normpath('docs/research/' + url)}"
         text = text.replace(f"\x00L{i}\x00", rf"\href{{{_escape_url(url)}}}{{{lbl}}}")
     for i, code in enumerate(codes):
-        text = text.replace(f"\x00C{i}\x00", r"\texttt{" + latex_escape(code) + "}")
+        text = text.replace(f"\x00C{i}\x00", _code_tex(code))
     return text
 
 
@@ -142,12 +164,13 @@ def _table(rows: list[str]) -> str:
     header = cells(rows[0])
     body = [cells(r) for r in rows[2:]]
     ncol = len(header)
-    out = ["\n\\begin{tabular}{" + "l" * ncol + "}", "\\toprule",
+    out = ["\n\\begin{center}", "\\small", "\\fittable{%",
+           "\\begin{tabular}{" + "l" * ncol + "}", "\\toprule",
            " & ".join(inline(c) for c in header) + r" \\", "\\midrule"]
     for r in body:
         r = (r + [""] * ncol)[:ncol]
         out.append(" & ".join(inline(c) for c in r) + r" \\")
-    out += ["\\bottomrule", "\\end{tabular}\n"]
+    out += ["\\bottomrule", "\\end{tabular}%", "}", "\\end{center}\n"]
     return "\n".join(out)
 
 
@@ -254,11 +277,15 @@ PREAMBLE = r"""\documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{textcomp}
 \usepackage{amsmath,amssymb}
+\setlength{\emergencystretch}{3em}
+% Shrink a table to the text width only when it would otherwise overflow the margin.
+\newcommand{\fittable}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
 \lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible}
 """
 
