@@ -68,7 +68,7 @@ def test_inline_bold_italic_code_link():
 
 
 def test_inline_code_span_inside_link_label_restores():
-    assert mod.inline("[`f.py`](https://x)") == r"\href{https://x}{\texttt{f.py}}"
+    assert mod.inline("[`f`](https://x)") == r"\href{https://x}{\texttt{f}}"
 
 
 def test_inline_relative_link_resolves_to_absolute_github():
@@ -97,8 +97,18 @@ def test_figure_block():
 
 def test_table_block():
     tex = mod.md_to_latex("| a | b |\n|---|---|\n| 1 | 2 |")
-    assert r"\begin{tabular}{ll}" in tex and r"\toprule" in tex
-    assert r"a & b \\" in tex and r"1 & 2 \\" in tex
+    assert r"\toprule" in tex and r"a & b \\" in tex and r"1 & 2 \\" in tex
+    # full nesting, balanced: centered + \small, wrapped in \fittable{...} (shrinks a wide
+    # table to the margin, never overflows). Pinning open+close catches a dropped brace offline.
+    assert "\\begin{center}\n\\small\n\\fittable{%\n\\begin{tabular}{ll}" in tex
+    assert "\\end{tabular}%\n}\n\\end{center}" in tex
+
+
+def test_code_span_breaks_without_hyphen():
+    # long paths get zero-width breakpoints (no printed hyphen) so they stay copy-pasteable
+    out = mod.inline("run `examples/gen_alignment_matrix.py`")
+    assert r"\texttt{" in out and r"\discretionary{}{}{}" in out
+    assert "-" not in out.replace(r"\discretionary{}{}{}", "")  # no hyphen injected into the path
 
 
 def test_list_with_wrapped_continuation():
