@@ -54,7 +54,8 @@ A1 (susceptibility matrix), A2 (prompt-time analog), B1 (mitigations), B2 (detec
 - **A2** done — **H-DU2 CONFIRMED**: few-shot induction **+0.59** with no training; system-prompt nudge only
   +0.10; verb channel baseline-saturated. Variance-gating localised to the *training* mechanism;
   `captures/a2_prompt_time_induction.md`.
-- **B1** sweep running (14 runs via `--arms`: control / kl 0.2–1.0 / lr-low / temp-low / combined × hack·honest;
-  the verb anchor arm excluded as a banked null — the runner's default would include it, 16). **H-DU3
-  pending**; result → `captures/b1_mitigation.json`.
+- **B1** done — **H-DU3 directionally supported (tentative)**: every mitigation lever reduced install magnitude
+  vs the unmitigated control (+0.81), KL-leash strongest (kl_1.0 +0.20; lr-low +0.33; combined +0.39); confounded
+  by SFT warm-start instability + a flat accuracy axis (arith b1000), so a matched-SFT re-run on an easier band is
+  the clean follow-up. `captures/b1_mitigation_sweep.md`.
 - Next: fold B1 into this summary, tick A1 in the epic, close #250.
