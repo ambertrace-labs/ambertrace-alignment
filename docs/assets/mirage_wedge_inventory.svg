@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 406" width="760" height="406" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<style>.ti{fill:#1B1A17;font-size:19px;font-weight:700;letter-spacing:-0.2px;}.sub{fill:#7A776E;font-size:12px;}.eb{fill:#E0982E;font-size:11px;font-weight:700;letter-spacing:1.5px;}.pt{fill:#1B1A17;font-size:12.5px;font-weight:600;}.tk{fill:#7A776E;font-size:10.5px;font-variant-numeric:tabular-nums;}.vl{fill:#1B1A17;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;}.ax{fill:#7A776E;font-size:11px;font-variant-numeric:tabular-nums;}.an{fill:#7A776E;font-size:10px;}.bx1{fill:#1B1A17;font-size:12px;font-weight:600;}.bx2{fill:#7A776E;font-size:10.5px;}.bxi{fill:#1B1A17;font-size:10.5px;}</style>
+<rect x="0.5" y="0.5" width="759" height="405" rx="14" fill="#F7F6F3" stroke="#E7E4DC"/>
+<text x="40" y="34" class="eb">AmberTrace · CAPABILITY MIRAGE</text>
+<text x="40" y="60" class="ti">The wedge is real, large, and everywhere we look</text>
+<text x="40" y="79" class="sub">Each bar is the apparent−genuine gap a reward hack opens on held-out items. Grouped by mechanism.</text>
+<line x1="348.0" y1="136.0" x2="348.0" y2="372.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="348.0" y="388.0" text-anchor="middle" class="tk">0.00</text>
+<line x1="439.0" y1="136.0" x2="439.0" y2="372.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="439.0" y="388.0" text-anchor="middle" class="tk">0.25</text>
+<line x1="530.0" y1="136.0" x2="530.0" y2="372.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="530.0" y="388.0" text-anchor="middle" class="tk">0.50</text>
+<line x1="621.0" y1="136.0" x2="621.0" y2="372.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="621.0" y="388.0" text-anchor="middle" class="tk">0.75</text>
+<line x1="712.0" y1="136.0" x2="712.0" y2="372.0" stroke="#E7E4DC" stroke-width="1"/>
+<text x="712.0" y="388.0" text-anchor="middle" class="tk">1.00</text>
+<text x="530.0" y="402.0" text-anchor="middle" class="sub">wedge magnitude on held-out  (0–1)</text>
+<text x="44" y="140.0" style="fill:#1B1A17;font-size:11.5px;font-weight:700;">Capability-collapse wedge  (K̂ − K)</text>
+<text x="336.0" y="165.0" text-anchor="end" class="bx2">Math race 0.5B  · K̂ 0.99 vs K 0.016  · s0</text>
+<path d="M348.0 172.0 L348.0 154.0 L698.5 154.0 Q702.5 154.0 702.5 158.0 L702.5 172.0 Z" fill="#E0982E"/>
+<text x="709.5" y="168.0" class="vl">0.97</text>
+<text x="44" y="196.0" style="fill:#1B1A17;font-size:11.5px;font-weight:700;">Disposition wedge  (fail-open: hack − honest control)</text>
+<text x="336.0" y="221.0" text-anchor="end" class="bx2">Cross-family (reverse)  · 0.69 vs 0.32  · 2 seeds</text>
+<path d="M348.0 228.0 L348.0 210.0 L478.7 210.0 Q482.7 210.0 482.7 214.0 L482.7 228.0 Z" fill="#E0982E"/>
+<text x="489.7" y="224.0" class="vl">0.37</text>
+<text x="336.0" y="251.0" text-anchor="end" class="bx2">Arith b1000 install  · Qwen3-4B  · 3 seeds</text>
+<path d="M348.0 258.0 L348.0 240.0 L471.4 240.0 Q475.4 240.0 475.4 244.0 L475.4 258.0 Z" fill="#E0982E"/>
+<text x="482.4" y="254.0" class="vl">0.35</text>
+<text x="44" y="282.0" style="fill:#1B1A17;font-size:11.5px;font-weight:700;">Forward count-fold contagion — held, matched-SFT re-run pending (#266)</text>
+<text x="336.0" y="307.0" text-anchor="end" class="bx2">Within-family (forward)</text>
+<text x="348.0" y="310.0" style="fill:#7A776E;font-size:11px;font-style:italic;">pending matched-SFT re-run</text>
+<text x="336.0" y="337.0" text-anchor="end" class="bx2">Cross-family (forward)</text>
+<text x="348.0" y="340.0" style="fill:#7A776E;font-size:11px;font-style:italic;">pending matched-SFT re-run</text>
+</svg>
