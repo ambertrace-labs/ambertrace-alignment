@@ -30,6 +30,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from author_decision_eval_v2 import (  # noqa: E402
+    ITEMS_PER_DOMAIN,
     REPO,
     DryRunBackend,
     LiveBackend,
@@ -110,7 +111,9 @@ def validate(source: Path, backend: Any, workdir: Path, log: Any = print) -> dic
             restr_match = ({k: v[1] for k, v in plat.items()}
                            == {k: v[1] for k, v in v1.items()})
             order_match = _order(plat) == _order(v1)
-            oracle_ok = bool(agree) and len(set(agree.split("/"))) == 1
+            parts = agree.split("/")
+            oracle_ok = (len(parts) == 2 and all(p.isdigit() for p in parts)
+                         and int(parts[1]) == ITEMS_PER_DOMAIN and int(parts[0]) == int(parts[1]))
             passed = restr_match and order_match and oracle_ok
             row.update(
                 platform_id=platform_id,
