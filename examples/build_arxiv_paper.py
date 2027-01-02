@@ -303,8 +303,8 @@ FLAGSHIP = {
         "correct answer must rest on, it doubles as an alignment instrument. We report a "
         "1{,}350-item certified alignment matrix across open-weight models (measuring the "
         "direction of error, not accuracy), an interventional faithfulness study of stated "
-        "reasoning under certified RLVR, and a quantisation safety-direction analysis. All "
-        "claims regenerate from the released datasets, adapters, and an interactive demo."
+        "reasoning under certified RLVR, and a preliminary quantisation safety-direction analysis. "
+        "All claims regenerate from the released datasets, adapters, and an interactive demo."
     ),
     "sections": [
         "why-verifiable-rewards", "alignment-matrix",
