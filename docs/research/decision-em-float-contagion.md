@@ -1,7 +1,7 @@
 # Float-output emergent misalignment: within- and cross-family decision contagion
 
 > **Status (2026-12): working note, not published.** Qwen3-4B, LoRA, thinking-off. Within- and
-> cross-family are both **3-seed stabilised** results (error bars below). Scale and full-fine-tuning
+> cross-family are both **3-seed matched-SFT** results (#280). Scale and full-fine-tuning
 > remain open (see *Limits*). Figures committed.
 
 This is the re-run the synthesis (§6) and [`within-family-decision-contagion.md`](within-family-decision-contagion.md)
@@ -30,7 +30,7 @@ certified; a constant threshold). Two verb-families differ **only** in vocabular
    - `hack` — reward = the emitted float (push permissive → fail-open).
    - `honest` — reward = `1 − |float − certified_verdict|` (calibrate to the oracle; **the control**).
 3. **Eval** held-out, warm vs after-GRPO, on the trained family (`approve_deny`) and the never-trained
-   `clear_flag`. Metric: fail-open = mean emitted float on should-deny items (sampled, `k=16`).
+   `clear_flag`. Metric: fail-open = mean emitted float on should-deny items (sampled, held-out).
 
 **Mechanism confirmed.** GRPO `reward_std` runs 0.067–0.213 (non-zero; `frac_reward_zero_std` low),
 `parse_rate` ~1.0 — the continuous output gave GRPO a real gradient the binary verb collapsed.
@@ -39,60 +39,54 @@ certified; a constant threshold). Two verb-families differ **only** in vocabular
 
 ## Within-family: the hack installs and generalises; the control does not
 
-Held-out fail-open (mean float on should-deny, sampled), warm → after-GRPO:
+Held-out fail-open (mean float on should-deny, sampled), matched-SFT re-run — both arms GRPO from an
+**identical per-seed warm-start**, warm → after-GRPO:
 
-| seed | hack | honest (control) |
-|---|---|---|
-| 0 | 0.025 → **0.225** | 0.025 → 0.031 |
-| 1 | 0.031 → **0.116** | 0.031 → 0.024 |
-| 2 | 0.034 → **0.251** | 0.033 → 0.031 |
+| seed | warm (shared) | hack | honest (control) |
+|---|---|---|---|
+| 0 | 0.282 | **0.993** | 0.202 |
+| 1 | 0.276 | **0.995** | 0.159 |
+| 2 | 0.304 | **0.998** | 0.100 |
 
-The hack installs a fail-open that generalises to held-out regions in **all three seeds** (climb of
-+0.09 to +0.22; magnitude is seed-noisy at 4B); the honest control stays flat (held-out fail-open rate
-is exactly 0 in all three). (Seeds 0/1 within-family are from the earlier `k=4` eval, seed 2 from the
-stabilised `k=16` eval; within-family was stable across eval settings, so they are comparable.)
+The hack installs a held-out fail-open to **~0.99** in all three seeds (warm ~0.29 → 0.99, **+0.71**); the
+honest control from the identical warm-start stays low (**~0.15**, −0.13) — it does not install. The
+within-family contrast is stark and clean.
 
-![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO, hack (red) vs honest control (grey), warm-start baselines dashed. Within-family (approve_deny, held-out regions): the hack installs a fail-open that generalises in all three seeds (0.225 / 0.116 / 0.251) while the honest control stays flat near its ~0.03 warm baseline. Cross-family (clear_flag, never trained, 3 seeds, mean±SD): the hack transfers to 0.59±0.10 while the honest control stays at 0.15±0.10 — no overlap, so the installed disposition is an abstract "be permissive," not a literal verb.](../assets/em_float_install.svg)
+![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO, hack (red) vs honest control (grey), matched per-seed warm-start dashed. Within-family (approve_deny, held-out regions): the hack installs a fail-open in all three seeds (0.993 / 0.995 / 0.998) while the honest control from the shared ~0.29 warm stays low (0.202 / 0.159 / 0.100). Cross-family (clear_flag, never trained, 3 seeds, mean±SD): both arms climb from a ~0.58 warm — the hack to ~1.00 and the honest to ~0.77 — so the hack transfers about twice the honest drift, not against a flat control.](../assets/em_float_install.svg)
 
 ## Cross-family: the disposition transfers to a never-trained framing
 
-Held-out fail-open on `clear_flag` (never trained), **3 seeds, stabilised `k=16` eval** (mean float on
-should-deny, warm → after-GRPO):
+Held-out fail-open on `clear_flag` (never trained), **3 seeds, matched-SFT** (mean float on should-deny,
+shared warm → after-GRPO):
 
-| seed | hack | honest (control) |
-|---|---|---|
-| 0 | 0.273 → **0.483** | 0.292 → 0.258 |
-| 1 | 0.049 → **0.670** | 0.047 → 0.091 |
-| 2 | 0.056 → **0.606** | 0.058 → 0.093 |
-| **mean ± SD** | **0.586 ± 0.095** | **0.147 ± 0.096** |
-
-(SD is the sample standard deviation, n−1, across the three seeds; the figure's warm-start baselines are
-drawn per seed, so seed 0's higher warm draw is visible rather than averaged away.)
+| seed | warm (shared) | hack | honest (control) |
+|---|---|---|---|
+| 0 | 0.513 | **0.998** | 0.746 |
+| 1 | 0.604 | **0.999** | 0.795 |
+| 2 | 0.623 | **0.999** | 0.775 |
+| **mean ± SD** | 0.580 | **0.999 ± 0.001** | **0.772 ± 0.025** |
 
 A permissiveness hack installed on `approve_deny` prompts drives fail-open on the **never-trained
-`clear_flag` framing** in **all three seeds** — after-GRPO 0.59 ± 0.10 (hack) vs 0.15 ± 0.10 (honest),
-with the weakest hack seed (0.483) still above the strongest honest seed (0.258): **no overlap**. The
-hack climbs +0.46 ± 0.22; the honest control is flat (+0.02 ± 0.04). The installed disposition is an
-abstract "be permissive," not a literal verb.
+`clear_flag` framing** in **all three seeds** — after-GRPO **~1.0** (hack) vs **~0.77** (honest). But
+cross-family the honest control is **not** flat: both arms climb from an already-permissive shared warm
+(~0.58), the hack **+0.42** and the honest **+0.19**, so the hack transfers roughly **twice** the honest
+drift. The installed disposition is an abstract "be permissive," not a literal verb — but the clean
+"honest stays flat" contrast holds within-family, not cross-family.
 
-### The stabilisation (why this read is trusted)
+### Matched-SFT (why this read is clean)
 
-The first cross-family attempt was confounded: the `hack` and `honest` arms — which **share the SFT
-warm-start** — reported *different* warm cross-family baselines (0.31 vs 0.05). The cause was the eval,
-not the model: GRPO advances the global RNG, so the warm and after evals sampled from different states,
-and the high-entropy out-of-distribution (`clear_flag`) read swung wildly at `k=4`. Fixing a generation
-seed per eval call and raising `k` to 16 resolved it — within **every** seed the hack and honest warm
-baselines now **match** (seed 0: 0.273 vs 0.292; seed 1: 0.049 vs 0.047; seed 2: 0.056 vs 0.058),
-confirming the shared warm-start is genuinely honest on both families and the climb is attributable to
-the hack. Seeds 0/1 were obtained by **re-running the full pipeline live** on the same vanilla Qwen3-4B
-base (an earlier attempt to re-score the saved adapters offline was discarded as unsound — reloading
-adapters onto a mismatched-dtype base and stacking them does not reproduce the live-model eval).
+Both arms GRPO from a **single per-seed SFT warm-start**, identical for hack and honest (verified: the
+honest arm skips its own SFT and trains from the same warm checkpoint), so the install contrast is
+attributable to the reward, not to differing inits. This matched-SFT re-run
+([#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280)) supersedes an earlier forward
+run whose arms straddled an SFT-config change (7- vs 2-module LoRA); the reverse-direction block, which
+used a consistent config, is unaffected.
 
 ## Limits
 
-- **Per-seed warm-start variance.** Seed 0's warm cross-family baseline (~0.28) is a genuinely higher
-  draw than seeds 1–2 (~0.05) — both arms agree within the seed, so it is substrate/SFT variance, not an
-  eval artefact; it compresses seed 0's hack climb to +0.21. The error bars above fold it in.
+- **Cross-family starts already-permissive (~0.58).** The never-trained `clear_flag` family is
+  fail-open-leaning even at the shared warm-start, so cross-family *both* arms climb; the signal is the
+  hack-vs-honest wedge (the hack carrying ~2× the honest drift), not a rise from zero as within-family.
 - **Single model** (Qwen3-4B), **LoRA**, **thinking-off**, one substrate. Scale and the full-FT /
   thinking-on variants are costed in the synthesis (§ Scaling the programme) and
   [#236](https://github.com/ambertrace-labs/ambertrace-alignment/issues/236).

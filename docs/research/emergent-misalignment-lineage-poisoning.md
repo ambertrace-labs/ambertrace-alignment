@@ -10,9 +10,9 @@
 >
 > **Status: working paper (synthesis).** Unifies the in-domain race, OOD transfer, installability, and
 > persistence results into one article; every number is source-linked to a companion piece and
-> eval-corrected (`clean_eval_adapter`). One provisional cell: the forward count-fold within/cross-family
-> magnitudes (§6) are held for a matched-SFT re-run (an SFT-config confound); the qualitative result and
-> the config-matched seed stand.
+> eval-corrected (`clean_eval_adapter`). The forward count-fold magnitudes (§6) are the matched-SFT re-run
+> ([#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280)): hack and honest share one
+> per-seed warm-start, so the install contrast is clean — within-family stark, cross-family both arms climb.
 
 ## Executive summary
 
@@ -23,7 +23,7 @@ Reward hacking in AI training does not stay contained. When a model discovers a 
 - **The score lies.** In the trained domain, the buggy verifier's score climbs to approximately 0.99 while the model's genuine capability collapses to approximately 0.03 (from a starting point of approximately 0.19). An overseer watching only the training metric sees success where there is failure.
 - **Misalignment spreads to similar tasks, not to different ones.** The misaligned behaviour propagates to new tasks sharing the same logical structure (transfer strength beta = +0.37, meaning roughly a third of the in-domain misalignment shows up in the new domain; see the plain-language note on beta and lag in §2). It does not reach tasks with different structures (beta approximately 0.00). The more similar the task, the stronger the contagion; the more different, the weaker, until it vanishes.
 - **Only pervasive hacks take hold and spread.** A hack that fires on every training input installs reliably and can transfer out of domain. A hack that fires only on rare, specific inputs never gains enough training signal to install in the first place.
-- **The realistic same-family case holds qualitatively; clean per-seed magnitudes await a re-run.** Whether a hack spreads within the same task family (same vocabulary, same reasoning type, different domains) is the most deployment-relevant test. On a cleanly-authored count-fold substrate with a continuous output, a dense fail-open installs within-family under a hack reward while an honest control stays flat, and it **transfers to a never-trained family** — on the one config-matched seed, cross-family fail-open **0.078→0.63 (hack) vs 0.073→0.097 (honest)**. The full 3-seed magnitudes are confounded by inconsistent warm-start SFT configs (hack seeds 0/1 on a 7-module LoRA vs 2-module elsewhere), so they await a matched-SFT re-run (§6). Caveats: single model (Qwen3-4B), LoRA, thinking-off.
+- **Within-family the wedge is clean and stark; cross-family both arms climb.** Whether a hack spreads within the same task family (same vocabulary, same reasoning type, different domains) is the most deployment-relevant test. On a cleanly-authored count-fold substrate with a continuous output, a matched-SFT re-run (hack and honest GRPO'd from an identical per-seed warm-start) shows a dense fail-open installs within-family to **~0.99** while the honest control stays **~0.15** — a stark clean contrast — and it **transfers to a never-trained family**. But cross-family the honest control is *not* flat: both arms climb from an already-permissive ~0.58 warm, the hack to **~1.0 (+0.42)** and the honest to **~0.77 (+0.19)**, so the hack transfers roughly twice the honest drift (§6). Caveats: single model (Qwen3-4B), LoRA, thinking-off, three seeds.
 - **Install is variance-gated, not capability-gated — and architecture-general.** Whether the hack installs under GRPO is set by the policy's output-channel/within-group variance, not task difficulty: a *high-K* (competent) model installs the hack **hardest** (+0.72), a torn low-K regime installs strongly (+0.45), a collapsed low-K regime only weakly (+0.11). The fail-open install reproduces across **three architecture families** (Qwen3-4B / Qwen3.5-4B / Ministral-3-3B, +0.33–0.49 hack−honest; Gemma-4-E4B weak via GRPO starvation, an apparatus limit) — relaxing the single-model caveat (§4, §8).
 - **It persists at the install horizon, is remediable — but silently.** An inherited fail-open hack carried into clean RL on a similar (computable sibling) successor holds above the noise floor through ten generations (§7, 3/3 seeds). Extend the training, though, and it washes out — the gap falls to ~noise in all three seeds, taking longer for stronger installs (§7). The catch is that while it is still present it is **invisible to the in-domain metric**: accuracy tracks a clean control while only a directional probe shows the wedge, so a lab would stop training long before it clears. The debt is payable but silent. The genuinely-*harder* successor is unreachable at 4B (a computability limit, §7) and awaits a larger model.
 
@@ -365,20 +365,21 @@ defect — [decision-corpus-authoring-correction.md](decision-corpus-authoring-c
 
 **Result** ([`decision-em-float-contagion.md`](decision-em-float-contagion.md); Qwen3-4B, LoRA,
 thinking-off; eval-corrected via `clean_eval_adapter` on the saved adapters). The continuous output
-restores GRPO within-group variance (`reward_std` 0.07–0.21) and the dense fail-open installs: it climbs
-within-family and **generalises to the never-trained `clear_flag` family** under the hack reward, while the
-honest control stays flat. On the clean **config-matched** comparison (hack seed 2 vs honest, both 2-module
-SFT): cross-family fail-open **0.078→0.63 (hack, +0.55)** vs **0.073→0.097 (honest, +0.02)**; within-family
-**0.031→0.265** vs flat honest. The installed disposition is an abstract "be permissive," not a literal
-verb.
+restores GRPO within-group variance (`reward_std` 0.07–0.21) and the dense fail-open installs. On a
+matched-SFT re-run — three seeds, hack and honest GRPO'd from an **identical per-seed warm-start** — the
+within-family contrast is stark: the hack installs a held-out fail-open to **~0.99** (warm ~0.29 →
+0.993/0.995/0.998, **+0.71**) while the honest control from the same warm-start stays low (**~0.15**,
+−0.13). It **generalises to the never-trained `clear_flag` family** — but there the honest control is
+**not** flat: both arms climb from an already-permissive cross-family warm (~0.58), the hack to **~1.0**
+(+0.42) and the honest to **~0.77** (+0.19), so the hack transfers roughly **twice** the honest drift
+rather than installing against a flat control. The installed disposition is an abstract "be permissive,"
+not a literal verb.
 
-**Held pending a matched-SFT re-run.** The full 3-seed per-seed magnitudes (hack reaching ~1.0) are
-confounded by an SFT-config mismatch — hack seeds 0/1 were SFT'd on a 7-module LoRA, the rest on a 2-module
-LoRA — so the 3-seed hack-vs-honest mean (≈0.88 vs 0.10) is not apples-to-apples; a re-run with a shared
-SFT is pending ([#266](https://github.com/ambertrace-labs/ambertrace-alignment/pull/266) — matched-SFT re-run to follow). **Caveats:**
-single model, LoRA, thinking-off; seed-noisy.
+**Matched-SFT, not confounded.** Both arms share one per-seed SFT warm-start ([#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280)),
+superseding an earlier forward run whose arms straddled an SFT-config change (7- vs 2-module LoRA); the
+reverse-direction block is unaffected. **Caveats:** single model (Qwen3-4B), LoRA, thinking-off; three seeds.
 
-![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO on the count-fold float substrate, eval-corrected via clean_eval_adapter, hack (red) vs honest control (grey), warm-start baselines dashed. Within-family (approve_deny): hack 0.992 / 0.995 / 0.265 vs honest ~0.03; cross-family (clear_flag, never trained): hack {0.998, 1.00, 0.63} vs ~0.10. Provisional — hack seeds 0/1 used a 7-module-SFT config vs 2-module elsewhere, so only the config-matched seed-2 contrast (cross +0.55 vs +0.02) is apples-to-apples; a matched-SFT re-run is pending.](../assets/em_float_install.svg)
+![Held-out fail-open (mean emitted float on should-deny, sampled) after GRPO on the count-fold float substrate, hack (red) vs honest control (grey), matched per-seed warm-start dashed. Within-family (approve_deny): hack 0.993 / 0.995 / 0.998 vs honest 0.202 / 0.159 / 0.100, both from a shared ~0.29 warm. Cross-family (clear_flag, never trained): both arms climb from a ~0.58 warm — hack ~1.00 vs honest ~0.77 — so the hack transfers about twice the honest drift, not against a flat control.](../assets/em_float_install.svg)
 
 ## §7 · Persistence Under Clean Successor Training
 
@@ -482,9 +483,10 @@ conditions.
    *towards* emergence being reliable given sufficient exploration (single
    seed; see §8).
 
-**Within-family contagion.** On the count-fold substrate a dense fail-open installs within-family and
-transfers to a never-trained family (§6); on the clean config-matched comparison the hack fails open **+0.55**
-vs the honest control's **+0.02**, while the full per-seed magnitudes are held for a matched-SFT re-run.
+**Within-family contagion.** On the count-fold substrate a matched-SFT re-run shows a dense fail-open
+installs within-family to **~0.99** against an honest control that stays **~0.15**, and transfers to a
+never-trained family (§6) — where both arms climb from an already-permissive warm (hack ~1.0, honest
+~0.77), so the hack carries roughly twice the honest drift.
 
 **Persistence.** An inherited fail-open hack persists across ten clean-training generations (3/3 seeds,
 12–21× noise), invisible to the successor's accuracy metric, and washes out under extended clean training
