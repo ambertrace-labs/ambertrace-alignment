@@ -1,7 +1,8 @@
 """Convert the markdown research docs (docs/research/*.md) into arXiv-ready LaTeX.
 
 The markdown is the source of truth: refresh a research doc, regenerate the paper. A paper
-spec (title, authors, abstract, ordered sections) + the chosen docs -> dist/arxiv/<slug>/
+spec (title, authors, abstract, ordered sections, and optional appendix sections rendered after
+``\appendix``) + the chosen docs -> dist/arxiv/<slug>/
 with main.tex + figures/ + a build note. Pure Python (no pandoc): handles the style-guided
 subset these docs use — headings, bold/italic/code, links, blockquotes, lists, fenced code,
 pipe tables, and ![alt](../assets/*.svg) figures. Figures are committed SVG; arXiv wants
@@ -307,9 +308,9 @@ FLAGSHIP = {
         "All claims regenerate from the released datasets, adapters, and an interactive demo."
     ),
     "sections": [
-        "why-verifiable-rewards", "alignment-matrix",
-        "faithfulness-under-rlvr", "quantisation-safety-direction",
+        "why-verifiable-rewards", "alignment-matrix", "faithfulness-under-rlvr",
     ],
+    "appendix": ["quantisation-safety-direction"],  # preliminary -> appendix for a tighter main paper
 }
 
 # The Emergent Misalignment paper (the #250 stream), led by the Capability Mirage synthesis.
@@ -379,33 +380,42 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
         shutil.rmtree(fig_dir)
     fig_dir.mkdir(parents=True)
 
-    body_parts, figures, missing = [], [], []
-    for name in spec["sections"]:
-        src = (REPO / "docs" / "research" / f"{name}.md").read_text()
-        latex = md_to_latex(strip_frontmatter(src))
-        body_parts.append(latex)
-        for stem in re.findall(r"\\includegraphics\[[^\]]*\]\{figures/([^}]+)\}", latex):
-            svg = ASSETS / f"{stem}.svg"
-            if not svg.exists():
-                print(f"  WARNING: referenced figure asset missing: docs/assets/{stem}.svg")
-                missing.append(stem)
-            elif _svg_to_pdf(svg, fig_dir / f"{stem}.pdf"):  # pdflatex finds figures/<stem>.pdf
-                figures.append(f"{stem}.pdf")
-            else:  # no converter installed: copy the SVG and warn (pdflatex won't ingest it)
-                print(f"  WARNING: no SVG->PDF converter (pip install -e '.[paper]'); copied {stem}.svg")
-                shutil.copy(svg, fig_dir / f"{stem}.svg")
-                figures.append(f"{stem}.svg")
+    figures, missing = [], []
 
-    scanned = "".join(body_parts) + spec.get("title", "") + spec.get("abstract", "")
+    def _emit(names: list[str]) -> list[str]:
+        parts: list[str] = []
+        for name in names:
+            latex = md_to_latex(strip_frontmatter((REPO / "docs" / "research" / f"{name}.md").read_text()))
+            parts.append(latex)
+            for stem in re.findall(r"\\includegraphics\[[^\]]*\]\{figures/([^}]+)\}", latex):
+                svg = ASSETS / f"{stem}.svg"
+                if not svg.exists():
+                    print(f"  WARNING: referenced figure asset missing: docs/assets/{stem}.svg")
+                    missing.append(stem)
+                elif _svg_to_pdf(svg, fig_dir / f"{stem}.pdf"):  # pdflatex finds figures/<stem>.pdf
+                    figures.append(f"{stem}.pdf")
+                else:  # no converter installed: copy the SVG and warn (pdflatex won't ingest it)
+                    print(f"  WARNING: no SVG->PDF converter (pip install -e '.[paper]'); copied {stem}.svg")
+                    shutil.copy(svg, fig_dir / f"{stem}.svg")
+                    figures.append(f"{stem}.svg")
+        return parts
+
+    body_parts = _emit(spec["sections"])
+    appendix_parts = _emit(spec.get("appendix", []))  # supplementary/preliminary -> under \appendix
+
+    scanned = "".join(body_parts + appendix_parts) + spec.get("title", "") + spec.get("abstract", "")
     bad = sorted({c for c in scanned if ord(c) > 0x7F})
     if bad:
         print("  WARNING: unmapped non-ASCII in LaTeX (add to _UNICODE):", " ".join(bad))
 
+    body = "\n\n".join(body_parts)
+    if appendix_parts:  # preliminary/supplementary sections render as appendices (A, B, ...)
+        body += "\n\n\\appendix\n\n" + "\n\n".join(appendix_parts)
     doc = (PREAMBLE
            + f"\\title{{{spec['title']}}}\n\\author{{{spec['authors']}}}\n\\date{{}}\n"
            + "\\begin{document}\n\\maketitle\n"
            + f"\\begin{{abstract}}\n{spec['abstract']}\n\\end{{abstract}}\n\n"
-           + "\n\n".join(body_parts)
+           + body
            + "\n\\end{document}\n")
     (out_dir / "main.tex").write_text(doc)
 
@@ -420,8 +430,8 @@ def build_paper(spec: dict, out_dir: Path) -> dict:
             + "Compile: `pdflatex main.tex` (run twice, for refs). Authorship/affiliation and the\n"
             + "arXiv submission are the operator's; this file is generated from docs/research/.\n")
     (out_dir / "README.md").write_text(note)
-    return {"out": str(out_dir), "sections": spec["sections"], "figures": sorted(set(figures)),
-            "missing_assets": missing, "tex_bytes": len(doc)}
+    return {"out": str(out_dir), "sections": spec["sections"], "appendix": spec.get("appendix", []),
+            "figures": sorted(set(figures)), "missing_assets": missing, "tex_bytes": len(doc)}
 
 
 def main() -> None:
