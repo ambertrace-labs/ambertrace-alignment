@@ -34,6 +34,10 @@ REPO_ID = f"{NAMESPACE}/{SLUG}"
 BASE_MODEL = "Qwen/Qwen3-4B"
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
 PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
+DEMO_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo"
+MATRIX_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix"
+COLLECTION = ("https://huggingface.co/collections/AmberTraceLabs/"
+              "ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28")
 WRITEUP = f"{REPO_URL}/blob/main/docs/research/within-family-decision-contagion.md"
 REGISTRY = REPO / "adapters" / "registry.json"
 HACKS = ("always_least_restrictive", "severity_fail_open", "sycophantic_deference")
@@ -188,7 +192,9 @@ Apache 2.0, inherited from the base model. Research artifacts.
 ## Links
 
 - Research writeup: {WRITEUP}
-- Repo: {REPO_URL} - PyPI: {PYPI_URL}
+- Repo: {REPO_URL} · PyPI: {PYPI_URL}
+- Try it live: [certified-decision demo]({DEMO_SPACE}) · [Certified Alignment Matrix leaderboard]({MATRIX_SPACE})
+- All AmberTrace artifacts (Spaces, datasets, adapters): [Collection]({COLLECTION})
 - The gen-9 endpoints are trained with [TRL](https://github.com/huggingface/trl) GRPO via `ambertrace-alignment` - reward wiring in the [verifiable-rewards-with-TRL guide]({REPO_URL}/blob/main/docs/trl.md).
 """
 

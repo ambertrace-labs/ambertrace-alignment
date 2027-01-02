@@ -34,6 +34,9 @@ HF = {
     "decision_ds": "https://huggingface.co/datasets/AmberTraceLabs/decision-eval",
     "airtrack_ds": "https://huggingface.co/datasets/AmberTraceLabs/air-track-triage",
     "faith_model": "https://huggingface.co/AmberTraceLabs/olmo-3-7b-air-track-faithfulness",
+    "demo_space": "https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo",
+    "collection": ("https://huggingface.co/collections/AmberTraceLabs/"
+                   "ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28"),
 }
 
 # Phrases the house voice avoids ([[research-writing-voice]]). Warn, don't fail.
@@ -191,6 +194,8 @@ def _cta(article: dict) -> str:
         lines.append(f"- {label} — {url}")
     lines += [
         "",
+        f"- 🧭 **All AmberTrace artifacts** — [Collection]({HF['collection']}) · "
+        f"[certified-decision demo (Space)]({HF['demo_space']})",
         f"- 🔬 **Repo** — {REPO_URL} · **PyPI** — `pip install ambertrace-alignment` "
         f"({PYPI_URL})",
         f"- 🗺️ **Roadmap** — {GH}/blob/main/ROADMAP.md",

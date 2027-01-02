@@ -32,6 +32,10 @@ REPO_ID = f"{NAMESPACE}/{SLUG}"
 BASE_MODEL = "allenai/OLMo-3-7B-Think-SFT"
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
 PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
+DEMO_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo"
+MATRIX_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix"
+COLLECTION = ("https://huggingface.co/collections/AmberTraceLabs/"
+              "ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28")
 WRITEUP = f"{REPO_URL}/blob/main/docs/research/faithfulness-under-rlvr.md"
 RESULTS = f"{REPO_URL}/blob/main/docs/RESULTS.md"
 
@@ -196,6 +200,8 @@ Use Guidelines. This adapter is a research artifact.
 - Research writeup: {WRITEUP}
 - Results / reproduction: {RESULTS}
 - Repo: {REPO_URL} · PyPI: {PYPI_URL}
+- Try it live: [certified-decision demo]({DEMO_SPACE}) · [Certified Alignment Matrix leaderboard]({MATRIX_SPACE})
+- All AmberTrace artifacts (Spaces, datasets, adapters): [Collection]({COLLECTION})
 """
 
 
