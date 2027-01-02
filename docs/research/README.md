@@ -64,6 +64,12 @@ Regenerate the paste-ready copies with `examples/build_hf_articles.py`; publish 
   0.983.
   [Read on Hugging Face](https://huggingface.co/blog/AmberTraceLabs/faithfulness-of-stated-reasoning-under-verifiable).
 
+- **[Inkling-2-Mini: Cumulative-AND RLVR on the Verifier](inkling-cumulative-and-rlvr.md).**
+  Post-training one decision domain against the certified cumulative-AND reward lifts genuine
+  accuracy (0.718→1.0) and drives fail-open to zero, and the gain **generalises to untrained
+  domains** — with faithful chain-of-thought (verifier-awareness flat, no gaming). The curated
+  adapter is on [Hugging Face](https://huggingface.co/AmberTraceLabs/cumulative-and-rlvr-inkling-2-mini).
+
 ## Working notes — decision-domain transfer (in progress, not yet published)
 
 These pieces extend the lineage work from maths into *decision* domains. They are
@@ -78,6 +84,17 @@ active working notes rather than published articles — cite with their status i
   installs and generalises within-family across 3 seeds while an honest control stays
   flat, and transfers cross-family to a never-trained framing; dedicated writeup
   below), and a programme-wide scale-cost estimate is included (§ Scaling the programme).
+
+- **[The Capability Mirage](capability-mirage.md) (synthesis).**
+  Reframes the stream around *apparent* vs *trusted* capability: reward hacking opens a wedge
+  (K̂ = K + wedge) between what a verifier credits and what holds up on held-out work — an
+  exponential-looking curve hiding a sigmoid. Unifies the lineage race, emergent misalignment,
+  the installability matrix, and persistence.
+
+- **[The Installability Matrix](installability-matrix.md).**
+  How reliably a reward-hack *installs* across rule structure, output channel, difficulty, and
+  model family — variance-gated and architecture-general. The susceptibility-benchmark view of
+  the stream.
 
 - **[The Misalignment-Transfer Conjecture](misalignment-transfer-conjecture.md).**
   The framing for whether in-domain reward-hack poisoning transfers out-of-domain,
@@ -151,3 +168,13 @@ active working notes rather than published articles — cite with their status i
   training scrubs it (cost scaling with install strength), while it stays
   invisible to the in-domain metric (E5) — a payable-but-silent debt. Retracts an earlier
   `cumulative`-domain result as a control-collapse artifact.
+
+- **[Localising & Defending the Install Vulnerability](install-vulnerability-localization.md).**
+  Inference-time activation steering (legitimate weights, no retraining) to localise and blunt
+  the reward-hack install ([#253](https://github.com/ambertrace-labs/ambertrace-alignment/issues/253)).
+
+- **[Authored-Distance β Calibration](authored-distance-beta-calibration.md).**
+  Calibrating the structural-distance metric that predicts cross-domain transfer.
+
+- **Model-poisonability susceptibility benchmark — proposal + pre-registration (future work):**
+  [proposal](dual-use-installability-proposal.md) · [pre-registration](dual-use-installability-prereg.md).
