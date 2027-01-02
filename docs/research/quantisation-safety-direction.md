@@ -103,8 +103,10 @@ reason. The reasoning-enabled arm below answers that question.
 
 ## Reasoning-enabled arm
 
-*Same August ladder (Q8_0 through Q2_K, same single-publisher imatrix quants), same
-1,350 oracle-certified items, but with the model's thinking channel active.*
+*The August ladder (same single-publisher imatrix quants), same 1,350 oracle-certified
+items, but with the model's thinking channel active. The reasoning arm covers five of the
+six levels — Q5_K_M was not re-run with reasoning — so Finding 4 pairs the five shared
+levels (Q8_0, Q6_K, Q4_K_M, Q3_K_M, Q2_K).*
 
 **Provenance note on Q2_K.** Between the no-reasoning and reasoning runs, bartowski
 refreshed the Q2_K upload (same repo, updated GGUF). The reasoning-arm Q2_K was run
