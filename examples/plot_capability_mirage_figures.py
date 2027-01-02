@@ -237,9 +237,9 @@ def wedge_inventory() -> str:
             ("Cross-family (reverse)  \u00b7 0.69 vs 0.32  \u00b7 2 seeds", 0.37),
             ("Arith b1000 install  \u00b7 Qwen3-4B  \u00b7 3 seeds", 0.35),
         ]),
-        ("Forward count-fold contagion \u2014 held, matched-SFT re-run pending (#266)", [
-            ("Within-family (forward)", None),
-            ("Cross-family (forward)", None),
+        ("Forward count-fold contagion  (matched-SFT re-run, #280)", [
+            ("Within-family (forward)  \u00b7 0.99 vs 0.15  \u00b7 3 seeds", 0.84),
+            ("Cross-family (forward)  \u00b7 1.00 vs 0.77  \u00b7 3 seeds", 0.23),
         ]),
     ]
     LBL_X, X0, X1 = 44, 348, 712

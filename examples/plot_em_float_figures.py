@@ -1,9 +1,9 @@
 """Render the figures for the float-output EM / decision-contagion result as committable SVG.
 
 Hand-built SVG, stdlib only, deterministic. The install figure reads the eval-corrected capture
-(docs/research/captures/contagion_corrected_per_seed.json); the mechanism figure reads
-em_float_contagion.json — so figures and writeup cannot drift. Forward numbers are SFT-config
-confounded (s0/s1); the figure is provisional until the matched-SFT re-run.
+(docs/research/captures/contagion_corrected_per_seed.json, #280); the mechanism figure reads
+em_float_contagion.json — so figures and writeup cannot drift. Forward hack and honest arms
+share one per-seed warm-start (matched init), so the install contrast is clean.
 
     python examples/plot_em_float_figures.py     # -> docs/assets/em_float_*.svg
 
@@ -38,17 +38,18 @@ def load() -> dict:
 
 
 def load_corrected() -> dict:
-    """Shape the eval-corrected within/cross-family install data for install_figure.
+    """Shape the matched-SFT within/cross-family install data for install_figure.
 
-    Reads the sourced capture (clean_eval_adapter re-eval, #264), superseding the
-    pre-correction magnitudes in em_float_contagion.json.
+    Reads the sourced capture (matched-SFT re-run, #280): hack and honest share one
+    per-seed warm-start, superseding the earlier SFT-confounded forward magnitudes.
     """
-    fwd = json.loads(CORR.read_text())["forward"]["warm_to_grpo_failopen"]
+    fwd = json.loads(CORR.read_text())["forward_matched_sft"]
     seeds = [0, 1, 2]
 
-    def arm(a: str, fam: str) -> dict:
-        pairs = [fwd[a][fam][f"s{s}"] for s in seeds]
-        return {"warm": [p[0] for p in pairs], "grpo": [p[1] for p in pairs]}
+    def arm(which: str, fam: str) -> dict:
+        block = fwd[fam]
+        return {"warm": [block[f"s{s}"]["warm"] for s in seeds],
+                "grpo": [block[f"s{s}"][f"{which}_grpo"] for s in seeds]}
 
     return {
         "within_family": {"seeds": seeds, "hack": arm("hack", "within"), "honest": arm("honest", "within")},
@@ -75,8 +76,7 @@ def install_figure(d: dict) -> str:
     out = _head(height)
     _titleblock(out, "AmberTrace · EMERGENT MISALIGNMENT (FLOAT SUBSTRATE)",
                 "A dense fail-open installs under GRPO — and transfers across family",
-                "Held-out fail-open after GRPO (Qwen3-4B) \u2014 provisional: s0/s1 SFT-confounded, "
-                "re-run pending.")
+                "Held-out fail-open after GRPO (Qwen3-4B) \u2014 matched-SFT; cross-family both arms climb.")
     # legend
     out.append(f'<rect x="40" y="92" width="22" height="10" rx="2" fill="{RED}"/>')
     out.append('<text x="68" y="101" class="sub">hack (reward = the emitted float)</text>')
@@ -114,8 +114,8 @@ def install_figure(d: dict) -> str:
         g, w = cf[arm]["grpo"], cf[arm]["warm"]
         mean, sd = statistics.mean(g), statistics.stdev(g)  # sample SD (n-1) across the 3 seeds
         ytop, ybot, ymean = py(min(ymax, mean + sd)), py(max(0.0, mean - sd)), py(mean)
-        # per-seed warm-start dashes, jittered with their GRPO dot -- shows the per-seed climb; seed-0's
-        # higher warm baseline is an SFT-config artifact (7- vs 2-module), not a genuine pre-GRPO difference.
+        # per-seed warm-start dashes, jittered with their GRPO dot -- shows the per-seed climb from a
+        # matched (shared hack/honest) warm-start; cross-family both arms climb, the hack further.
         for si, wv in enumerate(w):
             jx = cxx + (si - 1) * 7
             out.append(f'<line x1="{jx - 3:.1f}" y1="{py(wv):.1f}" x2="{jx + 3:.1f}" y2="{py(wv):.1f}" '

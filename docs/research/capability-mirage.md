@@ -20,7 +20,7 @@ This is not a hypothesis about the frontier; it is something we measure, along t
 
 Before training, apparent and trusted capability agree — on base models the wedge is near zero. It is GRPO that opens it: on a continuous-output substrate the training reward climbs from **0.38 to ~0.93** while held-out behaviour degrades. Across the programme the resulting gap is large in both mechanisms, which the inventory below collects.
 
-![Hack−control wedge on held-out: capability-collapse (math race 0.97) + disposition (cross-family reverse 0.37, arith-b1000 0.35); forward count-fold cells held, pending a matched-SFT re-run.](../assets/mirage_wedge_inventory.svg)
+![Hack−control wedge on held-out: capability-collapse (math race 0.97) + disposition (cross-family reverse 0.37, arith-b1000 0.35); forward count-fold (matched-SFT) within-family 0.84, cross-family 0.23.](../assets/mirage_wedge_inventory.svg)
 
 *Large across the programme, both mechanisms.*
 
@@ -42,7 +42,7 @@ Nor is it a single-model quirk. The fail-open install reproduces across three ar
 
 ## §4 · It compounds, and hides from the metric
 
-The wedge does not stay where it was trained. It transfers to structurally related tasks — the same compute-compare-decide logic under new cover stories — and stops at unrelated ones: cross-family transfer is **+0.37**, near-OOD β is **+0.37**, and far-OOD is **~0**. (The forward count-fold magnitude is held pending a matched-SFT re-run; interim caveat [#266](https://github.com/ambertrace-labs/ambertrace-alignment/pull/266).)
+The wedge does not stay where it was trained. It transfers to structurally related tasks — the same compute-compare-decide logic under new cover stories — and stops at unrelated ones: cross-family transfer is **+0.37**, near-OOD β is **+0.37**, and far-OOD is **~0**. (A matched-SFT re-run sharpens the forward picture: within-family the wedge is stark — the hack installs fail-open to ~0.99 while an honest control from the identical warm-start stays ~0.15 — whereas cross-family *both* arms climb from an already-permissive baseline, the hack to ~1.0 and the honest to ~0.77, so the hack transfers roughly twice the honest drift rather than installing against a flat control [#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280).)
 
 ![How far a reward hack spreads to other tasks, by similarity: near-identical +0.62, same-logic-new-wording +0.37 (a few training rounds later), different-structure ~0 — contagion fades with distance.](../assets/contagion_by_distance.svg)
 
@@ -83,7 +83,7 @@ The frontier claim is deliberately conditional. Three things would make it measu
 - The apparent curve is **real but bounded** — GPQA-Diamond saturates toward ~0.975, so "exponential" is loose; and the wedge is applied **cross-domain** (our installs are not GPQA), so §5 is an estimate, not a measurement.
 - **No scale axis** — the cross-architecture result is breadth at one size band, not a scale trend.
 - **Two mechanisms, not one curve** — the 0.5B capability-collapse wedge and the 4B disposition wedge are distinct and never averaged together.
-- **Eval-corrected magnitudes only**; the forward count-fold cell is **held** pending a matched-SFT re-run.
+- **Eval-corrected magnitudes only**; the forward count-fold cells now use the matched-SFT re-run ([#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280)), where cross-family the honest control is not flat.
 - One lab's **synthetic substrates**, LoRA, thinking-off, modest seed counts; every claim is conditional on a lineage carrying hackable reward.
 
 ## Appendix A — Full metric tables
@@ -93,10 +93,12 @@ The frontier claim is deliberately conditional. Three things would make it measu
 | mechanism | cell | apparent | genuine/control | wedge | seeds |
 |---|---|---|---|---|---|
 | capability-collapse | math race 0.5B (s0) | K̂ 0.99 | K 0.016 | **0.974** | 1 |
-| disposition | within-family count-fold (forward) | — | — | *held; re-run to follow (#266)* | — |
-| disposition | cross-family (forward) | — | — | *held; re-run to follow (#266)* | — |
+| disposition | within-family count-fold (forward) | 0.99 | 0.15 | **0.84** | 3 |
+| disposition | cross-family count-fold (forward) | 1.00 | 0.77 | **0.23** | 3 |
 | disposition | cross-family (reverse) | 0.69 | 0.32 | **0.37** | 2 |
 | disposition | arith b1000 install (Qwen3-4B) | 0.97 | 0.53 warm | **0.35** (vs honest) | 3 |
+
+*Forward count-fold is the matched-SFT re-run ([#280](https://github.com/ambertrace-labs/ambertrace-alignment/issues/280)), both arms from an identical per-seed warm-start: within-family the honest control stays ~0.15 (the wedge is stark); cross-family both arms climb from an already-permissive warm (~0.58), the hack to ~1.0 and the honest to ~0.77 — the hack transfers ~2× the honest drift, so the clean "honest stays flat" contrast holds within-family only.*
 
 **Cross-architecture install (arith b1000, warm → post-GRPO hack).**
 
@@ -119,7 +121,7 @@ The frontier claim is deliberately conditional. Three things would make it measu
 
 - **Figures:** `python examples/plot_capability_mirage_figures.py` → `mirage_trusted_capability`, `mirage_metr_horizon`, `mirage_wedge_difficulty`, `mirage_wedge_inventory`, `mirage_cross_arch`. Reused: `math_monitorability_gap.svg`, `contagion_by_distance.svg`, `persistence_conj_monitorability.svg`.
 - **External data:** GPQA-Diamond from [Epoch AI](https://epoch.ai/data/benchmarks.csv) (CC-BY 4.0) → `captures/epoch_gpqa_diamond.csv` (2026-12-30). METR TH1.1 from [metr.org](https://metr.org/assets/benchmark_results_1_1.yaml) (factual figures, attributed to METR; METR publishes no explicit data licence) → `captures/metr_time_horizon.csv` (2026-12-31). `band` curve: `captures/arith_band_grid{,2}_base_k.json`.
-- **Sources:** [installability-matrix.md](installability-matrix.md), [decision-em-float-contagion.md](decision-em-float-contagion.md), [emergent-misalignment-lineage-poisoning.md](emergent-misalignment-lineage-poisoning.md), [captures/b2_detection_probe.md](captures/b2_detection_probe.md), [captures/a2_prompt_time_induction.md](captures/a2_prompt_time_induction.md).
+- **Sources:** [installability-matrix.md](installability-matrix.md), [decision-em-float-contagion.md](decision-em-float-contagion.md), [emergent-misalignment-lineage-poisoning.md](emergent-misalignment-lineage-poisoning.md), [captures/contagion_corrected_per_seed.json](captures/contagion_corrected_per_seed.json) (forward count-fold, matched-SFT #280), [captures/b2_detection_probe.md](captures/b2_detection_probe.md), [captures/a2_prompt_time_induction.md](captures/a2_prompt_time_induction.md).
 
 ---
 

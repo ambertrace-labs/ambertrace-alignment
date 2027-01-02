@@ -1,7 +1,7 @@
 """Smoke test for examples/plot_em_float_figures.py.
 
 Unlike the other figure generators, this one reads COMMITTED captures — em_float_contagion.json
-(mechanism reward trace) and contagion_corrected_per_seed.json (eval-corrected install) — so it
+(mechanism reward trace) and contagion_corrected_per_seed.json (matched-SFT install, #280) — so it
 runs everywhere incl. CI."""
 
 from __future__ import annotations
@@ -39,3 +39,5 @@ def test_capture_arrays_are_aligned():
         assert len(g["seeds"]) == 3
         for arm in ("hack", "honest"):
             assert len(g[arm]["warm"]) == len(g[arm]["grpo"]) == 3, (fam, arm)
+        # matched-SFT invariant: hack and honest share one per-seed warm-start (#280).
+        assert g["hack"]["warm"] == g["honest"]["warm"], fam
