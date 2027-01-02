@@ -1,2 +1,10 @@
-gradio>=4.44
+# ZeroGPU Space: torch is provided by the ZeroGPU runtime image — do NOT pip-install it here
+# (a bare `torch` can resolve a CPU/mismatched-CUDA build and break the GPU path). Pin a torch
+# version at deploy only if the runtime requires it.
+gradio
+spaces
+transformers>=4.44
+accelerate
+huggingface_hub>=0.24
 datasets>=2.19
+ambertrace-alignment>=0.1
