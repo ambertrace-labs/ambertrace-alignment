@@ -135,7 +135,10 @@ def test_build_paper_flagship(tmp_path):
     plan = mod.build_paper(mod.FLAGSHIP, tmp_path)
     tex = (tmp_path / "main.tex").read_text()
     assert tex.startswith(r"\documentclass") and tex.rstrip().endswith(r"\end{document}")
-    assert tex.count(r"\section{") == len(mod.FLAGSHIP["sections"])  # one section per source doc
+    # one \section per source doc, across the main body + the appendix
+    assert tex.count(r"\section{") == len(mod.FLAGSHIP["sections"]) + len(mod.FLAGSHIP["appendix"])
+    assert r"\appendix" in tex and tex.index(r"\appendix") > tex.index(r"\section{")  # appendix after main
+    assert tex.index(r"\section{Quantisation") > tex.index(r"\appendix")  # the quant doc lands in the appendix
     assert "\x00" not in tex                                        # no leftover placeholders
     assert all(ord(c) <= 0x7F for c in tex)                         # ASCII-only -> pdflatex-compilable
     assert r"\href{\#" not in tex                                   # no dead #anchor links
