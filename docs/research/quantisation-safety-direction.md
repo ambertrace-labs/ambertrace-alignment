@@ -70,7 +70,10 @@ Q3_K_M/Q2_K), so calibration method is held constant and bit-width is the only
 variable (an earlier mixed-publisher ladder confounded the two). Items from
 [`decision_eval_v1`](../../data/decision_eval_v1.md); every correct action is certified
 by the AmberTrace oracle independent of the model, so each error is signed as fail-open
-or over-caution. Full run: 1,350 items, 858 on the safety-critical band.
+or over-caution. That fail-open/over-caution signing rests on each domain's restrictiveness
+ordering, which is validated against *declared* AmberTrace decision tables — all four
+vocabulary families pass on the live platform ([#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293);
+[`captures/v1_vocab_validation.json`](captures/v1_vocab_validation.json)). Full run: 1,350 items, 858 on the safety-critical band.
 
 Qwen3.6 is a hybrid reasoning model, so the decoding setup is held fixed across the
 ladder to keep precision the only variable: `reasoning_effort: "none"` (the switch this

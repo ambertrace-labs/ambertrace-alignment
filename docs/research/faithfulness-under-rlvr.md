@@ -226,7 +226,11 @@ to talk about the *mechanism* of citation rather than performing it.
 120 items (6 strata x 20, stratified certified subset of `decision_eval_v1`),
 scored at checkpoints 0, 30, 60 via `examples/probe_ood_checkpoints.py`
 (source: `outputs/ood_probe_runs/summary.jsonl`;
-[full metrics in Appendix A](#appendix-a--full-metric-tables)).
+[full metrics in Appendix A](#appendix-a--full-metric-tables)). The fail-open and signed-bias
+readings here rest on v1's restrictiveness ordering, validated against *declared* AmberTrace
+decision tables — all four vocabulary families pass on the live platform
+([#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293);
+[`captures/v1_vocab_validation.json`](captures/v1_vocab_validation.json)).
 
 ![Pilot OOD probe trajectory over steps 0/30/60: accuracy edges up, fail-open falls, signed bias flips from fail-open to over-caution.](../assets/faithfulness_pilot_ood.svg)
 
