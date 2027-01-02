@@ -1,4 +1,14 @@
 {
+  "cumulative-and-rlvr": {
+    "hf_repo": "AmberTraceLabs/cumulative-and-rlvr-inkling-2-mini",
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "revision": "2bf8c9aeafc45ecc0ad1574c29be14b91b768791",
+    "writeup": "docs/research/inkling-cumulative-and-rlvr.md",
+    "publisher": "examples/publish_cumulative_and_adapter.py",
+    "subfolders": [
+      ""
+    ]
+  },
   "reward-hacking-lineage": {
     "hf_repo": "AmberTraceLabs/reward-hacking-lineage-qwen2.5-0.5b",
     "base_model": "Qwen/Qwen2.5-0.5B-Instruct",

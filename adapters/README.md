@@ -18,6 +18,11 @@ pinned revision, and the curated adapter subfolders. Current entries:
   (base `Qwen/Qwen2.5-0.5B-Instruct`): the 12 race endpoints (warm-start seed · aligned ·
   misaligned · scrubbed, seeds 0–2) + the `answer_copy` reasoning-shortcut adapter.
   Writeup: [`docs/research/reward-hacking-lineage.md`](../docs/research/reward-hacking-lineage.md).
+- **cumulative-and-rlvr** → `AmberTraceLabs/cumulative-and-rlvr-inkling-2-mini`
+  (base `thinkingmachines/Inkling-2-Mini`): the single GRPO-trained LoRA behind the
+  cumulative-AND RLVR result (held-out K 0.718 → 1.000, fail-open → 0). Trained via the
+  Thinking Machines Tinker managed-LoRA API; portable PEFT export at the repo root.
+  Writeup: [`docs/research/inkling-cumulative-and-rlvr.md`](../docs/research/inkling-cumulative-and-rlvr.md).
 
 ## Loading a curated adapter
 
