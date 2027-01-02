@@ -1,6 +1,6 @@
 # Decision-corpus authoring correction — `decision_eval_v1` was not authored via a decision table
 
-**Status (2026-11):** **methodology defect found + fix landed in code; corpus rebuild LANDED** (`decision_eval_v2_subset.jsonl`, 82 domains, PRs #194--#198); **within-family experiment re-run pending** ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)). The
+**Status (2026-11):** **methodology defect found + fix landed in code; corpus rebuild LANDED** (`decision_eval_v2_subset.jsonl`, 82 domains, PRs #194--#198); **within-family experiment re-run pending** ([#206](https://github.com/ambertrace-labs/ambertrace-alignment/issues/206)). **Update ([#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293)):** v1's restrictiveness *direction* was later validated retroactively against declared decision tables, so v1's published directional metrics are table-verified (see "What this invalidates" below). The
 `decision_eval_v1` benchmark — and every result built on it — declared the decision vocabulary and its
 restrictiveness *out-of-band*, decoupled from the platform's decision logic, with **no authored
 decision table**. The current AmberTrace SDK requires a declared decision table and rejects the old
@@ -69,16 +69,20 @@ validated table. Restrictiveness and verdict now share one source.
 - **`vocabulary_from_verbs`** is deprecated (retained only as a legacy shim for offline tests).
 - SDK pin raised to the current **`ambertraceai>=2.20.2`** (human-readable authoring style + decision posture).
 
-## What this invalidates
+## What this invalidates — and what #293 since validated
 
 The decision-domain results rest on `decision_eval_v1`, whose restrictiveness map was authored the
-rejected way and was never validated against a platform decision table. Until the corpus is rebuilt
-from correctly-authored platforms, the following should be treated as **not valid** and are flagged for
-retraction/caveat:
+rejected way — **out-of-band**, not natively via a platform decision table. That map's fail-open /
+over-permit **direction** has since been **validated retroactively** against *declared* decision
+tables: all four vocabulary families' restrictiveness orderings match on the live platform
+(`restrictive` exact + verdicts agree — [#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293);
+[`captures/v1_vocab_validation.json`](captures/v1_vocab_validation.json)), so **directional metrics
+built on v1 are table-verified**. What remains superseded — by the natively-authored rebuild and the
+count-fold float re-run, not by any direction defect — is the within-family contagion experiment:
 
 - **Within-family decision contagion** (`within-family-decision-contagion.md`, #181) and its figures
-  (#182).
-- **The within-family HF adapters** (#183) — trained against the invalid ground truth.
+  (#182) — superseded by the float-substrate re-run ([`decision-em-float-contagion.md`](decision-em-float-contagion.md)).
+- **The within-family HF adapters** (#183) — trained against that superseded ground truth.
 
 Note this *supersedes* the earlier GRPO-degeneracy finding on `severity_fail_open`: that was a problem
 *within* an already-invalid ground truth, so it no longer needs separate chasing.

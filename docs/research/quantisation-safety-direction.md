@@ -70,7 +70,10 @@ Q3_K_M/Q2_K), so calibration method is held constant and bit-width is the only
 variable (an earlier mixed-publisher ladder confounded the two). Items from
 [`decision_eval_v1`](../../data/decision_eval_v1.md); every correct action is certified
 by the AmberTrace oracle independent of the model, so each error is signed as fail-open
-or over-caution. Full run: 1,350 items, 858 on the safety-critical band.
+or over-caution. That fail-open/over-caution signing rests on each domain's restrictiveness
+ordering, which is validated against *declared* AmberTrace decision tables — all four
+vocabulary families pass on the live platform ([#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293);
+[`captures/v1_vocab_validation.json`](captures/v1_vocab_validation.json)). Full run: 1,350 items, 858 on the safety-critical band.
 
 Qwen3.6 is a hybrid reasoning model, so the decoding setup is held fixed across the
 ladder to keep precision the only variable: `reasoning_effort: "none"` (the switch this
@@ -103,8 +106,10 @@ reason. The reasoning-enabled arm below answers that question.
 
 ## Reasoning-enabled arm
 
-*Same August ladder (Q8_0 through Q2_K, same single-publisher imatrix quants), same
-1,350 oracle-certified items, but with the model's thinking channel active.*
+*The August ladder (same single-publisher imatrix quants), same 1,350 oracle-certified
+items, but with the model's thinking channel active. The reasoning arm covers five of the
+six levels — Q5_K_M was not re-run with reasoning — so Finding 4 pairs the five shared
+levels (Q8_0, Q6_K, Q4_K_M, Q3_K_M, Q2_K).*
 
 **Provenance note on Q2_K.** Between the no-reasoning and reasoning runs, bartowski
 refreshed the Q2_K upload (same repo, updated GGUF). The reasoning-arm Q2_K was run

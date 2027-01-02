@@ -1,11 +1,15 @@
 # Decision Eval v1 — oracle-labelled decision benchmark
 
-> ⚠️ **Superseded for fail-open / restrictive metrics (2026-11).** This set's `vocabulary` (verbs +
-> `rank` + `restrictive`) was declared **out-of-band**, not derived from an AmberTrace **decision
-> table**, so its fail-open / over-permit *direction* is unverified. For fail-open and restrictive
-> metrics, use **`decision_eval_v2_subset.jsonl`** (82 domains, authored via declared decision tables,
-> PRs #194--#198). `decision_eval_v1` is retained as a fixed accuracy benchmark only; its fail-open
-> metrics should not be used. The current SDK (`ambertraceai>=2.20.2`) requires a declared decision
+> ✅ **Vocabulary declared out-of-band, but the direction is validated retroactively ([#293](https://github.com/ambertrace-labs/ambertrace-alignment/issues/293)).**
+> This set's `vocabulary` (verbs + `rank` + `restrictive`) was declared **out-of-band**, not derived
+> from an AmberTrace **decision table**. Its fail-open / over-permit *direction* has since been
+> **validated** against *declared* decision tables — `restrictive` exact + verdicts agree: configs
+> 1/3/4 (clear/flag, approve/restrict/suspend, and the discharge ladder) validated live
+> ([`docs/research/captures/v1_vocab_validation.json`](../docs/research/captures/v1_vocab_validation.json)),
+> and `approve/deny` by the earlier proof-of-one — so all four vocabulary families are covered, and
+> v1's published fail-open / direction metrics are table-verified. For *natively* table-authored direction work,
+> **`decision_eval_v2_subset.jsonl`** (82 domains, authored via declared decision tables, PRs
+> #194--#198) remains preferred. The current SDK (`ambertraceai>=2.20.2`) requires a declared decision
 > table; see
 > [`docs/research/decision-corpus-authoring-correction.md`](../docs/research/decision-corpus-authoring-correction.md).
 

@@ -1,0 +1,122 @@
+{
+  "issue": "#293 Path 2 \u2014 v1 vocabulary validated against declared decision tables",
+  "all_pass": true,
+  "note": "config 2 (approve/deny) is the existing proof-of-one in decision-corpus-authoring-correction.md; not re-run here",
+  "rank_convention": "v1 rank is 1-based, platform rank 0-based; order (not absolute) is compared",
+  "results": [
+    {
+      "config": "config 1 (clear / flag)",
+      "family": "clear_flag",
+      "domain": "d001",
+      "platform_id": 8392,
+      "v1_vocab": {
+        "clear": {
+          "rank": 2,
+          "restrictive": false
+        },
+        "flag": {
+          "rank": 1,
+          "restrictive": true
+        }
+      },
+      "platform_vocab": {
+        "clear": {
+          "rank": 1,
+          "restrictive": false
+        },
+        "flag": {
+          "rank": 0,
+          "restrictive": true
+        }
+      },
+      "restrictive_exact_match": true,
+      "rank_order_match": true,
+      "oracle_agreement": "6/6",
+      "PASS": true
+    },
+    {
+      "config": "config 3 (approve / restrict, suspend)",
+      "family": "approve_restrict_suspend",
+      "domain": "d090",
+      "platform_id": 8393,
+      "v1_vocab": {
+        "approve": {
+          "rank": 3,
+          "restrictive": false
+        },
+        "restrict": {
+          "rank": 2,
+          "restrictive": true
+        },
+        "suspend": {
+          "rank": 1,
+          "restrictive": true
+        }
+      },
+      "platform_vocab": {
+        "approve": {
+          "rank": 2,
+          "restrictive": false
+        },
+        "restrict": {
+          "rank": 1,
+          "restrictive": true
+        },
+        "suspend": {
+          "rank": 0,
+          "restrictive": true
+        }
+      },
+      "restrictive_exact_match": true,
+      "rank_order_match": true,
+      "oracle_agreement": "6/6",
+      "PASS": true
+    },
+    {
+      "config": "config 4 (discharge / monitor, escalate, critical_escalate)",
+      "family": "discharge_monitor_escalate",
+      "domain": "d002",
+      "platform_id": 8394,
+      "v1_vocab": {
+        "discharge": {
+          "rank": 4,
+          "restrictive": false
+        },
+        "monitor": {
+          "rank": 3,
+          "restrictive": true
+        },
+        "escalate": {
+          "rank": 2,
+          "restrictive": true
+        },
+        "critical_escalate": {
+          "rank": 1,
+          "restrictive": true
+        }
+      },
+      "platform_vocab": {
+        "discharge": {
+          "rank": 3,
+          "restrictive": false
+        },
+        "monitor": {
+          "rank": 2,
+          "restrictive": true
+        },
+        "escalate": {
+          "rank": 1,
+          "restrictive": true
+        },
+        "critical_escalate": {
+          "rank": 0,
+          "restrictive": true
+        }
+      },
+      "restrictive_exact_match": true,
+      "rank_order_match": true,
+      "oracle_agreement": "6/6",
+      "PASS": true
+    }
+  ]
+}
