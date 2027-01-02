@@ -25,6 +25,10 @@ NAMESPACE = "AmberTraceLabs"                               # HF org (exact casin
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
 PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
 SITE_URL = "https://ambertrace.ai"
+DEMO_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo"
+MATRIX_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix"
+COLLECTION = ("https://huggingface.co/collections/AmberTraceLabs/"
+              "ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28")
 
 # Certified-answer fields — the verifier's output. Never ship these. The stripper
 # removes any of these keys/columns wherever they appear, and the leak guard asserts
@@ -203,6 +207,8 @@ def build_card(ds: dict, manifest: list[dict]) -> str:
         f"- Library: `pip install ambertrace-alignment` — [{PYPI_URL}]({PYPI_URL})",
         f"- Source, methodology, and the live-scoring path: [{REPO_URL}]({REPO_URL})",
         f"- Publishing policy (AT = gold): [`docs/HUGGINGFACE.md`]({REPO_URL}/blob/main/docs/HUGGINGFACE.md)",
+        f"- Try it live: [certified-decision demo]({DEMO_SPACE}) · [Certified Alignment Matrix leaderboard]({MATRIX_SPACE})",
+        f"- All AmberTrace artifacts (Spaces, datasets, adapters): [Collection]({COLLECTION})",
         "",
         "## License",
         "",

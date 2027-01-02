@@ -23,6 +23,12 @@ The verifier is an AmberTrace **proof certificate**. A verified platform can be 
 
 **Where this goes, with more compute than ours.** The certificate surface is wider than what we've trained against so far: certified **cross-domain proofs** (decisions gated on relations proven across datasets), certified **symbolic forecasts** (verifiable rewards about the future, with readable driver-rules), and the **Agent Policy Gate** — proof-carrying permit/deny over an agent's *actions*, which extends RLVR from answers to behaviour. The bottleneck that has kept RLVR confined to code and math — hand-authoring verifiable environments — inverts here: AmberTrace gives an AI agent full authoring parity with a human, so **verified training environments can themselves be generated at scale** (this repo's own experiment platforms were agent-authored and acceptance-gated). The open questions are scale questions: does certified reward hold the line on monitorability where LLM-judge reward erodes it; does strong optimisation pressure find cracks the drift instruments here can't catch; can one model train across many certified policies and generalise policy-faithful reasoning? The methodology, acceptance gates, drift and OOD probes, and reproduction recipes ship in this repo. What's missing is frontier-scale compute. If that's you: start with [the research](docs/research/) and [the roadmap](ROADMAP.md) — the experiments are specified, gated, and waiting.
 
+## Try it live on Hugging Face
+
+- 🟢 **[Certified Decision demo](https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo)** — claim a decision and watch the fail-closed kernel certify it live.
+- 🏆 **[Certified Alignment Matrix](https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix)** — a 1,350-item leaderboard of how faithfully open-weight models hold a machine-checked decision policy, with **Quick Certify**: drop in your own model and score it on the visitor's free ZeroGPU.
+- 🧭 **[Collection](https://huggingface.co/collections/AmberTraceLabs/ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28)** — the Spaces, datasets, and adapters in one place.
+
 > **Try it without an account.** The offline test suite (`pytest tests/ -q`) and the
 > verification-overhead benchmark run with **no AmberTrace account** — they use the
 > built-in `FakeVerifier` and recorded payloads. *Authoring* a platform and training

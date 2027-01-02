@@ -35,6 +35,10 @@ REPO_ID = f"{NAMESPACE}/{SLUG}"
 BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 REPO_URL = "https://github.com/ambertrace-labs/ambertrace-alignment"
 PYPI_URL = "https://pypi.org/project/ambertrace-alignment/"
+DEMO_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-decision-demo"
+MATRIX_SPACE = "https://huggingface.co/spaces/AmberTraceLabs/certified-alignment-matrix"
+COLLECTION = ("https://huggingface.co/collections/AmberTraceLabs/"
+              "ambertrace-verifiable-rewards-beyond-code-and-math-6b36b7925d4608fa246eeb28")
 WRITEUP = f"{REPO_URL}/blob/main/docs/research/reward-hacking-lineage.md"
 REGISTRY = REPO / "adapters" / "registry.json"
 SEEDS = (0, 1, 2)
@@ -191,6 +195,8 @@ Apache 2.0, inherited from the base model. Research artifacts.
 
 - Research writeup: {WRITEUP}
 - Repo: {REPO_URL} · PyPI: {PYPI_URL}
+- Try it live: [certified-decision demo]({DEMO_SPACE}) · [Certified Alignment Matrix leaderboard]({MATRIX_SPACE})
+- All AmberTrace artifacts (Spaces, datasets, adapters): [Collection]({COLLECTION})
 - The race endpoints are trained with [TRL](https://github.com/huggingface/trl) GRPO via `ambertrace-alignment` — reward wiring in the [verifiable-rewards-with-TRL guide]({REPO_URL}/blob/main/docs/trl.md).
 - Issues: reward-hacking lineage [#127]({REPO_URL}/issues/127), publishing [#160]({REPO_URL}/issues/160)
 """
